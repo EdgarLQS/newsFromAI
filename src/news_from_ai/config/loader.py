@@ -60,6 +60,15 @@ def validate_config(config: dict[str, Any]) -> None:
         if "keywords" not in category or not isinstance(category["keywords"], list):
             raise ConfigError(f"category[{index}].keywords 必须是列表")
 
+    schedule = config.get("schedule")
+    if schedule is not None:
+        if not isinstance(schedule, dict):
+            raise ConfigError("schedule 必须是对象")
+        daily_time = schedule.get("daily_time", "12:00")
+        if not isinstance(daily_time, str) or not daily_time.strip():
+            raise ConfigError("schedule.daily_time 必须是非空字符串")
+        _validate_time_string(daily_time)
+
 
 def enabled_rss_feeds(config: dict[str, Any]) -> list[dict[str, Any]]:
     rss = config["acquisition"]["rss"]
@@ -70,6 +79,17 @@ def enabled_rss_feeds(config: dict[str, Any]) -> list[dict[str, Any]]:
         for feed in rss.get("feeds", [])
         if feed.get("enabled", True) and feed.get("type") == "rss"
     ]
+
+
+def schedule_daily_time(config: dict[str, Any]) -> str:
+    schedule = config.get("schedule", {})
+    if not isinstance(schedule, dict):
+        return "12:00"
+    daily_time = schedule.get("daily_time", "12:00")
+    if not isinstance(daily_time, str) or not daily_time.strip():
+        return "12:00"
+    _validate_time_string(daily_time)
+    return daily_time
 
 
 def _required_dict(parent: dict[str, Any], key: str) -> dict[str, Any]:
@@ -84,3 +104,16 @@ def _required_str(parent: dict[str, Any], key: str, context: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ConfigError(f"{context}.{key} 必须是非空字符串")
     return value
+
+
+def _validate_time_string(value: str) -> None:
+    parts = value.split(":")
+    if len(parts) != 2:
+        raise ConfigError("schedule.daily_time 必须是 HH:MM 格式")
+    try:
+        hour = int(parts[0])
+        minute = int(parts[1])
+    except ValueError as exc:
+        raise ConfigError("schedule.daily_time 必须是 HH:MM 格式") from exc
+    if hour < 0 or hour > 23 or minute < 0 or minute > 59:
+        raise ConfigError("schedule.daily_time 必须是 00:00 到 23:59 之间的时间")

@@ -111,3 +111,5 @@ display:
   max_items_per_category: 8
   render_style: "slide"
 
+schedule:
+  daily_time: "12:00"

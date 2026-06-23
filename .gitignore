@@ -5,6 +5,7 @@ Thumbs.db
 # 数据目录（采集层/整理层产物）
 data/
 output/
+logs/
 
 # 运行态数据库（自动生成）
 *.db

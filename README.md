@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理到播报的完整工作流。三层架构：Python 爬虫采集 → Python 脚本整理 → Claude Code 驱动展示。
 
-> **当前状态**：设计阶段，即将进入 MVP 开发。
+> **当前状态**：v0.1 MVP 骨架已完成，v0.2 增加自动筛选与 macOS 定时日报。
 
 ## 快速导航
 
@@ -53,7 +53,7 @@ conda run -n news-from-ai news-ai render-selection --date 2026-06-23
 conda run -n news-from-ai news-ai render-output --date 2026-06-23
 ```
 
-也可以先执行：
+也可以先执行手动日报流程：
 
 ```bash
 conda run -n news-from-ai news-ai run --date 2026-06-23
@@ -65,4 +65,55 @@ conda run -n news-from-ai news-ai run --date 2026-06-23
 
 ```bash
 conda run -n news-from-ai news-ai render-output --date 2026-06-23 --selected ~/Downloads/selected.json
+```
+
+## 自动日报
+
+自动筛选会从 `candidate.json` 中按分数、优先级、事件状态、新鲜度和发布时间选择新闻，并写入 `output/YYYY-MM-DD/selected.json`。
+
+```bash
+conda run -n news-from-ai news-ai auto-select --date 2026-06-23 --count 8
+conda run -n news-from-ai news-ai render-output --date 2026-06-23
+```
+
+完整自动流程：
+
+```bash
+conda run -n news-from-ai news-ai daily --date 2026-06-23 --mode auto --count 8
+```
+
+手动筛选流程也可以使用 `daily`：
+
+```bash
+conda run -n news-from-ai news-ai daily --date 2026-06-23 --mode manual
+```
+
+## macOS 定时任务
+
+定时任务使用 macOS 原生 `launchd`。默认方案是每天 12:00 自动运行完整日报，生成筛选结果、PPT 页面和播报稿。
+如果要改时间，只需要修改 `config.yaml` 里的 `schedule.daily_time`，例如改成 `13:30`。
+
+安装定时任务：
+
+```bash
+conda run -n news-from-ai news-ai schedule install --time 12:00 --mode auto --count 8
+```
+
+查看状态：
+
+```bash
+conda run -n news-from-ai news-ai schedule status
+```
+
+卸载定时任务：
+
+```bash
+conda run -n news-from-ai news-ai schedule uninstall
+```
+
+定时任务日志会写入：
+
+```text
+logs/daily.out.log
+logs/daily.err.log
 ```

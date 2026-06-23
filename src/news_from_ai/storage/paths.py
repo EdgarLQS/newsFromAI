@@ -57,6 +57,10 @@ class DatePaths:
     def story_clusters_db(self) -> Path:
         return self.root / "story_clusters.db"
 
+    @property
+    def logs_dir(self) -> Path:
+        return self.root / "logs"
+
     def ensure_data_dir(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
