@@ -26,6 +26,10 @@ class DatePaths:
         return self.data_dir / "candidate.json"
 
     @property
+    def localized_candidate_json(self) -> Path:
+        return self.data_dir / "localized_candidate.json"
+
+    @property
     def selection_html(self) -> Path:
         return self.output_dir / "selection.html"
 
@@ -56,6 +60,10 @@ class DatePaths:
     @property
     def story_clusters_db(self) -> Path:
         return self.root / "story_clusters.db"
+
+    @property
+    def translation_cache_db(self) -> Path:
+        return self.root / "translation_cache.db"
 
     @property
     def logs_dir(self) -> Path:

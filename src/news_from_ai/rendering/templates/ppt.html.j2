@@ -17,15 +17,15 @@
       <h2>今日目录</h2>
       <ol>
         {% for item in items %}
-        <li>{{ item.title }}</li>
+        <li>{{ item.display_title or item.title }}</li>
         {% endfor %}
       </ol>
     </section>
     {% for item in items %}
     <section class="slide news" data-category="{{ item.category }}">
       <p class="kicker">{{ item.source_name }} · {{ item.priority_label }} · {{ item.score }}</p>
-      <h2>{{ item.title }}</h2>
-      <p>{{ item.summary }}</p>
+      <h2>{{ item.display_title or item.title }}</h2>
+      <p>{{ item.display_summary or item.summary }}</p>
       <a href="{{ item.url }}" target="_blank" rel="noreferrer">原文链接</a>
     </section>
     {% endfor %}

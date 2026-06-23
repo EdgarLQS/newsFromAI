@@ -78,6 +78,57 @@ button {
   margin: 8px 0;
   color: #3c4658;
 }
+.item-title {
+  flex: 1;
+}
+.translation-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.translation-success {
+  background: #d4edda;
+  color: #155724;
+}
+.translation-partial {
+  background: #fff3cd;
+  color: #856404;
+}
+.translation-failed {
+  background: #f8d7da;
+  color: #721c24;
+}
+.translation-pending {
+  background: #e2e3e5;
+  color: #383d41;
+}
+.original-text {
+  margin: 8px 0;
+  padding: 8px;
+  background: #f8f9fa;
+  border: 1px solid #e0e4ea;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.original-text summary {
+  cursor: pointer;
+  color: #657084;
+  font-weight: 500;
+}
+.original-text[open] summary {
+  margin-bottom: 6px;
+}
+.original-text p {
+  margin: 4px 0;
+  color: #495057;
+  font-size: 13px;
+}
+.original-title {
+  font-size: 13px;
+}
 .item footer {
   display: flex;
   flex-wrap: wrap;

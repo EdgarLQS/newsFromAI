@@ -37,12 +37,22 @@
       </div>
       <div class="items">
         {% for item in category["items"] %}
-        <article class="item priority-{{ item.priority_label }}">
+        <article class="item priority-{{ item.priority_label }} lang-{{ item.lang }} translation-{{ item.translation_status | default('pending') }}">
           <label class="item-check">
             <input type="checkbox" class="select-item" data-item-id="{{ item.id }}">
-            <span>{{ item.title }}</span>
+            <span class="item-title">{{ item.display_title or item.title }}</span>
+            {% if item.lang == "en" and item.translation_status %}
+            <span class="translation-badge translation-{{ item.translation_status }}">{{ item.translation_status }}</span>
+            {% endif %}
           </label>
-          <p>{{ item.summary }}</p>
+          <p class="item-summary">{{ item.display_summary or item.summary }}</p>
+          {% if item.lang == "en" %}
+          <details class="original-text">
+            <summary>英文原文</summary>
+            <p class="original-title"><strong>Title:</strong> {{ item.title }}</p>
+            <p class="original-summary">{{ item.summary }}</p>
+          </details>
+          {% endif %}
           <footer>
             <span>{{ item.source_name }}</span>
             <span>{{ item.event_status }}</span>

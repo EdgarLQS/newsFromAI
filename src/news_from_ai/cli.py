@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,8 @@ from news_from_ai.acquisition.rss_fetcher import collect_rss
 from news_from_ai.config.loader import load_config, schedule_daily_time
 from news_from_ai.curation.auto_select import auto_select as build_auto_selection
 from news_from_ai.curation.pipeline import curate_raw_items
+from news_from_ai.localization import localize_candidate_file
+from news_from_ai.models.candidate import CandidateCategory, CandidateFile, CandidateItem
 from news_from_ai.models.raw import RawItem
 from news_from_ai.rendering.script import render_script
 from news_from_ai.rendering.selection_page import render_selection_page
@@ -26,6 +29,16 @@ def main(argv: list[str] | None = None) -> int:
     for command in ["collect", "curate", "render-selection", "run"]:
         sub = subparsers.add_parser(command)
         sub.add_argument("--date", default=date.today().isoformat(), help="日期，格式 YYYY-MM-DD")
+
+    localize_parser = subparsers.add_parser("localize")
+    localize_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
+    )
+    localize_parser.add_argument("--force", action="store_true", help="强制重新翻译所有英文条目")
+    localize_parser.add_argument("--clear-cache", action="store_true", help="清除翻译缓存")
+    localize_parser.add_argument("--stats", action="store_true", help="输出翻译统计信息")
 
     auto_select_parser = subparsers.add_parser("auto-select")
     auto_select_parser.add_argument(
@@ -92,12 +105,20 @@ def main(argv: list[str] | None = None) -> int:
         collect(config, paths)
     elif args.command == "curate":
         curate(config, paths)
+    elif args.command == "localize":
+        localize(
+            config,
+            paths,
+            force=args.force,
+            clear_cache=args.clear_cache,
+            stats_only=args.stats,
+        )
     elif args.command == "render-selection":
         render_selection(config, paths)
     elif args.command == "render-output":
         render_output(config, paths, selected_path=args.selected)
     elif args.command == "auto-select":
-        auto_select(paths, count=args.count)
+        auto_select(config, paths, count=args.count)
     elif args.command == "daily":
         run_daily(config, paths, mode=args.mode, count=args.count)
     elif args.command == "schedule":
@@ -131,10 +152,270 @@ def curate(config: dict[str, Any], paths: Any) -> None:
     print(f"整理完成: {paths.candidate_json} ({candidate.stats['selected_pool']} 条候选)")
 
 
+def localize(
+    config: dict[str, Any],
+    paths: Any,
+    force: bool = False,
+    clear_cache: bool = False,
+    stats_only: bool = False,
+) -> None:
+    """Localize candidate file: translate English items to Chinese."""
+    # Check if candidate.json exists
+    if not paths.candidate_json.exists():
+        print(f"错误: {paths.candidate_json} 不存在，请先运行 curate")
+        return
+
+    # Handle --stats: show statistics from localized_candidate.json
+    if stats_only:
+        if not paths.localized_candidate_json.exists():
+            print(f"错误: {paths.localized_candidate_json} 不存在，请先运行 localize")
+            return
+        localized_data = read_json(paths.localized_candidate_json)
+        candidate = CandidateFile.from_dict(localized_data)
+        _print_localization_stats(candidate)
+        return
+
+    # Load candidate file for localization
+    # v0.3: In non-force mode, prefer localized_candidate.json for incremental processing
+    # This preserves translation_status from previous runs
+    if not force and paths.localized_candidate_json.exists():
+        # Incremental mode: load existing localized file
+        candidate_data = read_json(paths.localized_candidate_json)
+        candidate = CandidateFile.from_dict(candidate_data)
+        # Check if candidate.json has new items not in localized version
+        new_candidate_data = read_json(paths.candidate_json)
+        new_candidate = CandidateFile.from_dict(new_candidate_data)
+        candidate = _merge_candidate_items(candidate, new_candidate)
+    else:
+        # Force mode or first run: load from candidate.json
+        candidate_data = read_json(paths.candidate_json)
+        candidate = CandidateFile.from_dict(candidate_data)
+
+    # Handle --clear-cache
+    if clear_cache:
+        from news_from_ai.localization.cache import TranslationCache
+        cache = TranslationCache(paths.translation_cache_db)
+        deleted = cache.clear_all()
+        print(f"翻译缓存已清除（删除 {deleted} 条记录）")
+
+    # Handle --force: reset all English items to pending
+    if force:
+        for category in candidate.categories.values():
+            for item in category.items:
+                if item.lang == "en":
+                    item.translation_status = "pending"
+                    item.display_title = None
+                    item.display_summary = None
+        print("已重置所有英文条目的翻译状态")
+
+    # Run localization
+    localized_candidate, stats = localize_candidate_file(
+        config, candidate, paths.translation_cache_db
+    )
+
+    # Save localization stats into the candidate file
+    localized_candidate.localization_stats = stats
+
+    # Save localized candidate
+    write_json(paths.localized_candidate_json, localized_candidate.to_dict())
+
+    # Print statistics
+    print(f"本地化完成: {paths.localized_candidate_json}")
+    print(f"  英文条目总数: {stats['total_en']}")
+    print(f"  本次需要翻译: {stats['to_translate']}")
+    print(f"  翻译成功: {stats['success']}")
+    print(f"  部分翻译: {stats['partial']}")
+    print(f"  翻译失败: {stats['failed']}")
+    print(f"  保留待重试: {stats['pending']}")
+    print(f"  API 调用次数: {stats['api_calls']}")
+    print(f"  缓存命中次数: {stats['cache_hits']}")
+
+
+def _print_localization_stats(candidate: CandidateFile) -> None:
+    """Print localization statistics for candidate file."""
+    # Use saved localization_stats if available (includes api_calls, cache_hits)
+    if candidate.localization_stats:
+        stats = candidate.localization_stats
+        print("翻译统计:")
+        print(f"  英文条目总数: {stats.get('total_en', 0)}")
+        print(f"  本次需要翻译: {stats.get('to_translate', 0)}")
+        print(f"  翻译成功: {stats.get('success', 0)}")
+        print(f"  部分翻译: {stats.get('partial', 0)}")
+        print(f"  翻译失败: {stats.get('failed', 0)}")
+        print(f"  保留待重试: {stats.get('pending', 0)}")
+        print(f"  API 调用次数: {stats.get('api_calls', 0)}")
+        print(f"  缓存命中次数: {stats.get('cache_hits', 0)}")
+        return
+
+    # Fallback: compute from items (no api_calls/cache_hits available)
+    total_en = 0
+    success = 0
+    partial = 0
+    failed = 0
+    pending = 0
+    translating = 0
+    skipped = 0
+
+    for category in candidate.categories.values():
+        for item in category.items:
+            if item.lang == "en":
+                total_en += 1
+                if item.translation_status == "success":
+                    success += 1
+                elif item.translation_status == "partial":
+                    partial += 1
+                elif item.translation_status == "failed":
+                    failed += 1
+                elif item.translation_status == "pending":
+                    pending += 1
+                elif item.translation_status == "translating":
+                    translating += 1
+            elif item.lang == "zh":
+                skipped += 1
+
+    print("翻译统计:")
+    print(f"  英文条目总数: {total_en}")
+    print(f"  翻译成功: {success}")
+    print(f"  部分翻译: {partial}")
+    print(f"  翻译失败: {failed}")
+    print(f"  待翻译: {pending}")
+    if translating > 0:
+        print(f"  翻译中（中断恢复）: {translating}")
+    print(f"  中文条目（跳过）: {skipped}")
+    print("  API 调用次数: (未记录)")
+    print("  缓存命中次数: (未记录)")
+
+
 def render_selection(config: dict[str, Any], paths: Any) -> None:
-    candidate_data = read_json(paths.candidate_json)
+    # v0.3: prefer localized_candidate.json if available and valid
+    candidate_data = _load_candidate_for_rendering(paths)
     render_selection_page(candidate_data, paths.selection_html)
     print(f"筛选页已生成: {paths.selection_html}")
+
+
+def _load_candidate_for_rendering(paths: Any) -> dict[str, Any]:
+    """Load candidate data for rendering, with partial fallback logic.
+
+    v0.3: Always use localized_candidate.json if available, applying partial fallback.
+    - English items with success/partial: keep display_title/display_summary
+    - English items with failed/pending: fallback to original title/summary
+    - Only fallback to candidate.json when localized_candidate.json doesn't exist
+    """
+    if paths.localized_candidate_json.exists():
+        localized_data = read_json(paths.localized_candidate_json)
+        # Apply partial fallback: for failed/pending items, use original text
+        return _apply_partial_fallback(localized_data)
+
+    # No localized file, fallback to original candidate
+    return read_json(paths.candidate_json)
+
+
+def _apply_partial_fallback(candidate_data: dict[str, Any]) -> dict[str, Any]:
+    """Apply partial fallback for items with failed/pending translation.
+
+    For English items:
+    - success/partial: keep display_title/display_summary
+    - failed/pending: fallback to original title/summary
+    For Chinese items:
+    - always use title/summary (which equals display_title/display_summary)
+    """
+    if "categories" not in candidate_data:
+        return candidate_data
+
+    for _category_id, category in candidate_data["categories"].items():
+        if "items" not in category:
+            continue
+        for item in category["items"]:
+            if item.get("lang") == "en":
+                status = item.get("translation_status", "pending")
+                if status in ("success", "partial"):
+                    # Keep display_title/display_summary
+                    pass
+                else:
+                    # Fallback to original title/summary
+                    item["display_title"] = item.get("title")
+                    item["display_summary"] = item.get("summary")
+            elif item.get("lang") == "zh":
+                # Chinese items: display_title/summary should equal title/summary
+                item["display_title"] = item.get("title")
+                item["display_summary"] = item.get("summary")
+
+    return candidate_data
+
+
+def _merge_candidate_items(
+    existing: CandidateFile, new: CandidateFile
+) -> CandidateFile:
+    """Merge items from new candidate into existing localized candidate.
+
+    For incremental localization:
+    - Match by stable identity (cluster_id/url), not by generated item id
+    - Keep existing localization state when the same story reappears
+    - Use the newest candidate metadata for score/category/title/url fields
+    """
+    # Build stable identity -> item map from existing localized data.
+    # Candidate ids are regenerated during curation, so we avoid using them here.
+    existing_items_by_key: dict[tuple[str, str], CandidateItem] = {}
+    for category in existing.categories.values():
+        for item in category.items:
+            for key in _candidate_identity_keys(item):
+                existing_items_by_key.setdefault(key, item)
+
+    merged_categories: dict[str, CandidateCategory] = {}
+    for cat_id, category in new.categories.items():
+        merged_items: list[CandidateItem] = []
+        for item in category.items:
+            existing_item = _find_existing_candidate_item(existing_items_by_key, item)
+            if existing_item is None:
+                merged_items.append(item)
+            else:
+                merged_items.append(_merge_candidate_item(existing_item, item))
+        merged_categories[cat_id] = CandidateCategory(
+            name=category.name,
+            description=category.description,
+            order=category.order,
+            items=merged_items,
+        )
+
+    return CandidateFile(
+        date=new.date,
+        generated_at=new.generated_at,
+        stats=new.stats,
+        categories=merged_categories,
+        localization_stats=existing.localization_stats,
+    )
+
+
+def _candidate_identity_keys(item: CandidateItem) -> list[tuple[str, str]]:
+    """Return stable keys that can identify the same story across reruns."""
+    keys: list[tuple[str, str]] = []
+    if item.cluster_id:
+        keys.append(("cluster_id", item.cluster_id))
+    if item.url:
+        keys.append(("url", item.url))
+    return keys
+
+
+def _find_existing_candidate_item(
+    existing_items_by_key: dict[tuple[str, str], CandidateItem],
+    new_item: CandidateItem,
+) -> CandidateItem | None:
+    """Find a matching existing item by stable identity."""
+    for key in _candidate_identity_keys(new_item):
+        existing_item = existing_items_by_key.get(key)
+        if existing_item is not None:
+            return existing_item
+    return None
+
+
+def _merge_candidate_item(existing_item: CandidateItem, new_item: CandidateItem) -> CandidateItem:
+    """Use new metadata but preserve localization state from the existing item."""
+    merged = copy.deepcopy(new_item)
+    merged.lang = existing_item.lang
+    merged.display_title = existing_item.display_title
+    merged.display_summary = existing_item.display_summary
+    merged.translation_status = existing_item.translation_status
+    return merged
 
 
 def render_output(
@@ -148,9 +429,10 @@ def render_output(
     print(f"播报产物已生成: {paths.output_dir}")
 
 
-def auto_select(paths: Any, count: int = 8) -> None:
-    candidate_data = read_json(paths.candidate_json)
-    selected = build_auto_selection(candidate_data, count=count)
+def auto_select(config: dict[str, Any], paths: Any, count: int = 8) -> None:
+    # v0.3: Use localized candidate if available, with partial fallback
+    candidate_data = _load_candidate_for_rendering(paths)
+    selected = build_auto_selection(candidate_data, count=count, config=config)
     write_json(paths.selected_json, selected.to_dict())
     print(f"自动筛选完成: {paths.selected_json} ({len(selected.items)} 条)")
 
@@ -158,11 +440,12 @@ def auto_select(paths: Any, count: int = 8) -> None:
 def run_daily(config: dict[str, Any], paths: Any, mode: str, count: int = 8) -> None:
     collect(config, paths)
     curate(config, paths)
+    localize(config, paths)  # v0.3: add localization step
     if mode == "manual":
         render_selection(config, paths)
         print_next_steps(paths)
         return
-    auto_select(paths, count=count)
+    auto_select(config, paths, count=count)
     render_output(config, paths)
 
 

@@ -31,12 +31,16 @@ def _parts(selected_data: dict[str, Any]) -> list[ScriptPart]:
         )
     ]
     for index, item in enumerate(items, start=2):
-        summary = item.get("summary") or item.get("title", "")
-        text = f"{item.get('title', '')}。{summary} 来源：{item.get('source_name', '')}。"
+        # Use display_title/display_summary if available, fallback to title/summary
+        display_title = item.get("display_title") or item.get("title", "")
+        display_summary = item.get("display_summary") or item.get("summary", "")
+        title = display_title
+        summary = display_summary or title
+        text = f"{title}。{summary} 来源：{item.get('source_name', '')}。"
         parts.append(
             ScriptPart(
                 slide=index,
-                title=item.get("title", f"第 {index - 1} 条"),
+                title=title or f"第 {index - 1} 条",
                 text=text,
                 est_s=30,
             )

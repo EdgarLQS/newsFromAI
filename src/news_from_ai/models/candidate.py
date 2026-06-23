@@ -25,12 +25,28 @@ class CandidateItem:
     score: int
     score_breakdown: dict[str, int]
     priority_label: str
+    # v0.3 localization fields (with defaults for backward compatibility)
+    lang: str = "en"
+    display_title: str | None = None
+    display_summary: str | None = None
+    # pending / translating / success / partial / failed / skipped
+    translation_status: str = "pending"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CandidateItem:
+        # Handle backward compatibility: old data may not have v0.3 fields
+        defaults = {
+            "lang": "en",
+            "display_title": None,
+            "display_summary": None,
+            "translation_status": "pending",
+        }
+        for key, default_value in defaults.items():
+            if key not in data:
+                data[key] = default_value
         return cls(**data)
 
 
@@ -56,9 +72,11 @@ class CandidateFile:
     generated_at: str
     stats: dict[str, int]
     categories: dict[str, CandidateCategory]
+    # v0.3: localization statistics (only present in localized_candidate.json)
+    localization_stats: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result = {
             "date": self.date,
             "generated_at": self.generated_at,
             "stats": self.stats,
@@ -67,4 +85,26 @@ class CandidateFile:
                 for category_id, category in self.categories.items()
             },
         }
+        if self.localization_stats is not None:
+            result["localization_stats"] = self.localization_stats
+        return result
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CandidateFile:
+        categories = {
+            cat_id: CandidateCategory(
+                name=cat_data["name"],
+                description=cat_data["description"],
+                order=cat_data["order"],
+                items=[CandidateItem.from_dict(item) for item in cat_data["items"]],
+            )
+            for cat_id, cat_data in data["categories"].items()
+        }
+        return cls(
+            date=data["date"],
+            generated_at=data["generated_at"],
+            stats=data["stats"],
+            categories=categories,
+            localization_stats=data.get("localization_stats"),
+        )
 
