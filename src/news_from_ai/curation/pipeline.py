@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from news_from_ai.config.defaults import DEFAULT_CATEGORY
+from news_from_ai.curation.categorizer import categorize
+from news_from_ai.curation.clusters import assign_cluster
+from news_from_ai.curation.deduper import group_duplicates
+from news_from_ai.curation.scorer import freshness_status, score_item
+from news_from_ai.models.candidate import CandidateCategory, CandidateFile, CandidateItem
+from news_from_ai.models.raw import RawItem
+
+
+def curate_raw_items(
+    config: dict[str, Any],
+    raw_items: list[RawItem],
+    run_date: str,
+    seen_db: str | Path,
+    clusters_db: str | Path,
+) -> CandidateFile:
+    categories = {
+        category["id"]: CandidateCategory(
+            name=category["name"],
+            description=category.get("description", ""),
+            order=int(category.get("order", 0)),
+        )
+        for category in sorted(
+            config["curation"]["categories"],
+            key=lambda item: item.get("order", 0),
+        )
+    }
+    limits = config.get("curation", {}).get("limits", {})
+    max_per_category = int(limits.get("max_items_per_category", 8))
+    max_total = int(limits.get("max_total_items", 30))
+
+    grouped = group_duplicates(raw_items)
+    candidates: list[CandidateItem] = []
+    for group in grouped:
+        cluster_id, first_seen, event_status, repeat_count = assign_cluster(
+            group, run_date, seen_db=seen_db, clusters_db=clusters_db
+        )
+        primary = group.primary
+        freshness = freshness_status(primary.published_at or primary.crawled_at, primary.crawled_at)
+        category_id = categorize(config, primary.title, primary.summary)
+        multi_sources = group.multi_sources
+        score, breakdown, label = score_item(
+            config,
+            source_tier=primary.source_tier,
+            event_status=event_status,
+            freshness=freshness,
+            multi_sources=multi_sources,
+        )
+        candidates.append(
+            CandidateItem(
+                id="",
+                cluster_id=cluster_id,
+                category=category_id,
+                title=primary.title,
+                summary=primary.summary,
+                source_id=primary.source_id,
+                source_name=primary.source_name,
+                source_type=primary.source_type,
+                source_tier=primary.source_tier,
+                url=primary.url,
+                published_at=primary.published_at or primary.crawled_at,
+                first_seen=first_seen,
+                repeat_count=repeat_count,
+                multi_sources=multi_sources,
+                event_status=event_status,
+                freshness_status=freshness,
+                score=score,
+                score_breakdown=breakdown,
+                priority_label=label,
+            )
+        )
+
+    candidates.sort(key=_candidate_sort_key)
+    selected_count = 0
+    category_counts = {category_id: 0 for category_id in categories}
+    for item in candidates:
+        if selected_count >= max_total:
+            break
+        if item.category not in categories:
+            item.category = DEFAULT_CATEGORY
+        if category_counts[item.category] >= max_per_category:
+            continue
+        category_counts[item.category] += 1
+        selected_count += 1
+        item.id = f"{item.category}-{category_counts[item.category]:03d}"
+        categories[item.category].items.append(item)
+
+    stats = {
+        "total_crawled": len(raw_items),
+        "new_items": sum(1 for item in candidates if item.event_status == "new_event"),
+        "repeated_items": sum(1 for item in candidates if item.event_status == "repeated"),
+        "expired_items": sum(
+            1 for item in candidates if item.freshness_status in {"yesterday", "older"}
+        ),
+        "selected_pool": selected_count,
+    }
+    return CandidateFile(
+        date=run_date,
+        generated_at=datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        stats=stats,
+        categories=categories,
+    )
+
+
+def _candidate_sort_key(item: CandidateItem) -> tuple:
+    return (
+        -item.score,
+        item.event_status != "new_event",
+        -_published_timestamp(item.published_at),
+    )
+
+
+def _published_timestamp(value: str) -> float:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.timestamp()

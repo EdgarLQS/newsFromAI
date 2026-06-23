@@ -1,0 +1,113 @@
+acquisition:
+  rss:
+    enabled: true
+    freshness_filter:
+      enabled: true
+      max_age_days: 1
+    feeds:
+      - id: "techcrunch-ai"
+        name: "TechCrunch AI"
+        type: "rss"
+        tier: "core"
+        enabled: true
+        url: "https://techcrunch.com/category/artificial-intelligence/feed/"
+        max_age_days: 1
+        lang: "en"
+      - id: "theverge-ai"
+        name: "The Verge AI"
+        type: "rss"
+        tier: "core"
+        enabled: true
+        url: "https://www.theverge.com/ai-artificial-intelligence/rss"
+        max_age_days: 1
+        lang: "en"
+      - id: "hacker-news"
+        name: "Hacker News"
+        type: "rss"
+        tier: "supplementary"
+        enabled: true
+        url: "https://hnrss.org/frontpage"
+        max_age_days: 1
+        lang: "en"
+      - id: "ruanyifeng"
+        name: "阮一峰的网络日志"
+        type: "rss"
+        tier: "supplementary"
+        enabled: true
+        url: "http://www.ruanyifeng.com/blog/atom.xml"
+        max_age_days: 3
+        lang: "zh"
+      - id: "jiqizhixin"
+        name: "机器之心"
+        type: "web"
+        tier: "temporary"
+        enabled: false
+        url: "https://www.jiqizhixin.com/"
+        parse_method: "article_list"
+        lang: "zh"
+      - id: "liangziwei"
+        name: "量子位"
+        type: "web"
+        tier: "temporary"
+        enabled: false
+        url: "https://www.qbitai.com/"
+        parse_method: "article_list"
+        lang: "zh"
+
+curation:
+  cluster_exclusions:
+    - pair: ["谷歌", "广告"]
+    - pair: ["OpenAI", "融资"]
+  categories:
+    - id: "llm"
+      name: "大模型新发布"
+      description: "LLM 发布、升级、开源"
+      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型"]
+      order: 1
+    - id: "application"
+      name: "AI 应用落地"
+      description: "AI 产品发布、功能更新"
+      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线"]
+      order: 2
+    - id: "industry"
+      name: "行业动态"
+      description: "融资、政策、市场趋势"
+      keywords: ["融资", "政策", "监管", "收购", "投资", "市场"]
+      order: 3
+    - id: "standalone"
+      name: "[特别推荐]"
+      description: "精选独立话题，独立展示"
+      keywords: ["特别推荐"]
+      order: 99
+  scoring:
+    tier:
+      core: 2
+      supplementary: 0
+      temporary: -2
+    event:
+      new_event: 3
+      ongoing_update: 1
+      repeated: -1
+      stale: -3
+    multi_source:
+      two: 1
+      three_or_more: 2
+    freshness:
+      fresh: 1
+      today: 0
+      yesterday: -1
+      older: -2
+  limits:
+    max_items_per_category: 8
+    max_total_items: 30
+
+display:
+  region_order:
+    - llm
+    - application
+    - industry
+    - standalone
+  display_mode: "category"
+  max_items_per_category: 8
+  render_style: "slide"
+

@@ -18,3 +18,51 @@
         →  output/YYYY-MM-DD/ppt.html
         →  output/YYYY-MM-DD/script.md
 ```
+
+## 本地开发
+
+```bash
+conda env create -f environment.yml
+conda run -n news-from-ai python -m pip install -e . --no-deps --no-build-isolation
+conda run -n news-from-ai ruff check src tests
+conda run -n news-from-ai mypy
+conda run -n news-from-ai pytest
+```
+
+如果环境已存在，更新依赖：
+
+```bash
+conda env update -n news-from-ai -f environment.yml --prune
+conda run -n news-from-ai python -m pip install -e . --no-deps --no-build-isolation
+```
+
+常用质量检查：
+
+```bash
+conda run -n news-from-ai ruff check src tests
+conda run -n news-from-ai mypy
+conda run -n news-from-ai pytest
+```
+
+## MVP 命令
+
+```bash
+conda run -n news-from-ai news-ai collect --date 2026-06-23
+conda run -n news-from-ai news-ai curate --date 2026-06-23
+conda run -n news-from-ai news-ai render-selection --date 2026-06-23
+conda run -n news-from-ai news-ai render-output --date 2026-06-23
+```
+
+也可以先执行：
+
+```bash
+conda run -n news-from-ai news-ai run --date 2026-06-23
+```
+
+`run` 会完成采集、整理和筛选页生成。用户在筛选页导出 `selected.json` 后，再执行 `render-output` 生成 PPT 和播报稿。
+
+如果浏览器把 `selected.json` 下载到了其他目录，可以显式传入：
+
+```bash
+conda run -n news-from-ai news-ai render-output --date 2026-06-23 --selected ~/Downloads/selected.json
+```

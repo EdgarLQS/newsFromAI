@@ -970,7 +970,7 @@ output/
 
 | 组件 | 选用 | 来源 |
 |---|---|---|
-| 爬虫 | Python 3.9 + requests + BeautifulSoup4 + feedparser | 已安装 |
+| 爬虫 | Python 3.12（conda: news-from-ai）+ requests + BeautifulSoup4 + feedparser | 已安装 |
 | 数据存储 | SQLite3 | 标准库 |
 | 模板引擎 | Jinja2 | 已安装 |
 | 前端 | Vanilla JS + CSS，单 HTML 文件 | 无外部依赖 |

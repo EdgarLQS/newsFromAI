@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class DatePaths:
+    root: Path
+    date: str
+
+    @property
+    def data_dir(self) -> Path:
+        return self.root / "data" / self.date
+
+    @property
+    def output_dir(self) -> Path:
+        return self.root / "output" / self.date
+
+    @property
+    def raw_json(self) -> Path:
+        return self.data_dir / "raw.json"
+
+    @property
+    def candidate_json(self) -> Path:
+        return self.data_dir / "candidate.json"
+
+    @property
+    def selection_html(self) -> Path:
+        return self.output_dir / "selection.html"
+
+    @property
+    def selected_json(self) -> Path:
+        return self.output_dir / "selected.json"
+
+    @property
+    def ppt_html(self) -> Path:
+        return self.output_dir / "ppt.html"
+
+    @property
+    def script_md(self) -> Path:
+        return self.output_dir / "script.md"
+
+    @property
+    def script_parts_json(self) -> Path:
+        return self.output_dir / "script_parts.json"
+
+    @property
+    def runtime_db(self) -> Path:
+        return self.root / "runtime_status.db"
+
+    @property
+    def seen_titles_db(self) -> Path:
+        return self.root / "seen_titles.db"
+
+    @property
+    def story_clusters_db(self) -> Path:
+        return self.root / "story_clusters.db"
+
+    def ensure_data_dir(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+    def ensure_output_dir(self) -> None:
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+
+def date_paths(date: str, root: str | Path = ".") -> DatePaths:
+    return DatePaths(root=Path(root), date=date)

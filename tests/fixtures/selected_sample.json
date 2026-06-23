@@ -1,0 +1,28 @@
+{
+  "date": "2026-06-23",
+  "selected_at": "2026-06-23T10:05:00Z",
+  "items": [
+    {
+      "id": "llm-001",
+      "cluster_id": "cluster-gpt5",
+      "category": "llm",
+      "title": "OpenAI launches GPT-5",
+      "summary": "OpenAI announced a new multimodal model.",
+      "source_id": "techcrunch-ai",
+      "source_name": "TechCrunch AI",
+      "source_type": "rss",
+      "source_tier": "core",
+      "url": "https://example.com/openai-gpt5",
+      "published_at": "2026-06-23T08:00:00Z",
+      "first_seen": "2026-06-23",
+      "repeat_count": 1,
+      "multi_sources": ["techcrunch-ai", "theverge-ai"],
+      "event_status": "new_event",
+      "freshness_status": "fresh",
+      "score": 7,
+      "score_breakdown": {"tier": 2, "event": 3, "multi_source": 1, "freshness": 1},
+      "priority_label": "high"
+    }
+  ]
+}
+

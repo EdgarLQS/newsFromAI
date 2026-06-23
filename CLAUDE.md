@@ -66,7 +66,7 @@ output/YYYY-MM-DD/script_parts.json  ← 展示层产出
 
 | 组件 | 选型 |
 |------|------|
-| 爬虫 | Python 3.9, requests, BeautifulSoup4, feedparser |
+| 爬虫 | Python 3.12（conda: news-from-ai）, requests, BeautifulSoup4, feedparser |
 | 存储 | SQLite3（标准库） |
 | 模板引擎 | Jinja2 |
 | 前端 | Vanilla JS + CSS，单 HTML 文件 |

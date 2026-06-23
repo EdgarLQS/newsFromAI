@@ -1,0 +1,42 @@
+[
+  {
+    "source_id": "techcrunch-ai",
+    "source_name": "TechCrunch AI",
+    "source_type": "rss",
+    "source_tier": "core",
+    "lang": "en",
+    "title": "OpenAI launches GPT-5",
+    "url": "https://example.com/openai-gpt5",
+    "summary": "OpenAI announced a new multimodal model.",
+    "published_at": "2026-06-23T08:00:00Z",
+    "crawled_at": "2026-06-23T10:00:00Z",
+    "error": null
+  },
+  {
+    "source_id": "theverge-ai",
+    "source_name": "The Verge AI",
+    "source_type": "rss",
+    "source_tier": "core",
+    "lang": "en",
+    "title": "OpenAI launches GPT5",
+    "url": "https://example.com/verge-gpt5",
+    "summary": "The launch is being covered by multiple outlets.",
+    "published_at": "2026-06-23T08:30:00Z",
+    "crawled_at": "2026-06-23T10:00:00Z",
+    "error": null
+  },
+  {
+    "source_id": "hacker-news",
+    "source_name": "Hacker News",
+    "source_type": "rss",
+    "source_tier": "supplementary",
+    "lang": "en",
+    "title": "GitHub Copilot Agent mode ships",
+    "url": "https://example.com/copilot-agent",
+    "summary": "GitHub expanded Copilot with an agent workflow.",
+    "published_at": "2026-06-23T09:00:00Z",
+    "crawled_at": "2026-06-23T10:00:00Z",
+    "error": null
+  }
+]
+
