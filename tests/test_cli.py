@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 from news_from_ai.cli import main
 from news_from_ai.models.raw import RawItem
 
@@ -62,9 +64,15 @@ def test_daily_auto_generates_full_output(monkeypatch, tmp_path) -> None:
 
 
 def test_schedule_status_is_safe_when_not_installed(monkeypatch, tmp_path, capsys) -> None:
-    monkeypatch.setattr("news_from_ai.scheduling.launchd.Path.home", lambda: tmp_path)
+    """Test that schedule status doesn't call real scheduler when task is not installed."""
+    # Mock the scheduler backend to avoid calling real schtasks/launchctl
+    mock_backend = Mock()
+    mock_backend.status.return_value = "未安装: \\NewsFromAI Daily"
+    monkeypatch.setattr("news_from_ai.cli.get_scheduler_backend", lambda: mock_backend)
 
     exit_code = main(["--root", str(tmp_path), "schedule", "status"])
 
     assert exit_code == 0
-    assert "未安装" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "未安装" in output
+    mock_backend.status.assert_called_once()

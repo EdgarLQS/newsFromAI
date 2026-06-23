@@ -23,6 +23,9 @@ class LaunchdSchedule:
     label: str = LABEL
 
 
+DailySchedule = LaunchdSchedule
+
+
 def parse_time(value: str) -> tuple[int, int]:
     parts = value.split(":")
     if len(parts) != 2:

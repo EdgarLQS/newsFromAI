@@ -27,4 +27,3 @@ def test_render_slides_and_script(fixture_dir, tmp_path) -> None:
     assert "OpenAI launches GPT-5" in ppt.read_text(encoding="utf-8")
     assert "文字稿" in script.read_text(encoding="utf-8")
     assert read_json(parts)[0]["title"] == "开场"
-

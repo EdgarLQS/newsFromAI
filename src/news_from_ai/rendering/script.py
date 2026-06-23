@@ -31,7 +31,6 @@ def _parts(selected_data: dict[str, Any]) -> list[ScriptPart]:
         )
     ]
     for index, item in enumerate(items, start=2):
-        # Use display_title/display_summary if available, fallback to title/summary
         display_title = item.get("display_title") or item.get("title", "")
         display_summary = item.get("display_summary") or item.get("summary", "")
         title = display_title

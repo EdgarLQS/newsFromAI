@@ -1,9 +1,7 @@
 """serve 模块接口级测试"""
 import json
 import threading
-import time
 from http import HTTPStatus
-from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
@@ -302,11 +300,13 @@ class TestPostRenderOutput:
 class TestInterruptHandling:
     """中断处理测试"""
 
-    def test_step_task_reports_failed_when_interrupted_during_execution(self, mock_config, mock_paths):
+    def test_step_task_reports_failed_when_interrupted_during_execution(
+        self, mock_config, mock_paths
+    ):
         """单步任务在执行中被中断应报告 failed"""
-        from news_from_ai.serve.server import run_step_task
         import threading
-        import time
+
+        from news_from_ai.serve.server import run_step_task
 
         # 创建 raw.json
         mock_paths.raw_json.write_text("[]")

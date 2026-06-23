@@ -23,9 +23,23 @@
 
 ## 本地开发
 
+### 环境准备
+
 ```bash
+# 创建 conda 环境
 conda env create -f environment.yml
-conda run -n news-from-ai python -m pip install -e . --no-deps --no-build-isolation
+
+# 激活环境（推荐，特别是 Windows 交互开发）
+conda activate news-from-ai
+
+# 安装项目（开发模式）
+pip install -e . --no-deps --no-build-isolation
+```
+
+如果使用 `conda run`（适合脚本化执行）：
+
+```bash
+conda run -n news-from-ai pip install -e . --no-deps --no-build-isolation
 conda run -n news-from-ai ruff check src tests
 conda run -n news-from-ai mypy
 conda run -n news-from-ai pytest
@@ -35,8 +49,14 @@ conda run -n news-from-ai pytest
 
 ```bash
 conda env update -n news-from-ai -f environment.yml --prune
-conda run -n news-from-ai python -m pip install -e . --no-deps --no-build-isolation
+pip install -e . --no-deps --no-build-isolation
 ```
+
+### Windows 特别说明
+
+- **终端编码**：推荐使用 Windows Terminal，或在 PowerShell 中运行 `chcp 65001` 切换到 UTF-8 代码页
+- **环境变量**：可设置 `$env:PYTHONUTF8="1"` 让 Python 使用 UTF-8
+- **命令执行**：`conda activate news-from-ai` 后直接使用 `news-ai` 命令，避免 `conda run` 的额外开销
 
 常用质量检查：
 
@@ -138,10 +158,44 @@ conda run -n news-from-ai news-ai daily --date 2026-06-23 --mode auto --count 8
 conda run -n news-from-ai news-ai daily --date 2026-06-23 --mode manual
 ```
 
-## macOS 定时任务
+## 本地定时任务
 
-定时任务使用 macOS 原生 `launchd`。默认方案是每天 12:00 自动运行完整日报，生成筛选结果、PPT 页面和播报稿。
-如果要改时间，只需要修改 `config.yaml` 里的 `schedule.daily_time`，例如改成 `13:30`。
+系统支持在本地设置定时任务，每天自动运行完整日报流程。
+
+### Windows 定时任务
+
+Windows 使用任务计划程序（`schtasks`）。
+
+安装定时任务：
+
+```powershell
+# 推荐先激活环境（避免 conda run 在某些环境较慢）
+conda activate news-from-ai
+
+# 安装定时任务（默认每天 12:00 运行）
+news-ai schedule install --time 12:00 --mode auto --count 8
+```
+
+查看状态：
+
+```bash
+news-ai schedule status
+```
+
+卸载定时任务：
+
+```bash
+news-ai schedule uninstall
+```
+
+**Windows 注意事项**：
+- 推荐使用 Windows Terminal 或设置 `$env:PYTHONUTF8="1"` 避免中文乱码
+- 定时任务使用 `conda run` 执行，确保 conda 环境可用
+- 日志位置：`logs/daily.out.log` 和 `logs/daily.err.log`
+
+### macOS 定时任务
+
+macOS 使用原生 `launchd`。
 
 安装定时任务：
 
@@ -167,3 +221,5 @@ conda run -n news-from-ai news-ai schedule uninstall
 logs/daily.out.log
 logs/daily.err.log
 ```
+
+**修改定时时间**：只需修改 `config.yaml` 里的 `schedule.daily_time`，例如改成 `13:30`。

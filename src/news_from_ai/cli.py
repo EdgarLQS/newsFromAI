@@ -16,7 +16,7 @@ from news_from_ai.models.raw import RawItem
 from news_from_ai.rendering.script import render_script
 from news_from_ai.rendering.selection_page import render_selection_page
 from news_from_ai.rendering.slides import render_slides
-from news_from_ai.scheduling import launchd
+from news_from_ai.scheduling import get_scheduler_backend
 from news_from_ai.storage.json_io import read_json, write_json
 from news_from_ai.storage.paths import date_paths
 
@@ -472,22 +472,25 @@ def run_daily(config: dict[str, Any], paths: Any, mode: str, count: int = 8) -> 
 
 def handle_schedule(args: argparse.Namespace, config: dict[str, Any]) -> None:
     if args.schedule_command == "status":
-        print(launchd.status())
+        scheduler = get_scheduler_backend()
+        print(scheduler.status())
         return
     if args.schedule_command == "uninstall":
-        removed = launchd.uninstall()
+        scheduler = get_scheduler_backend()
+        removed = scheduler.uninstall()
         print(f"定时任务已卸载: {removed}")
         return
 
     root = Path(args.root).resolve()
     # 没显式传时间时，就从 config.yaml 读取，这样只改一个地方就能生效。
     schedule_time = args.time or schedule_daily_time(config)
-    hour, minute = launchd.parse_time(schedule_time)
+    scheduler = get_scheduler_backend()
+    hour, minute = scheduler.parse_time(schedule_time)
     config_path = Path(args.config)
     if not config_path.is_absolute():
         config_path = (root / config_path).resolve()
-    installed = launchd.install(
-        launchd.LaunchdSchedule(
+    installed = scheduler.install(
+        scheduler.DailySchedule(
             hour=hour,
             minute=minute,
             mode=args.mode,
@@ -504,10 +507,12 @@ def print_next_steps(paths: Any) -> None:
     print("")
     print("下一步:")
     print(f"1. 打开筛选页: {paths.selection_html}")
-    print("2. 勾选 3-8 条新闻并点击“导出 selected.json”")
+    print("2. 勾选 3-8 条新闻并点击'导出 selected.json'")
     print(f"3. 将 selected.json 放到: {paths.selected_json}")
     print(f"4. 运行: news-ai --root {paths.root} render-output --date {paths.date}")
-    print("   如果 selected.json 在下载目录，可加 --selected /path/to/selected.json")
+    print("   如果 selected.json 在其他位置，可加 --selected 完整路径")
+    print("   Windows 示例: --selected %USERPROFILE%\\Downloads\\selected.json")
+    print("   macOS/Linux 示例: --selected ~/Downloads/selected.json")
 
 
 if __name__ == "__main__":  # pragma: no cover

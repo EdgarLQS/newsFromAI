@@ -10,6 +10,9 @@ logs/
 # 运行态数据库（自动生成）
 *.db
 
+# Windows 调度运行时生成的批处理文件
+run_daily.bat
+
 # Python 缓存
 __pycache__/
 *.pyc
