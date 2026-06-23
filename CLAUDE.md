@@ -6,7 +6,7 @@
 
 AI 资讯日报播报系统 — 一个从采集、整理到播报的每日 AI 资讯工作流。四层架构：Python 爬虫负责采集层，Python 脚本负责整理层和本地化层，Claude Code 驱动展示层。
 
-**当前状态**：v0.3 开发中。设计文档位于 `docs/2026-06-22-ai-news-broadcast-design.md`，本地化计划位于 `docs/2026-06-23-v0.3-localization-plan.md`。
+**当前状态**：v0.4 本地工作台已实现。设计文档位于 `docs/2026-06-22-ai-news-broadcast-design.md`，v0.4 计划位于 `docs/2026-06-23-v0.4-local-workbench-plan.md`。
 
 ## 架构（四层模型）
 
@@ -97,6 +97,39 @@ output/YYYY-MM-DD/script.md          ← 展示层产出
 output/YYYY-MM-DD/script_parts.json  ← 展示层产出
 ```
 
+### 4. 本地工作台（v0.4 新增）
+
+- **HTTP 服务**：使用 Python 标准库 `http.server`，提供 Web UI 作为唯一人工入口
+- **启动命令**：`news-ai serve --date 2026-06-23`，默认绑定 `127.0.0.1:8765`
+- **API 端点**：
+  - `GET /api/status` - 获取产物存在状态和任务状态
+  - `GET /api/candidate` - 获取候选数据（优先 localized_candidate.json）
+  - `POST /api/run-pipeline` - 触发完整流程（collect → curate → localize）
+  - `POST /api/run-step` - 执行单步（collect/curate/localize）
+  - `POST /api/selected` - 保存用户选择
+  - `POST /api/render-output` - 生成 PPT 和文稿
+  - `GET /` - 工作台页面
+  - `GET /ppt.html` - PPT 页面
+- **写任务锁**：pipeline、run-step、save-selected、render-output 共享同一个写任务锁，冲突时返回 409
+- **幂等性**：默认跳过已有产物，`force_*` 参数控制是否覆盖
+- **依赖检查**：curate 需要 raw.json，localize 需要 candidate.json
+- **优雅关闭**：捕获 KeyboardInterrupt，设置 should_stop 标志，后台任务在步骤边界停止
+- **前端轮询**：每 2 秒调用 `/api/status` 获取进度，running 状态持续轮询
+- **产出**：所有操作在网页端完成，无需命令行交互
+
+**使用流程**：
+1. 启动服务：`news-ai serve --date 2026-06-23`
+2. 打开浏览器访问 `http://127.0.0.1:8765`
+3. 点击"开始今日流程"执行完整流程
+4. 勾选 3-8 条新闻并保存选择
+5. 点击"生成播报"生成 PPT 和文稿
+6. 点击"打开 PPT"在新标签页查看
+
+**注意事项**：
+- 不要同时运行 `daily` 和 `serve` 操作同一天数据，避免文件竞争
+- 服务重启后状态回到 idle，文件状态从磁盘重新读取
+- 支持现代浏览器（Chrome、Firefox、Safari、Edge）
+
 ## 关键设计决策
 
 - **配置态与运行态分离**：`config.yaml` 持有人工开关；`runtime_status.db` 持有自动健康状态。两者不重叠 — 优先级表见设计文档 3.3.1 节
@@ -104,7 +137,7 @@ output/YYYY-MM-DD/script_parts.json  ← 展示层产出
 - **候选条目 Schema**：每条候选条目包含设计文档 4.3 节定义的字段 — `event_status`（new_event/ongoing_update/repeated/stale）、`freshness_status`（fresh/today/yesterday/older）、`score_breakdown`、`priority_label`。v0.3 新增 `lang`、`display_title`、`display_summary`、`translation_status` 字段。所有下游层（筛选页、PPT、文字稿）依赖此 schema
 - **质量评分公式**：`score = tier_bonus + event_bonus + multi_source_bonus + freshness_bonus`，截断到 0–10。优先级标签：≥5 = high、2–4 = medium、<2 = low
 - **语言平衡**（v0.3）：`curation.language_balance` 配置控制自动筛选时的中英文比例。采用软约束：目标比例 ± 容忍度内不调整，偏离过大时尝试替换，但仍以质量优先
-- **部分降级**（v0.3）：当 `localized_candidate.json` 中英文翻译成功率低于 50% 时，展示层降级使用 `candidate.json`；成功率在 50% 以上时，英文条目回退原文，中文条目仍使用翻译结果
+- **逐条降级**（v0.3）：每条英文条目独立翻译，失败时标记 `failed` 并回退原文；部分翻译标记 `partial`。展示层使用 `display_title/display_summary` 展示中文化内容，英文条目保留原文折叠区
 
 ## 计划技术栈
 

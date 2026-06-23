@@ -1,0 +1,381 @@
+"""HTTP 服务器核心"""
+
+from __future__ import annotations
+
+import json
+import logging
+import socket
+import sys
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any
+
+from news_from_ai.serve.handlers import APIHandler
+from news_from_ai.serve.task_state import task_state_manager
+
+logger = logging.getLogger(__name__)
+
+
+class NewsRequestHandler(BaseHTTPRequestHandler):
+    """HTTP 请求处理器"""
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """覆盖日志输出，使用 logging 模块"""
+        logger.info(f"{self.address_string()} - {format % args}")
+
+    def do_GET(self) -> None:
+        """处理 GET 请求"""
+        try:
+            handler = APIHandler(self.server.config, self.server.paths)  # type: ignore[attr-defined]
+            status_code, response = handler.handle_request("GET", self.path)
+
+            self.send_response(status_code)
+
+            # 根据响应类型设置 Content-Type
+            if isinstance(response, str):
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(response.encode("utf-8"))
+            else:
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps(response, ensure_ascii=False).encode("utf-8"))
+
+        except Exception as e:
+            logger.exception(f"处理 GET 请求时发生错误: {e}")
+            self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
+
+    def do_POST(self) -> None:
+        """处理 POST 请求"""
+        try:
+            # 读取请求体
+            content_length = int(self.headers.get("Content-Length", 0))
+            if content_length > 0:
+                body_data = self.rfile.read(content_length)
+                body = json.loads(body_data.decode("utf-8"))
+            else:
+                body = {}
+
+            server = self.server
+            handler = APIHandler(server.config, server.paths)  # type: ignore[attr-defined]
+            status_code, response = handler.handle_request("POST", self.path, body)
+
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+
+            if isinstance(response, str):
+                message_json = json.dumps({"message": response}, ensure_ascii=False)
+                self.wfile.write(message_json.encode("utf-8"))
+            else:
+                self.wfile.write(json.dumps(response, ensure_ascii=False).encode("utf-8"))
+
+        except Exception as e:
+            logger.exception(f"处理 POST 请求时发生错误: {e}")
+            self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
+
+
+class NewsServer(HTTPServer):
+    """自定义 HTTP 服务器"""
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        handler_class: type[NewsRequestHandler],
+        config: dict[str, Any],
+        paths: Any,
+    ) -> None:
+        super().__init__(server_address, handler_class)
+        self.config = config
+        self.paths = paths
+
+
+def check_port_available(host: str, port: int) -> bool:
+    """检查端口是否可用"""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(1)
+            s.connect((host, port))
+            return False
+    except (TimeoutError, OSError):
+        return True
+
+
+def run_server(
+    config: dict[str, Any],
+    paths: Any,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+) -> None:
+    """启动 HTTP 服务器
+
+    Args:
+        config: 配置字典
+        paths: 日期路径对象
+        host: 绑定地址，默认 127.0.0.1
+        port: 绑定端口，默认 8765
+    """
+    # 配置日志
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    # 检查端口是否可用
+    if not check_port_available(host, port):
+        print(f"错误: 端口 {port} 已被占用，请使用 --port 指定其他端口")
+        sys.exit(1)
+
+    # 创建服务器
+    server = NewsServer((host, port), NewsRequestHandler, config, paths)
+
+    print("新闻播报工作台已启动")
+    print(f"  服务地址: http://{host}:{port}")
+    print(f"  日期: {paths.date}")
+    print("  按 Ctrl+C 停止服务")
+    print()
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n正在停止服务...")
+
+        # 设置优雅关闭标志
+        task_state_manager.set_should_stop()
+
+        # 等待后台任务完成
+        task_state_manager.join_background_thread(timeout=30)
+
+        # 停止服务器
+        server.shutdown()
+        print("服务已停止")
+    finally:
+        server.server_close()
+
+
+def run_pipeline_task(
+    config: dict[str, Any],
+    paths: Any,
+    force_collect: bool,
+    force_curate: bool,
+    force_localize: bool,
+) -> None:
+    """后台执行完整流程任务（写任务锁已由调用方获取）"""
+    try:
+        # 采集
+        if not task_state_manager.get_should_stop():
+            if force_collect or not paths.raw_json.exists():
+                task_state_manager.update(step="collect", message="正在采集数据")
+                _run_collect(config, paths)
+                logger.info("采集步骤完成")
+            else:
+                logger.info("采集步骤已跳过（产物已存在）")
+
+        # 整理
+        if not task_state_manager.get_should_stop():
+            if force_curate or not paths.candidate_json.exists():
+                task_state_manager.update(step="curate", message="正在整理数据")
+                _run_curate(config, paths)
+                logger.info("整理步骤完成")
+            else:
+                logger.info("整理步骤已跳过（产物已存在）")
+
+        # 本地化
+        if not task_state_manager.get_should_stop():
+            if force_localize or not paths.localized_candidate_json.exists():
+                task_state_manager.update(step="localize", message="正在本地化数据")
+                _run_localize(config, paths)
+                logger.info("本地化步骤完成")
+            else:
+                logger.info("本地化步骤已跳过（产物已存在）")
+
+        # 完成
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(
+                status="failed",
+                error="用户中断",
+            )
+        else:
+            task_state_manager.update(
+                status="success",
+                message="流程执行完成",
+            )
+
+    except Exception as e:
+        logger.exception(f"流程执行失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def run_step_task(
+    config: dict[str, Any],
+    paths: Any,
+    step: str,
+    force: bool,
+) -> None:
+    """后台执行单步任务（写任务锁已由调用方获取）"""
+    try:
+        # 检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        skipped = False
+        if step == "collect":
+            if force or not paths.raw_json.exists():
+                task_state_manager.update(message="正在采集数据")
+                _run_collect(config, paths)
+            else:
+                logger.info("采集步骤已跳过（产物已存在）")
+                skipped = True
+        elif step == "curate":
+            if force or not paths.candidate_json.exists():
+                task_state_manager.update(message="正在整理数据")
+                _run_curate(config, paths)
+            else:
+                logger.info("整理步骤已跳过（产物已存在）")
+                skipped = True
+        elif step == "localize":
+            if force or not paths.localized_candidate_json.exists():
+                task_state_manager.update(message="正在本地化数据")
+                _run_localize(config, paths)
+            else:
+                logger.info("本地化步骤已跳过（产物已存在）")
+                skipped = True
+
+        # 完成后再次检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+        elif skipped:
+            task_state_manager.update(
+                status="success",
+                message=f"{step} 已跳过（产物已存在）",
+            )
+        else:
+            task_state_manager.update(
+                status="success",
+                message=f"{step} 执行完成",
+            )
+
+    except Exception as e:
+        logger.exception(f"{step} 执行失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def render_output_task(config: dict[str, Any], paths: Any) -> None:
+    """后台执行生成任务（写任务锁已由调用方获取）"""
+    try:
+        # 检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        task_state_manager.update(message="正在生成 PPT 和文稿")
+
+        from news_from_ai.rendering.script import render_script
+        from news_from_ai.rendering.slides import render_slides
+        from news_from_ai.storage.json_io import read_json
+
+        # 读取 selected.json
+        selected_data = read_json(paths.selected_json)
+
+        # 检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        # 生成 PPT
+        paths.ensure_output_dir()
+        render_slides(selected_data, config, paths.ppt_html)
+        logger.info(f"已生成: {paths.ppt_html}")
+
+        # 检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        # 生成文稿
+        render_script(selected_data, paths.script_md, paths.script_parts_json)
+        logger.info(f"已生成: {paths.script_md}")
+        logger.info(f"已生成: {paths.script_parts_json}")
+
+        # 完成后再次检查 should_stop
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+        else:
+            task_state_manager.update(
+                status="success",
+                message="生成完成",
+            )
+
+    except Exception as e:
+        logger.exception(f"生成失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def _run_collect(config: dict[str, Any], paths: Any) -> None:
+    """执行采集步骤"""
+    from news_from_ai.acquisition.rss_fetcher import collect_rss
+    from news_from_ai.storage.json_io import write_json
+
+    paths.ensure_data_dir()
+    raw_items = collect_rss(config, paths.runtime_db)
+    write_json(paths.raw_json, [item.to_dict() for item in raw_items])
+    logger.info(f"采集完成: {paths.raw_json} ({len(raw_items)} 条)")
+
+
+def _run_curate(config: dict[str, Any], paths: Any) -> None:
+    """执行整理步骤"""
+    from news_from_ai.curation.pipeline import curate_raw_items
+    from news_from_ai.models.raw import RawItem
+    from news_from_ai.storage.json_io import read_json, write_json
+
+    raw_data = read_json(paths.raw_json)
+    raw_items = [RawItem.from_dict(item) for item in raw_data]
+    candidate = curate_raw_items(
+        config,
+        raw_items,
+        paths.date,
+        seen_db=paths.seen_titles_db,
+        clusters_db=paths.story_clusters_db,
+    )
+    write_json(paths.candidate_json, candidate.to_dict())
+    logger.info(f"整理完成: {paths.candidate_json} ({candidate.stats['selected_pool']} 条候选)")
+
+
+def _run_localize(config: dict[str, Any], paths: Any) -> None:
+    """执行本地化步骤"""
+    from news_from_ai.localization import localize_candidate_file
+    from news_from_ai.models.candidate import CandidateFile
+    from news_from_ai.storage.json_io import read_json, write_json
+
+    # 加载 candidate.json
+    candidate_data = read_json(paths.candidate_json)
+    candidate = CandidateFile.from_dict(candidate_data)
+
+    # 运行本地化
+    localized_candidate, stats = localize_candidate_file(
+        config, candidate, paths.translation_cache_db
+    )
+
+    # 保存本地化统计
+    localized_candidate.localization_stats = stats
+
+    # 保存结果
+    write_json(paths.localized_candidate_json, localized_candidate.to_dict())
+    logger.info(f"本地化完成: {paths.localized_candidate_json}")

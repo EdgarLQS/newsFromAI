@@ -1,0 +1,371 @@
+"""serve 模块接口级测试"""
+import json
+import threading
+import time
+from http import HTTPStatus
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import pytest
+
+from news_from_ai.serve.handlers import APIHandler
+from news_from_ai.serve.task_state import task_state_manager
+
+
+@pytest.fixture
+def mock_config():
+    """模拟配置"""
+    return {
+        "acquisition": {"rss": {"enabled": True}},
+        "curation": {"limits": {"max_items": 30}},
+        "display": {"region_order": ["llm", "application", "industry"]},
+    }
+
+
+@pytest.fixture
+def mock_paths(tmp_path):
+    """模拟路径对象"""
+    paths = Mock()
+    paths.date = "2026-06-23"
+    paths.data_dir = tmp_path / "data" / "2026-06-23"
+    paths.output_dir = tmp_path / "output" / "2026-06-23"
+    paths.raw_json = paths.data_dir / "raw.json"
+    paths.candidate_json = paths.data_dir / "candidate.json"
+    paths.localized_candidate_json = paths.data_dir / "localized_candidate.json"
+    paths.selected_json = paths.output_dir / "selected.json"
+    paths.ppt_html = paths.output_dir / "ppt.html"
+    paths.script_md = paths.output_dir / "script.md"
+    paths.script_parts_json = paths.output_dir / "script_parts.json"
+
+    # 创建目录
+    paths.data_dir.mkdir(parents=True, exist_ok=True)
+    paths.output_dir.mkdir(parents=True, exist_ok=True)
+
+    return paths
+
+
+@pytest.fixture
+def handler(mock_config, mock_paths):
+    """创建 APIHandler 实例"""
+    return APIHandler(mock_config, mock_paths)
+
+
+@pytest.fixture(autouse=True)
+def reset_task_state():
+    """每个测试前后重置任务状态"""
+    task_state_manager.reset()
+    task_state_manager.reset_should_stop()
+    # 确保写锁可用
+    if task_state_manager.is_write_lock_available():
+        task_state_manager.try_acquire_write_lock()
+        task_state_manager.release_write_lock()
+    yield
+    # 清理：确保锁被释放
+    try:
+        if not task_state_manager.is_write_lock_available():
+            task_state_manager.release_write_lock()
+    except Exception:
+        pass
+    task_state_manager.reset()
+
+
+class TestGetStatus:
+    """GET /api/status 测试"""
+
+    def test_status_returns_artifacts_existence(self, handler, mock_paths):
+        """返回产物存在状态"""
+        # 创建一些产物文件
+        mock_paths.raw_json.write_text("[]")
+        mock_paths.candidate_json.write_text("{}")
+
+        status_code, response = handler.handle_request("GET", "/api/status")
+
+        assert status_code == HTTPStatus.OK
+        assert "artifacts" in response
+        assert response["artifacts"]["raw_json"] is True
+        assert response["artifacts"]["candidate_json"] is True
+        assert response["artifacts"]["localized_candidate_json"] is False
+        assert response["artifacts"]["selected_json"] is False
+        assert response["artifacts"]["ppt_html"] is False
+
+    def test_status_returns_task_state(self, handler):
+        """返回任务状态"""
+        task_state_manager.update(status="running", task_type="pipeline", step="collect")
+
+        status_code, response = handler.handle_request("GET", "/api/status")
+
+        assert status_code == HTTPStatus.OK
+        assert response["status"] == "running"
+        assert response["task_type"] == "pipeline"
+        assert response["step"] == "collect"
+
+
+class TestGetCandidate:
+    """GET /api/candidate 测试"""
+
+    def test_candidate_returns_localized_if_exists(self, handler, mock_paths):
+        """优先返回 localized_candidate.json"""
+        localized_data = {"date": "2026-06-23", "categories": {}, "localized": True}
+        candidate_data = {"date": "2026-06-23", "categories": {}, "localized": False}
+
+        mock_paths.localized_candidate_json.write_text(json.dumps(localized_data))
+        mock_paths.candidate_json.write_text(json.dumps(candidate_data))
+
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.OK
+        assert response["localized"] is True
+
+    def test_candidate_falls_back_to_candidate(self, handler, mock_paths):
+        """localized 不存在时回退到 candidate.json"""
+        candidate_data = {"date": "2026-06-23", "categories": {}}
+        mock_paths.candidate_json.write_text(json.dumps(candidate_data))
+
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.OK
+        assert response["date"] == "2026-06-23"
+
+    def test_candidate_returns_404_if_none_exists(self, handler):
+        """两个文件都不存在时返回 404"""
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.NOT_FOUND
+        assert "候选数据不存在" in response["error"]
+
+
+class TestPostSelected:
+    """POST /api/selected 测试"""
+
+    def test_selected_validates_item_ids(self, handler, mock_paths):
+        """校验 item id 有效性"""
+        # 创建候选数据
+        candidate_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T00:00:00Z",
+            "stats": {},
+            "categories": {
+                "llm": {
+                    "name": "大模型",
+                    "description": "大模型新闻",
+                    "order": 1,
+                    "items": [
+                        {
+                            "id": "llm-001",
+                            "cluster_id": "cluster-1",
+                            "category": "llm",
+                            "title": "测试新闻",
+                            "summary": "测试摘要",
+                            "source_id": "source-1",
+                            "source_name": "测试来源",
+                            "source_type": "rss",
+                            "source_tier": "core",
+                            "url": "https://example.com",
+                            "published_at": "2026-06-23T00:00:00Z",
+                            "first_seen": "2026-06-23T00:00:00Z",
+                            "repeat_count": 1,
+                            "multi_sources": [],
+                            "event_status": "new_event",
+                            "freshness_status": "fresh",
+                            "score": 5,
+                            "score_breakdown": {},
+                            "priority_label": "high",
+                            "lang": "zh",
+                        }
+                    ],
+                }
+            },
+        }
+        mock_paths.candidate_json.write_text(json.dumps(candidate_data))
+
+        # 使用无效的 item id
+        body = {"items": ["invalid-id"]}
+        status_code, response = handler.handle_request("POST", "/api/selected", body)
+
+        assert status_code == HTTPStatus.BAD_REQUEST
+        assert "无效的 item id" in response["error"]
+
+    def test_selected_rejects_empty_selection(self, handler):
+        """拒绝空选择"""
+        body = {"items": []}
+        status_code, response = handler.handle_request("POST", "/api/selected", body)
+
+        assert status_code == HTTPStatus.BAD_REQUEST
+        assert "选择不能为空" in response["error"]
+
+    def test_selected_returns_409_if_lock_held(self, handler):
+        """写锁被持有时返回 409"""
+        # 持有写锁
+        task_state_manager.try_acquire_write_lock()
+
+        body = {"items": ["llm-001"]}
+        status_code, response = handler.handle_request("POST", "/api/selected", body)
+
+        assert status_code == HTTPStatus.CONFLICT
+        assert "已有任务正在运行" in response["error"]
+
+    def test_selected_saves_to_file(self, handler, mock_paths):
+        """保存选择到 selected.json"""
+        # 创建候选数据
+        candidate_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T00:00:00Z",
+            "stats": {},
+            "categories": {
+                "llm": {
+                    "name": "大模型",
+                    "description": "大模型新闻",
+                    "order": 1,
+                    "items": [
+                        {
+                            "id": "llm-001",
+                            "cluster_id": "cluster-1",
+                            "category": "llm",
+                            "title": "测试新闻",
+                            "summary": "测试摘要",
+                            "source_id": "source-1",
+                            "source_name": "测试来源",
+                            "source_type": "rss",
+                            "source_tier": "core",
+                            "url": "https://example.com",
+                            "published_at": "2026-06-23T00:00:00Z",
+                            "first_seen": "2026-06-23T00:00:00Z",
+                            "repeat_count": 1,
+                            "multi_sources": [],
+                            "event_status": "new_event",
+                            "freshness_status": "fresh",
+                            "score": 5,
+                            "score_breakdown": {},
+                            "priority_label": "high",
+                            "lang": "zh",
+                        }
+                    ],
+                }
+            },
+        }
+        mock_paths.candidate_json.write_text(json.dumps(candidate_data))
+
+        body = {"items": ["llm-001"]}
+        status_code, response = handler.handle_request("POST", "/api/selected", body)
+
+        assert status_code == HTTPStatus.OK
+        assert response["count"] == 1
+        assert "选择已保存" in response["message"]
+
+        # 验证文件已创建
+        assert mock_paths.selected_json.exists()
+        saved_data = json.loads(mock_paths.selected_json.read_text())
+        assert saved_data["date"] == "2026-06-23"
+        assert len(saved_data["items"]) == 1
+        assert saved_data["items"][0]["id"] == "llm-001"
+
+
+class TestPostRunPipeline:
+    """POST /api/run-pipeline 测试"""
+
+    def test_pipeline_returns_409_if_lock_held(self, handler):
+        """写锁被持有时返回 409"""
+        # 持有写锁
+        task_state_manager.try_acquire_write_lock()
+
+        body = {}
+        status_code, response = handler.handle_request("POST", "/api/run-pipeline", body)
+
+        assert status_code == HTTPStatus.CONFLICT
+        assert "已有任务正在运行" in response["error"]
+
+
+class TestPostRenderOutput:
+    """POST /api/render-output 测试"""
+
+    def test_render_output_returns_400_if_selected_missing(self, handler, mock_paths):
+        """缺少 selected.json 时返回 400"""
+        status_code, response = handler.handle_request("POST", "/api/render-output")
+
+        assert status_code == HTTPStatus.BAD_REQUEST
+        assert "缺少 selected.json" in response["error"]
+
+    def test_render_output_returns_409_if_lock_held(self, handler, mock_paths):
+        """写锁被持有时返回 409"""
+        # 创建 selected.json
+        mock_paths.selected_json.write_text("{}")
+
+        # 持有写锁
+        task_state_manager.try_acquire_write_lock()
+
+        status_code, response = handler.handle_request("POST", "/api/render-output")
+
+        assert status_code == HTTPStatus.CONFLICT
+        assert "已有任务正在运行" in response["error"]
+
+
+class TestInterruptHandling:
+    """中断处理测试"""
+
+    def test_step_task_reports_failed_when_interrupted_during_execution(self, mock_config, mock_paths):
+        """单步任务在执行中被中断应报告 failed"""
+        from news_from_ai.serve.server import run_step_task
+        import threading
+        import time
+
+        # 创建 raw.json
+        mock_paths.raw_json.write_text("[]")
+
+        # 使用 Event 让 _run_collect 稳定地卡住
+        collect_started = threading.Event()
+        collect_can_finish = threading.Event()
+
+        def mock_run_collect(config, paths):
+            collect_started.set()
+            collect_can_finish.wait(timeout=5)  # 等待信号或超时
+
+        with patch('news_from_ai.serve.server._run_collect', side_effect=mock_run_collect):
+            # 启动任务
+            def run_task():
+                task_state_manager.try_acquire_write_lock()
+                run_step_task(mock_config, mock_paths, "collect", force=True)
+
+            thread = threading.Thread(target=run_task)
+            thread.start()
+
+            # 等待 _run_collect 开始执行
+            assert collect_started.wait(timeout=2), "collect 未开始"
+
+            # 此时任务正在执行中，设置中断标志
+            task_state_manager.set_should_stop()
+
+            # 让 _run_collect 完成
+            collect_can_finish.set()
+
+            # 等待任务完成
+            thread.join(timeout=2)
+
+            # 验证状态为 failed + 用户中断
+            status = task_state_manager.get_status()
+            assert status["status"] == "failed", f"期望 failed，实际 {status['status']}"
+            assert status["error"] == "用户中断", f"期望 '用户中断'，实际 {status.get('error')}"
+
+    def test_render_output_reports_failed_when_interrupted(self, mock_config, mock_paths):
+        """render-output 在初始化阶段被中断应报告 failed"""
+        from news_from_ai.serve.server import render_output_task
+
+        # 创建 selected.json
+        mock_paths.selected_json.write_text("{}")
+
+        # 设置中断标志（在任务开始前）
+        task_state_manager.set_should_stop()
+
+        # 启动任务
+        def run_task():
+            task_state_manager.try_acquire_write_lock()
+            render_output_task(mock_config, mock_paths)
+
+        thread = threading.Thread(target=run_task)
+        thread.start()
+        thread.join(timeout=2)
+
+        # 验证状态为 failed + 用户中断
+        status = task_state_manager.get_status()
+        assert status["status"] == "failed", f"期望 failed，实际 {status['status']}"
+        assert status["error"] == "用户中断", f"期望 '用户中断'，实际 {status.get('error')}"
+

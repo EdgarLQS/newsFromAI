@@ -1,0 +1,305 @@
+"""API 请求处理器"""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any
+
+from news_from_ai.serve.task_state import task_state_manager
+
+logger = logging.getLogger(__name__)
+
+
+class APIHandler:
+    """API 请求处理器"""
+
+    def __init__(self, config: dict[str, Any], paths: Any) -> None:
+        self.config = config
+        self.paths = paths
+
+    def handle_request(
+        self, method: str, path: str, body: dict[str, Any] | None = None
+    ) -> tuple[int, dict[str, Any] | str]:
+        """处理 HTTP 请求
+
+        Args:
+            method: HTTP 方法 GET/POST
+            path: 请求路径
+            body: 请求体（POST 请求）
+
+        Returns:
+            (status_code, response_body)
+        """
+        try:
+            if method == "GET":
+                return self._handle_get(path)
+            elif method == "POST":
+                return self._handle_post(path, body or {})
+            else:
+                return HTTPStatus.METHOD_NOT_ALLOWED, {"error": "不支持的 HTTP 方法"}
+        except Exception as e:
+            logger.exception(f"处理请求时发生错误: {e}")
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"服务器内部错误: {str(e)}"}
+
+    def _handle_get(self, path: str) -> tuple[int, dict[str, Any] | str]:
+        """处理 GET 请求"""
+        if path == "/api/status":
+            return self._get_status()
+        elif path == "/api/candidate":
+            return self._get_candidate()
+        elif path == "/":
+            return self._get_workbench()
+        elif path == "/ppt.html":
+            return self._get_ppt()
+        else:
+            return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
+
+    def _handle_post(self, path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any] | str]:
+        """处理 POST 请求"""
+        if path == "/api/run-pipeline":
+            return self._run_pipeline(body)
+        elif path == "/api/run-step":
+            return self._run_step(body)
+        elif path == "/api/selected":
+            return self._save_selected(body)
+        elif path == "/api/render-output":
+            return self._render_output()
+        else:
+            return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
+
+    def _get_status(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/status - 获取当前状态"""
+        # 检查产物存在状态
+        artifacts = {
+            "raw_json": self.paths.raw_json.exists(),
+            "candidate_json": self.paths.candidate_json.exists(),
+            "localized_candidate_json": self.paths.localized_candidate_json.exists(),
+            "selected_json": self.paths.selected_json.exists(),
+            "ppt_html": self.paths.ppt_html.exists(),
+        }
+
+        # 获取任务状态
+        task_status = task_state_manager.get_status()
+
+        response = {
+            "artifacts": artifacts,
+            **task_status,
+        }
+
+        return HTTPStatus.OK, response
+
+    def _get_candidate(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/candidate - 获取候选数据"""
+        # 优先读取 localized_candidate.json
+        if self.paths.localized_candidate_json.exists():
+            from news_from_ai.storage.json_io import read_json
+            data = read_json(self.paths.localized_candidate_json)
+            return HTTPStatus.OK, data
+        elif self.paths.candidate_json.exists():
+            from news_from_ai.storage.json_io import read_json
+            data = read_json(self.paths.candidate_json)
+            return HTTPStatus.OK, data
+        else:
+            return HTTPStatus.NOT_FOUND, {"error": "候选数据不存在，请先运行采集和整理流程"}
+
+    def _run_pipeline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/run-pipeline - 触发完整流程"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 重置 should_stop 标志（在启动新任务前，而非任务内部）
+        task_state_manager.reset_should_stop()
+
+        # 提取参数
+        force_collect = body.get("force_collect", False)
+        force_curate = body.get("force_curate", False)
+        force_localize = body.get("force_localize", False)
+
+        # 启动后台任务（锁已由本方法获取，线程负责释放）
+        import threading
+
+        from news_from_ai.serve.server import run_pipeline_task
+
+        task_state_manager.update(
+            status="running",
+            task_type="pipeline",
+            message="开始执行完整流程",
+        )
+
+        thread = threading.Thread(
+            target=run_pipeline_task,
+            args=(self.config, self.paths, force_collect, force_curate, force_localize),
+            daemon=True,
+        )
+        task_state_manager.set_background_thread(thread)
+        thread.start()
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _run_step(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/run-step - 执行单步"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 重置 should_stop 标志（在启动新任务前，而非任务内部）
+        task_state_manager.reset_should_stop()
+
+        step = body.get("step")
+        force = body.get("force", False)
+
+        if step not in ["collect", "curate", "localize"]:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "无效的步骤，必须是 collect/curate/localize"}
+
+        # 依赖检查
+        if step == "curate" and not self.paths.raw_json.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 raw.json，请先运行采集"}
+        if step == "localize" and not self.paths.candidate_json.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 candidate.json，请先运行整理"}
+
+        # 启动后台任务（锁已由本方法获取，线程负责释放）
+        import threading
+
+        from news_from_ai.serve.server import run_step_task
+
+        task_state_manager.update(
+            status="running",
+            task_type="run-step",
+            step=step,
+            message=f"开始执行 {step}",
+        )
+
+        thread = threading.Thread(
+            target=run_step_task,
+            args=(self.config, self.paths, step, force),
+            daemon=True,
+        )
+        task_state_manager.set_background_thread(thread)
+        thread.start()
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _save_selected(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/selected - 保存选择（短写任务，同步执行）"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        try:
+            item_ids = body.get("items", [])
+
+            if not item_ids:
+                return HTTPStatus.BAD_REQUEST, {"error": "选择不能为空"}
+
+            # 获取当前候选数据
+            if self.paths.localized_candidate_json.exists():
+                from news_from_ai.storage.json_io import read_json
+                candidate_data = read_json(self.paths.localized_candidate_json)
+            elif self.paths.candidate_json.exists():
+                from news_from_ai.storage.json_io import read_json
+                candidate_data = read_json(self.paths.candidate_json)
+            else:
+                return HTTPStatus.BAD_REQUEST, {"error": "候选数据不存在"}
+
+            # 构建 item id 到 item 的映射
+            from news_from_ai.models.candidate import CandidateFile
+            candidate = CandidateFile.from_dict(candidate_data)
+
+            id_to_item = {}
+            for category in candidate.categories.values():
+                for item in category.items:
+                    id_to_item[item.id] = item
+
+            # 校验 item ids
+            selected_items = []
+            seen_ids = set()
+            for item_id in item_ids:
+                if item_id not in id_to_item:
+                    return HTTPStatus.BAD_REQUEST, {"error": f"无效的 item id: {item_id}"}
+                if item_id not in seen_ids:
+                    selected_items.append(id_to_item[item_id])
+                    seen_ids.add(item_id)
+
+            # 写入 selected.json
+            from news_from_ai.models.selected import SelectedFile
+            from news_from_ai.storage.json_io import write_json
+
+            self.paths.ensure_output_dir()
+            selected_at = (
+                datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+            )
+            selected_file = SelectedFile(
+                date=self.paths.date,
+                selected_at=selected_at,
+                items=selected_items,
+            )
+            write_json(self.paths.selected_json, selected_file.to_dict())
+
+            logger.info(f"已保存选择: {self.paths.selected_json} ({len(selected_items)} 条)")
+
+            return HTTPStatus.OK, {
+                "message": "选择已保存，可以点击生成播报",
+                "count": len(selected_items),
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _render_output(self) -> tuple[int, dict[str, Any]]:
+        """POST /api/render-output - 生成 PPT 和文稿"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 重置 should_stop 标志（在启动新任务前，而非任务内部）
+        task_state_manager.reset_should_stop()
+
+        # 检查 selected.json 是否存在
+        if not self.paths.selected_json.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json，请先保存选择"}
+
+        # 启动后台任务（锁已由本方法获取，线程负责释放）
+        import threading
+
+        from news_from_ai.serve.server import render_output_task
+
+        task_state_manager.update(
+            status="running",
+            task_type="render-output",
+            step="render-output",
+            message="开始生成播报",
+        )
+
+        thread = threading.Thread(
+            target=render_output_task,
+            args=(self.config, self.paths),
+            daemon=True,
+        )
+        task_state_manager.set_background_thread(thread)
+        thread.start()
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _get_workbench(self) -> tuple[int, str]:
+        """GET / - 返回工作台页面"""
+        template_path = Path(__file__).parent / "templates" / "workbench.html"
+        if not template_path.exists():
+            return HTTPStatus.INTERNAL_SERVER_ERROR, "工作台模板不存在"
+
+        html = template_path.read_text(encoding="utf-8")
+        return HTTPStatus.OK, html
+
+    def _get_ppt(self) -> tuple[int, str]:
+        """GET /ppt.html - 返回 PPT 页面"""
+        if not self.paths.ppt_html.exists():
+            return HTTPStatus.NOT_FOUND, "PPT 不存在，请先生成播报"
+
+        html = self.paths.ppt_html.read_text(encoding="utf-8")
+        return HTTPStatus.OK, html

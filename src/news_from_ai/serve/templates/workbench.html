@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 资讯日报工作台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-icon.exists {
+            background: #4ade80;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #e0e7ff;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #c7d2fe;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .progress-indicator {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .progress-indicator.running {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .progress-indicator.success {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+        }
+
+        .progress-indicator.failed {
+            background: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+
+        .advanced-options {
+            margin-top: 20px;
+        }
+
+        .advanced-toggle {
+            cursor: pointer;
+            color: #667eea;
+            user-select: none;
+        }
+
+        .advanced-content {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .advanced-content.show {
+            display: block;
+        }
+
+        .checkbox-group {
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .candidate-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .candidate-item {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        .candidate-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .candidate-item.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .candidate-header {
+            display: flex;
+            align-items: start;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .candidate-checkbox {
+            margin-top: 5px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .candidate-content {
+            flex: 1;
+        }
+
+        .candidate-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #1f2937;
+        }
+
+        .candidate-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            color: #6b7280;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .candidate-summary {
+            color: #4b5563;
+            margin-bottom: 10px;
+        }
+
+        .candidate-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .candidate-link:hover {
+            text-decoration: underline;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .badge-high {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .badge-medium {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .badge-low {
+            background: #e0e7ff;
+            color: #667eea;
+        }
+
+        .badge-new {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .badge-ongoing {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .message-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .message-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .message-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .original-text {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #6b7280;
+        }
+
+        .translation-status {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.75em;
+            margin-left: 5px;
+        }
+
+        .translation-status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .translation-status.partial {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .translation-status.failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI 资讯日报工作台</h1>
+            <div class="status-bar" id="statusBar">
+                <div class="status-item">
+                    <div class="status-icon" id="statusRaw"></div>
+                    <span>raw.json</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" id="statusCandidate"></div>
+                    <span>candidate.json</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" id="statusLocalized"></div>
+                    <span>localized.json</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" id="statusSelected"></div>
+                    <span>selected.json</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" id="statusPpt"></div>
+                    <span>ppt.html</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 流程控制 -->
+        <div class="card">
+            <h2>📋 日报流程</h2>
+
+            <div id="progressIndicator" class="progress-indicator hidden">
+                <div id="progressText"></div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnStartPipeline">
+                    🚀 开始今日流程
+                </button>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="btnRunCollect">
+                    重新采集
+                </button>
+                <button class="btn btn-secondary" id="btnRunCurate">
+                    重新整理
+                </button>
+                <button class="btn btn-secondary" id="btnRunLocalize">
+                    重新本地化
+                </button>
+            </div>
+
+            <div class="advanced-options">
+                <div class="advanced-toggle" id="advancedToggle">
+                    ⚙️ 高级选项 ▼
+                </div>
+                <div class="advanced-content" id="advancedContent">
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="forceCollect">
+                            <span>强制重新采集（覆盖 raw.json）</span>
+                        </label>
+                    </div>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="forceCurate">
+                            <span>强制重新整理（覆盖 candidate.json）</span>
+                        </label>
+                    </div>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="forceLocalize">
+                            <span>强制重新本地化（覆盖 localized_candidate.json）</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 候选数据 -->
+        <div class="card" id="candidateCard" style="display: none;">
+            <h2>📰 候选新闻</h2>
+            <div class="message message-info" id="selectionHint">
+                请选择 3-8 条新闻进行播报
+            </div>
+
+            <div id="candidateList" class="candidate-list">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>加载中...</div>
+                </div>
+            </div>
+
+            <div class="btn-group" style="margin-top: 20px;">
+                <button class="btn btn-success" id="btnSaveSelection" disabled>
+                    💾 保存选择
+                </button>
+                <button class="btn btn-primary" id="btnRenderOutput" disabled>
+                    🎬 生成播报
+                </button>
+                <button class="btn btn-secondary" id="btnOpenPpt" disabled>
+                    📊 打开 PPT
+                </button>
+            </div>
+
+            <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        const state = {
+            pipeline: {
+                status: 'idle',
+                step: null,
+                error: null,
+                message: null
+            },
+            candidate: {
+                loading: false,
+                data: null
+            },
+            selection: {
+                items: new Set()
+            },
+            render: {
+                status: 'idle',
+                error: null
+            }
+        };
+
+        let pollingInterval = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initEventListeners();
+            loadStatus();
+            startPolling();
+        });
+
+        // 事件监听
+        function initEventListeners() {
+            document.getElementById('btnStartPipeline').addEventListener('click', startPipeline);
+            document.getElementById('btnRunCollect').addEventListener('click', () => runStep('collect'));
+            document.getElementById('btnRunCurate').addEventListener('click', () => runStep('curate'));
+            document.getElementById('btnRunLocalize').addEventListener('click', () => runStep('localize'));
+            document.getElementById('btnSaveSelection').addEventListener('click', saveSelection);
+            document.getElementById('btnRenderOutput').addEventListener('click', renderOutput);
+            document.getElementById('btnOpenPpt').addEventListener('click', () => {
+                window.open('/ppt.html', '_blank');
+            });
+
+            document.getElementById('advancedToggle').addEventListener('click', () => {
+                const content = document.getElementById('advancedContent');
+                content.classList.toggle('show');
+            });
+        }
+
+        // 开始轮询
+        function startPolling() {
+            if (pollingInterval) return;
+
+            pollingInterval = setInterval(() => {
+                if (state.pipeline.status === 'running') {
+                    loadStatus();
+                }
+            }, 2000);
+        }
+
+        // 停止轮询
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        // 加载状态
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+
+                // 更新产物状态
+                updateArtifactStatus(data.artifacts);
+
+                // 更新任务状态
+                updateTaskStatus(data);
+
+                // 如果有候选数据，加载它
+                if (data.artifacts.candidate_json || data.artifacts.localized_candidate_json) {
+                    if (!state.candidate.data) {
+                        loadCandidate();
+                    }
+                }
+
+            } catch (error) {
+                console.error('加载状态失败:', error);
+            }
+        }
+
+        // 更新产物状态
+        function updateArtifactStatus(artifacts) {
+            const mapping = {
+                raw_json: 'statusRaw',
+                candidate_json: 'statusCandidate',
+                localized_candidate_json: 'statusLocalized',
+                selected_json: 'statusSelected',
+                ppt_html: 'statusPpt'
+            };
+
+            for (const [key, elementId] of Object.entries(mapping)) {
+                const element = document.getElementById(elementId);
+                if (artifacts[key]) {
+                    element.classList.add('exists');
+                } else {
+                    element.classList.remove('exists');
+                }
+            }
+
+            // 根据产物存在状态启用/禁用按钮（仅在 idle 状态下）
+            if (state.pipeline.status !== 'running') {
+                // selected.json 存在时，启用"生成播报"
+                document.getElementById('btnRenderOutput').disabled = !artifacts.selected_json;
+                // ppt.html 存在时，启用"打开 PPT"
+                document.getElementById('btnOpenPpt').disabled = !artifacts.ppt_html;
+            }
+        }
+
+        // 更新任务状态
+        function updateTaskStatus(data) {
+            state.pipeline.status = data.status;
+            state.pipeline.step = data.step;
+            state.pipeline.message = data.message;
+            state.pipeline.error = data.error;
+
+            const indicator = document.getElementById('progressIndicator');
+            const text = document.getElementById('progressText');
+
+            if (data.status === 'running') {
+                indicator.className = 'progress-indicator running';
+                text.innerHTML = `<strong>⏳ 运行中</strong> - ${data.step || ''}: ${data.message || ''}`;
+                indicator.classList.remove('hidden');
+                disableWriteButtons(true);
+            } else if (data.status === 'success') {
+                indicator.className = 'progress-indicator success';
+                text.innerHTML = `<strong>✅ 完成</strong> - ${data.message || ''}`;
+                indicator.classList.remove('hidden');
+                disableWriteButtons(false);
+                stopPolling();
+
+                // 根据任务类型决定后续行为
+                if (data.task_type === 'render-output') {
+                    // render-output 完成后启用打开 PPT 按钮
+                    document.getElementById('btnOpenPpt').disabled = false;
+                    showMessage('saveMessage', 'success', '✅ 播报生成完成，可以打开 PPT');
+                } else {
+                    // pipeline 或 run-step 完成后刷新候选数据并清空选择
+                    state.selection.items.clear();
+                    loadCandidate();
+                    showMessage('saveMessage', 'info', '📋 流程完成，候选数据已更新，请重新选择');
+                    // 重置选择按钮状态
+                    document.getElementById('btnSaveSelection').disabled = true;
+                    document.getElementById('btnRenderOutput').disabled = true;
+                }
+            } else if (data.status === 'failed') {
+                indicator.className = 'progress-indicator failed';
+                text.innerHTML = `<strong>❌ 失败</strong> - ${data.error || ''}`;
+                indicator.classList.remove('hidden');
+                disableWriteButtons(false);
+                stopPolling();
+            } else {
+                indicator.classList.add('hidden');
+                disableWriteButtons(false);
+            }
+        }
+
+        // 禁用写按钮
+        function disableWriteButtons(disabled) {
+            document.getElementById('btnStartPipeline').disabled = disabled;
+            document.getElementById('btnRunCollect').disabled = disabled;
+            document.getElementById('btnRunCurate').disabled = disabled;
+            document.getElementById('btnRunLocalize').disabled = disabled;
+            document.getElementById('btnSaveSelection').disabled = disabled;
+            document.getElementById('btnRenderOutput').disabled = disabled;
+
+            if (disabled) {
+                showMessage('saveMessage', 'info', '⏳ 已有任务正在运行，请等待完成');
+            } else {
+                hideMessage('saveMessage');
+            }
+        }
+
+        // 开始完整流程
+        async function startPipeline() {
+            const forceCollect = document.getElementById('forceCollect').checked;
+            const forceCurate = document.getElementById('forceCurate').checked;
+            const forceLocalize = document.getElementById('forceLocalize').checked;
+
+            try {
+                const response = await fetch('/api/run-pipeline', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        force_collect: forceCollect,
+                        force_curate: forceCurate,
+                        force_localize: forceLocalize
+                    })
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                const data = await response.json();
+                state.pipeline.status = data.status;
+                startPolling();
+                loadStatus();
+
+            } catch (error) {
+                console.error('启动流程失败:', error);
+                showMessage('saveMessage', 'error', '❌ 启动流程失败: ' + error.message);
+            }
+        }
+
+        // 执行单步
+        async function runStep(step) {
+            const forceMap = {
+                collect: 'forceCollect',
+                curate: 'forceCurate',
+                localize: 'forceLocalize'
+            };
+
+            const force = document.getElementById(forceMap[step]).checked;
+
+            try {
+                const response = await fetch('/api/run-step', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ step, force })
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showMessage('saveMessage', 'error', '❌ ' + data.error);
+                    return;
+                }
+
+                const data = await response.json();
+                state.pipeline.status = data.status;
+                startPolling();
+                loadStatus();
+
+            } catch (error) {
+                console.error('执行步骤失败:', error);
+                showMessage('saveMessage', 'error', '❌ 执行步骤失败: ' + error.message);
+            }
+        }
+
+        // 加载候选数据
+        async function loadCandidate() {
+            state.candidate.loading = true;
+            renderCandidateList();
+
+            try {
+                const response = await fetch('/api/candidate');
+
+                if (response.status === 404) {
+                    state.candidate.data = null;
+                    state.candidate.loading = false;
+                    document.getElementById('candidateCard').style.display = 'none';
+                    return;
+                }
+
+                const data = await response.json();
+                state.candidate.data = data;
+                state.candidate.loading = false;
+
+                // 清空选择
+                state.selection.items.clear();
+
+                // 显示候选卡片
+                document.getElementById('candidateCard').style.display = 'block';
+
+                renderCandidateList();
+
+            } catch (error) {
+                console.error('加载候选数据失败:', error);
+                state.candidate.loading = false;
+                renderCandidateList();
+            }
+        }
+
+        // 渲染候选列表
+        function renderCandidateList() {
+            const container = document.getElementById('candidateList');
+
+            if (state.candidate.loading) {
+                container.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <div>加载中...</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!state.candidate.data) {
+                container.innerHTML = '<div class="loading">暂无候选数据</div>';
+                return;
+            }
+
+            const items = [];
+            for (const category of Object.values(state.candidate.data.categories)) {
+                for (const item of category.items) {
+                    items.push(item);
+                }
+            }
+
+            container.innerHTML = items.map(item => {
+                const isSelected = state.selection.items.has(item.id);
+                const displayTitle = item.display_title || item.title;
+                const displaySummary = item.display_summary || item.summary;
+
+                let translationBadge = '';
+                if (item.lang === 'en') {
+                    const statusMap = {
+                        'success': { class: 'success', text: '已翻译' },
+                        'partial': { class: 'partial', text: '部分翻译' },
+                        'failed': { class: 'failed', text: '翻译失败' },
+                        'pending': { class: '', text: '待翻译' }
+                    };
+                    const status = statusMap[item.translation_status] || statusMap.pending;
+                    translationBadge = `<span class="translation-status ${status.class}">${status.text}</span>`;
+                }
+
+                let originalText = '';
+                if (item.lang === 'en' && item.display_title) {
+                    originalText = `
+                        <div class="original-text">
+                            <strong>原文:</strong> ${item.title}<br>
+                            ${item.summary}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="candidate-item ${isSelected ? 'selected' : ''}" data-id="${item.id}">
+                        <div class="candidate-header">
+                            <input type="checkbox" class="candidate-checkbox"
+                                   ${isSelected ? 'checked' : ''}
+                                   onchange="toggleSelection('${item.id}')">
+                            <div class="candidate-content">
+                                <div class="candidate-title">
+                                    ${displayTitle}
+                                    ${translationBadge}
+                                </div>
+                                <div class="candidate-meta">
+                                    <span>📰 ${item.source_name}</span>
+                                    <span class="badge badge-${item.priority_label}">${item.priority_label}</span>
+                                    <span class="badge badge-${item.event_status}">${getEventStatusText(item.event_status)}</span>
+                                    ${item.multi_sources.length > 0 ? `<span>📊 ${item.multi_sources.length} 源</span>` : ''}
+                                </div>
+                                <div class="candidate-summary">${displaySummary}</div>
+                                <a href="${item.url}" target="_blank" class="candidate-link">🔗 原文链接</a>
+                                ${originalText}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateSaveButton();
+        }
+
+        // 获取事件状态文本
+        function getEventStatusText(status) {
+            const map = {
+                'new_event': '🆕 新事件',
+                'ongoing_update': '🔄 持续关注',
+                'repeated': '🔁 重复',
+                'stale': '⏰ 过期'
+            };
+            return map[status] || status;
+        }
+
+        // 切换选择
+        function toggleSelection(itemId) {
+            if (state.selection.items.has(itemId)) {
+                state.selection.items.delete(itemId);
+            } else {
+                state.selection.items.add(itemId);
+            }
+
+            renderCandidateList();
+        }
+
+        // 更新保存按钮
+        function updateSaveButton() {
+            const count = state.selection.items.size;
+            const button = document.getElementById('btnSaveSelection');
+            button.disabled = count === 0;
+
+            const hint = document.getElementById('selectionHint');
+            if (count === 0) {
+                hint.textContent = '请选择 3-8 条新闻进行播报';
+            } else if (count < 3) {
+                hint.textContent = `已选择 ${count} 条（建议 3-8 条）`;
+            } else if (count > 8) {
+                hint.textContent = `已选择 ${count} 条（建议 3-8 条）`;
+            } else {
+                hint.textContent = `已选择 ${count} 条 ✓`;
+            }
+        }
+
+        // 保存选择
+        async function saveSelection() {
+            if (state.selection.items.size === 0) return;
+
+            try {
+                const response = await fetch('/api/selected', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: Array.from(state.selection.items)
+                    })
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showMessage('saveMessage', 'error', '❌ ' + data.error);
+                    return;
+                }
+
+                const data = await response.json();
+                showMessage('saveMessage', 'success', '✅ ' + data.message);
+
+                // 启用生成按钮
+                document.getElementById('btnRenderOutput').disabled = false;
+
+                // 刷新状态
+                loadStatus();
+
+            } catch (error) {
+                console.error('保存选择失败:', error);
+                showMessage('saveMessage', 'error', '❌ 保存选择失败: ' + error.message);
+            }
+        }
+
+        // 生成播报
+        async function renderOutput() {
+            try {
+                const response = await fetch('/api/render-output', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showMessage('saveMessage', 'error', '❌ ' + data.error);
+                    return;
+                }
+
+                const data = await response.json();
+                state.render.status = data.status;
+                startPolling();
+                loadStatus();
+
+            } catch (error) {
+                console.error('生成播报失败:', error);
+                showMessage('saveMessage', 'error', '❌ 生成播报失败: ' + error.message);
+            }
+        }
+
+        // 显示消息
+        function showMessage(elementId, type, text) {
+            const element = document.getElementById(elementId);
+            element.className = `message message-${type}`;
+            element.textContent = text;
+            element.classList.remove('hidden');
+        }
+
+        // 隐藏消息
+        function hideMessage(elementId) {
+            const element = document.getElementById(elementId);
+            element.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

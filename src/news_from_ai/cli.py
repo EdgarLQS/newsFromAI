@@ -96,6 +96,24 @@ def main(argv: list[str] | None = None) -> int:
     schedule_subparsers.add_parser("uninstall")
     schedule_subparsers.add_parser("status")
 
+    serve_parser = subparsers.add_parser("serve")
+    serve_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
+    )
+    serve_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="绑定地址，默认 127.0.0.1",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="绑定端口，默认 8765",
+    )
+
     args = parser.parse_args(argv)
 
     config = load_config(args.config)
@@ -128,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
         curate(config, paths)
         render_selection(config, paths)
         print_next_steps(paths)
+    elif args.command == "serve":
+        from news_from_ai.serve import run_server
+        run_server(config, paths, host=args.host, port=args.port)
     return 0
 
 
