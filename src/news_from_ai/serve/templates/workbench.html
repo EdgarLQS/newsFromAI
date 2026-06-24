@@ -148,6 +148,20 @@
             border-left: 4px solid #ef4444;
         }
 
+        .progress-indicator.partial {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .audio-player-card {
+            margin-top: 15px;
+        }
+
+        .audio-player-card audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
         .advanced-options {
             margin-top: 20px;
         }
@@ -482,6 +496,10 @@
                     <div class="status-icon" id="statusPpt"></div>
                     <span>ppt.html</span>
                 </div>
+                <div class="status-item">
+                    <div class="status-icon" id="statusAudio"></div>
+                    <span>audio.mp3</span>
+                </div>
             </div>
         </header>
 
@@ -574,9 +592,20 @@
                 <button class="btn btn-secondary" id="btnOpenPpt" disabled>
                     📊 打开 PPT
                 </button>
+                <button class="btn btn-success" id="btnRenderAudio" disabled>
+                    🔊 生成音频
+                </button>
             </div>
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
+
+            <div class="card audio-player-card" id="audioPlayerCard" style="display: none;">
+                <h2>🔊 音频播报</h2>
+                <audio id="audioPlayer" controls>
+                    <source src="/audio.mp3" type="audio/mpeg">
+                    您的浏览器不支持音频播放
+                </audio>
+            </div>
         </div>
     </div>
 
@@ -597,6 +626,10 @@
                 items: new Set()
             },
             render: {
+                status: 'idle',
+                error: null
+            },
+            audio: {
                 status: 'idle',
                 error: null
             }
@@ -622,6 +655,7 @@
             document.getElementById('btnOpenPpt').addEventListener('click', () => {
                 window.open('/ppt.html', '_blank');
             });
+            document.getElementById('btnRenderAudio').addEventListener('click', renderAudio);
 
             document.getElementById('advancedToggle').addEventListener('click', () => {
                 const content = document.getElementById('advancedContent');
@@ -690,7 +724,8 @@
                 candidate_json: 'statusCandidate',
                 localized_candidate_json: 'statusLocalized',
                 selected_json: 'statusSelected',
-                ppt_html: 'statusPpt'
+                ppt_html: 'statusPpt',
+                audio_mp3: 'statusAudio'
             };
 
             for (const [key, elementId] of Object.entries(mapping)) {
@@ -708,6 +743,13 @@
                 document.getElementById('btnRenderOutput').disabled = !artifacts.selected_json;
                 // ppt.html 存在时，启用"打开 PPT"
                 document.getElementById('btnOpenPpt').disabled = !artifacts.ppt_html;
+                // script_parts_json 存在时，启用"生成音频"
+                document.getElementById('btnRenderAudio').disabled = !artifacts.script_parts_json;
+                // audio_mp3 存在时，显示播放器
+                const audioCard = document.getElementById('audioPlayerCard');
+                if (artifacts.audio_mp3) {
+                    audioCard.style.display = 'block';
+                }
             }
         }
 
@@ -740,6 +782,12 @@
                     // render-output 完成后启用打开 PPT 按钮
                     document.getElementById('btnOpenPpt').disabled = false;
                     showMessage('saveMessage', 'success', '✅ 播报生成完成，可以打开 PPT');
+                } else if (data.task_type === 'render-audio') {
+                    showMessage('saveMessage', 'success', '✅ 音频生成完成');
+                    document.getElementById('audioPlayerCard').style.display = 'block';
+                    // Reload audio player source
+                    const player = document.getElementById('audioPlayer');
+                    player.load();
                 } else {
                     // pipeline 或 run-step 完成后刷新候选数据并清空选择
                     state.selection.items.clear();
@@ -763,6 +811,15 @@
                 // 旧的 failed 状态
                 indicator.classList.add('hidden');
                 disableWriteButtons(false);
+            } else if (data.status === 'partial' && prevStatus === 'running') {
+                indicator.className = 'progress-indicator partial';
+                text.innerHTML = `<strong>⚠️ 部分完成</strong> - ${data.message || ''}`;
+                indicator.classList.remove('hidden');
+                disableWriteButtons(false);
+                stopPolling();
+                if (data.task_type === 'render-audio') {
+                    showMessage('saveMessage', 'error', '⚠️ ' + (data.message || '音频部分生成失败'));
+                }
             } else {
                 indicator.classList.add('hidden');
                 disableWriteButtons(false);
@@ -777,6 +834,7 @@
             document.getElementById('btnRunLocalize').disabled = disabled;
             document.getElementById('btnSaveSelection').disabled = disabled;
             document.getElementById('btnRenderOutput').disabled = disabled;
+            document.getElementById('btnRenderAudio').disabled = disabled;
 
             if (disabled) {
                 showMessage('saveMessage', 'info', '⏳ 已有任务正在运行，请等待完成');
@@ -1171,6 +1229,37 @@
             } catch (error) {
                 console.error('生成播报失败:', error);
                 showMessage('saveMessage', 'error', '❌ 生成播报失败: ' + error.message);
+            }
+        }
+
+        // 生成音频
+        async function renderAudio() {
+            try {
+                const response = await fetch('/api/render-audio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showMessage('saveMessage', 'error', '❌ ' + data.error);
+                    return;
+                }
+
+                const data = await response.json();
+                state.audio.status = data.status;
+                startPolling();
+                loadStatus();
+
+            } catch (error) {
+                console.error('生成音频失败:', error);
+                showMessage('saveMessage', 'error', '❌ 生成音频失败: ' + error.message);
             }
         }
 

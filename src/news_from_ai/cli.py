@@ -73,6 +73,23 @@ def main(argv: list[str] | None = None) -> int:
         help="selected.json 路径；默认读取 output/YYYY-MM-DD/selected.json",
     )
 
+    render_audio_parser = subparsers.add_parser("render-audio")
+    render_audio_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
+    )
+    render_audio_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="删除已有音频产物，从头生成",
+    )
+    render_audio_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="只检查前置条件并估算时长，不调用 TTS API",
+    )
+
     schedule_parser = subparsers.add_parser("schedule")
     schedule_subparsers = schedule_parser.add_subparsers(dest="schedule_command", required=True)
     schedule_install_parser = schedule_subparsers.add_parser("install")
@@ -163,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
         render_selection(config, paths)
     elif args.command == "render-output":
         render_output(config, paths, selected_path=args.selected)
+    elif args.command == "render-audio":
+        return render_audio_command(config, paths, force=args.force, dry_run=args.dry_run)
     elif args.command == "auto-select":
         auto_select(config, paths, count=args.count)
     elif args.command == "daily":
@@ -479,6 +498,40 @@ def render_output(
     render_slides(selected_data, config, paths.ppt_html)
     render_script(selected_data, paths.script_md, paths.script_parts_json)
     print(f"播报产物已生成: {paths.output_dir}")
+
+
+def render_audio_command(
+    config: dict[str, Any],
+    paths: Any,
+    force: bool = False,
+    dry_run: bool = False,
+) -> int:
+    """Render audio for a given date."""
+    from news_from_ai.tts.render_audio import render_audio_for_date
+
+    result = render_audio_for_date(config, paths, force=force, dry_run=dry_run)
+
+    status = result["overall_status"]
+    if status == "failed":
+        print(f"❌ 音频生成失败: {result['error']}")
+        return 1
+    elif status == "dry_run":
+        print("🔍 预检通过")
+        print(f"  分段数: {result['segment_count']}")
+        print(f"  预估时长: {result['estimated_total_s']} 秒")
+        print(f"  script_parts_hash: {result['script_parts_hash'][:16]}...")
+        return 0
+    elif status == "partial":
+        print(f"⚠️ 音频部分生成: {result.get('error', '')}")
+        print(f"  成功: {result.get('success_count', 0)}, 失败: {result.get('failed_count', 0)}")
+        print(f"  Manifest: {paths.audio_manifest_json}")
+        return 0
+    else:
+        print("✅ 音频生成完成")
+        print(f"  分段数: {result['segment_count']}")
+        print(f"  预估时长: {result['estimated_total_s']} 秒")
+        print(f"  音频文件: {paths.audio_mp3}")
+        return 0
 
 
 def auto_select(config: dict[str, Any], paths: Any, count: int = 8) -> None:

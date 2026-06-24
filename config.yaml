@@ -153,3 +153,13 @@ llm:
   max_retries: 2                               # 失败重试次数
   cache_ttl_days: 7                            # 翻译缓存过期（天）
   daily_limit: 100                             # 每日翻译上限（真实 API 调用数）
+
+# v0.6: TTS 语音合成配置
+tts:
+  enabled: true
+  base_url: "https://api.siliconflow.cn/v1"    # 复用 LLM base_url
+  model: "FunAudioLLM/CosyVoice2-0.5B"
+  voice: "FunAudioLLM/CosyVoice2-0.5B:alex"           # SiliconFlow CosyVoice2 声音 ID
+  api_key_env: "NEWS_FROM_AI_TTS_API_KEY"      # 环境变量名（可选，默认复用 LLM key）
+  timeout: 60                                   # 请求超时（秒）
+  max_retries: 2                                # 失败重试次数

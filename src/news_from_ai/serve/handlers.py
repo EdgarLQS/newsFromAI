@@ -67,6 +67,8 @@ class APIHandler:
             return self._save_selected(body)
         elif path == "/api/render-output":
             return self._render_output()
+        elif path == "/api/render-audio":
+            return self._render_audio(body)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
@@ -79,6 +81,9 @@ class APIHandler:
             "localized_candidate_json": self.paths.localized_candidate_json.exists(),
             "selected_json": self.paths.selected_json.exists(),
             "ppt_html": self.paths.ppt_html.exists(),
+            "script_parts_json": self.paths.script_parts_json.exists(),
+            "audio_manifest_json": self.paths.audio_manifest_json.exists(),
+            "audio_mp3": self.paths.audio_mp3.exists(),
         }
 
         # 获取任务状态
@@ -280,6 +285,41 @@ class APIHandler:
         thread = threading.Thread(
             target=render_output_task,
             args=(self.config, self.paths),
+            daemon=True,
+        )
+        task_state_manager.set_background_thread(thread)
+        thread.start()
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _render_audio(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/render-audio - 生成音频播报"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 检查 script_parts.json 是否存在
+        if not self.paths.script_parts_json.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 script_parts.json，请先生成播报文稿"}
+
+        # 启动后台任务（锁已由本方法获取，线程负责释放）
+        import threading
+
+        from news_from_ai.serve.server import render_audio_task
+
+        force = body.get("force", False)
+
+        task_state_manager.update(
+            status="running",
+            task_type="render-audio",
+            step="render-audio",
+            message="开始生成音频",
+        )
+
+        thread = threading.Thread(
+            target=render_audio_task,
+            args=(self.config, self.paths, force),
             daemon=True,
         )
         task_state_manager.set_background_thread(thread)

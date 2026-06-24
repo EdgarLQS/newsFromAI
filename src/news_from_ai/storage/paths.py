@@ -50,6 +50,21 @@ class DatePaths:
         return self.output_dir / "script_parts.json"
 
     @property
+    def audio_dir(self) -> Path:
+        return self.output_dir / "audio"
+
+    @property
+    def audio_manifest_json(self) -> Path:
+        return self.output_dir / "audio_manifest.json"
+
+    @property
+    def audio_mp3(self) -> Path:
+        return self.output_dir / "audio.mp3"
+
+    def audio_part_path(self, slide: int) -> Path:
+        return self.audio_dir / f"part_{slide:03d}.mp3"
+
+    @property
     def runtime_db(self) -> Path:
         return self.root / "runtime_status.db"
 
@@ -74,6 +89,9 @@ class DatePaths:
 
     def ensure_output_dir(self) -> None:
         self.output_dir.mkdir(parents=True, exist_ok=True)
+
+    def ensure_audio_dir(self) -> None:
+        self.audio_dir.mkdir(parents=True, exist_ok=True)
 
 
 def date_paths(date: str, root: str | Path = ".") -> DatePaths:

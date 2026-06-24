@@ -26,6 +26,20 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         """处理 GET 请求"""
         try:
+            # Handle binary audio file directly (before APIHandler delegation)
+            if self.path == "/audio.mp3":
+                paths = self.server.paths  # type: ignore[attr-defined]
+                if not paths.audio_mp3.exists():
+                    self.send_error(HTTPStatus.NOT_FOUND, "音频文件不存在")
+                    return
+                audio_data = paths.audio_mp3.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(audio_data)))
+                self.end_headers()
+                self.wfile.write(audio_data)
+                return
+
             handler = APIHandler(self.server.config, self.server.paths)  # type: ignore[attr-defined]
             status_code, response = handler.handle_request("GET", self.path)
 
@@ -320,6 +334,50 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
 
     except Exception as e:
         logger.exception(f"生成失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def render_audio_task(
+    config: dict[str, Any],
+    paths: Any,
+    force: bool = False,
+) -> None:
+    """后台执行音频生成任务（写任务锁已由调用方获取）"""
+    try:
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        task_state_manager.update(message="正在生成音频")
+
+        from news_from_ai.tts.render_audio import render_audio_for_date
+
+        result = render_audio_for_date(config, paths, force=force)
+
+        status = result["overall_status"]
+        if status == "failed":
+            task_state_manager.update(
+                status="failed",
+                error=result.get("error", "音频生成失败"),
+            )
+        elif status == "partial":
+            task_state_manager.update(
+                status="partial",
+                message=f"音频部分生成: {result.get('error', '')}",
+            )
+        else:
+            task_state_manager.update(
+                status="success",
+                message=f"音频生成完成，共 {result.get('segment_count', 0)} 段",
+            )
+
+    except Exception as e:
+        logger.exception(f"音频生成失败: {e}")
         task_state_manager.update(
             status="failed",
             error=str(e),
