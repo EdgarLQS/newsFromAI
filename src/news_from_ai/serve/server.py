@@ -177,6 +177,9 @@ def run_pipeline_task(
 ) -> None:
     """后台执行完整流程任务（写任务锁已由调用方获取）"""
     try:
+        # Clear result from previous task to avoid stale data
+        task_state_manager.update(result=None)
+
         # 采集
         if not task_state_manager.get_should_stop():
             if force_collect or not paths.raw_json.exists():
@@ -234,6 +237,9 @@ def run_step_task(
 ) -> None:
     """后台执行单步任务（写任务锁已由调用方获取）"""
     try:
+        # Clear result from previous task to avoid stale data
+        task_state_manager.update(result=None)
+
         # 检查 should_stop
         if task_state_manager.get_should_stop():
             task_state_manager.update(status="failed", error="用户中断")
@@ -289,6 +295,9 @@ def run_step_task(
 def render_output_task(config: dict[str, Any], paths: Any) -> None:
     """后台执行生成任务（写任务锁已由调用方获取）"""
     try:
+        # Clear result from previous task to avoid stale data
+        task_state_manager.update(result=None)
+
         # 检查 should_stop
         if task_state_manager.get_should_stop():
             task_state_manager.update(status="failed", error="用户中断")
@@ -349,6 +358,9 @@ def render_audio_task(
 ) -> None:
     """后台执行音频生成任务（写任务锁已由调用方获取）"""
     try:
+        # Clear result from previous task to avoid stale data
+        task_state_manager.update(result=None)
+
         if task_state_manager.get_should_stop():
             task_state_manager.update(status="failed", error="用户中断")
             return
@@ -378,6 +390,56 @@ def render_audio_task(
 
     except Exception as e:
         logger.exception(f"音频生成失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def export_ppt_project_task(
+    config: dict[str, Any],
+    paths: Any,
+    project_root: str | None = None,
+) -> None:
+    """后台执行 PPT 项目包导出任务（写任务锁已由调用方获取）"""
+    try:
+        # Clear result from previous task to avoid stale data
+        task_state_manager.update(result=None)
+
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断")
+            return
+
+        task_state_manager.update(message="正在导出 PPT 项目包")
+
+        from news_from_ai.ppt import export_ppt_project
+
+        result = export_ppt_project(
+            config=config,
+            paths=paths,
+            project_root=project_root,
+        )
+
+        task_state_manager.update(
+            status="success",
+            message=(
+                f"PPT 项目包已导出: {result.project_path} "
+                f"({result.page_count} 页, {result.event_count} 个事件, "
+                f"增强: {result.enrichment_mode})"
+            ),
+            result=result.to_dict(),
+        )
+
+    except ValueError as e:
+        logger.exception(f"PPT 项目导出失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+        )
+    except Exception as e:
+        logger.exception(f"PPT 项目导出失败: {e}")
         task_state_manager.update(
             status="failed",
             error=str(e),

@@ -595,6 +595,9 @@
                 <button class="btn btn-success" id="btnRenderAudio" disabled>
                     🔊 生成音频
                 </button>
+                <button class="btn btn-secondary" id="btnExportPptProject" disabled>
+                    📦 导出 PPT 项目
+                </button>
             </div>
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
@@ -632,6 +635,11 @@
             audio: {
                 status: 'idle',
                 error: null
+            },
+            pptExport: {
+                status: 'idle',
+                error: null,
+                message: null
             }
         };
 
@@ -656,6 +664,7 @@
                 window.open('/ppt.html', '_blank');
             });
             document.getElementById('btnRenderAudio').addEventListener('click', renderAudio);
+            document.getElementById('btnExportPptProject').addEventListener('click', exportPptProject);
 
             document.getElementById('advancedToggle').addEventListener('click', () => {
                 const content = document.getElementById('advancedContent');
@@ -739,8 +748,9 @@
 
             // 根据产物存在状态启用/禁用按钮（仅在 idle 状态下）
             if (state.pipeline.status !== 'running') {
-                // selected.json 存在时，启用"生成播报"
+                // selected.json 存在时，启用"生成播报"和"导出 PPT 项目"
                 document.getElementById('btnRenderOutput').disabled = !artifacts.selected_json;
+                document.getElementById('btnExportPptProject').disabled = !artifacts.selected_json;
                 // ppt.html 存在时，启用"打开 PPT"
                 document.getElementById('btnOpenPpt').disabled = !artifacts.ppt_html;
                 // script_parts_json 存在时，启用"生成音频"
@@ -788,6 +798,18 @@
                     // Reload audio player source
                     const player = document.getElementById('audioPlayer');
                     player.load();
+                } else if (data.task_type === 'export-ppt-project') {
+                    let msg = data.message || 'PPT 项目包导出完成';
+                    if (data.result) {
+                        const r = data.result;
+                        const fallback = r.fallback_used ? ' ⚠️ 降级路径' : '';
+                        const projectPath = r.project_path || '';
+                        msg = `✅ PPT 项目包已导出 (${r.page_count} 页, ${r.event_count} 个事件, ${r.enrichment_mode}${fallback})`;
+                        if (projectPath) {
+                            msg += `\n📁 ${projectPath}`;
+                        }
+                    }
+                    showMessage('saveMessage', 'success', msg);
                 } else {
                     // pipeline 或 run-step 完成后刷新候选数据并清空选择
                     state.selection.items.clear();
@@ -835,6 +857,7 @@
             document.getElementById('btnSaveSelection').disabled = disabled;
             document.getElementById('btnRenderOutput').disabled = disabled;
             document.getElementById('btnRenderAudio').disabled = disabled;
+            document.getElementById('btnExportPptProject').disabled = disabled;
 
             if (disabled) {
                 showMessage('saveMessage', 'info', '⏳ 已有任务正在运行，请等待完成');
@@ -1260,6 +1283,37 @@
             } catch (error) {
                 console.error('生成音频失败:', error);
                 showMessage('saveMessage', 'error', '❌ 生成音频失败: ' + error.message);
+            }
+        }
+
+        // 导出 PPT 项目
+        async function exportPptProject() {
+            try {
+                const response = await fetch('/api/export-ppt-project', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+
+                if (response.status === 409) {
+                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
+                    return;
+                }
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showMessage('saveMessage', 'error', '❌ ' + data.error);
+                    return;
+                }
+
+                const data = await response.json();
+                state.pptExport.status = data.status;
+                startPolling();
+                loadStatus();
+
+            } catch (error) {
+                console.error('导出 PPT 项目失败:', error);
+                showMessage('saveMessage', 'error', '❌ 导出 PPT 项目失败: ' + error.message);
             }
         }
 

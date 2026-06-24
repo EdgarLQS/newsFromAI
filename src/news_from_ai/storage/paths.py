@@ -61,6 +61,10 @@ class DatePaths:
     def audio_mp3(self) -> Path:
         return self.output_dir / "audio.mp3"
 
+    @property
+    def ppt_project_dir(self) -> Path:
+        return self.output_dir / "ppt-project"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

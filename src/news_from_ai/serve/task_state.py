@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+# Sentinel value to distinguish "not provided" from "explicitly None"
+_UNSET = object()
+
 
 @dataclass
 class TaskState:
@@ -18,6 +21,7 @@ class TaskState:
         step: 当前步骤 collect/curate/localize/save-selected/render-output
         message: 完成消息
         error: 错误信息
+        result: 结构化结果字典（export-ppt-project 等任务使用）
         updated_at: 更新时间（ISO 8601）
         should_stop: 优雅关闭标志
     """
@@ -27,12 +31,13 @@ class TaskState:
     step: str | None = None
     message: str | None = None
     error: str | None = None
+    result: dict[str, Any] | None = None
     updated_at: str | None = None
     should_stop: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """转换为字典格式"""
-        return {
+        d: dict[str, Any] = {
             "status": self.status,
             "task_type": self.task_type,
             "step": self.step,
@@ -40,6 +45,9 @@ class TaskState:
             "error": self.error,
             "updated_at": self.updated_at,
         }
+        if self.result is not None:
+            d["result"] = self.result
+        return d
 
     def reset(self) -> None:
         """重置状态到 idle"""
@@ -48,6 +56,7 @@ class TaskState:
         self.step = None
         self.message = None
         self.error = None
+        self.result = None
         self.updated_at = None
 
     def update(
@@ -57,8 +66,14 @@ class TaskState:
         step: str | None = None,
         message: str | None = None,
         error: str | None = None,
+        result: Any = _UNSET,
     ) -> None:
-        """更新状态"""
+        """更新状态
+
+        Args:
+            result: 结构化结果。传入 dict 设置结果，传入 None 清除结果，
+                   不传（_UNSET）保持不变。
+        """
         if status is not None:
             self.status = status
         if task_type is not None:
@@ -69,6 +84,8 @@ class TaskState:
             self.message = message
         if error is not None:
             self.error = error
+        if result is not _UNSET:
+            self.result = result
         self.updated_at = datetime.now().isoformat()
 
 
@@ -99,10 +116,16 @@ class TaskStateManager:
         step: str | None = None,
         message: str | None = None,
         error: str | None = None,
+        result: Any = _UNSET,
     ) -> None:
-        """更新状态"""
+        """更新状态
+
+        Args:
+            result: 结构化结果。传入 dict 设置结果，传入 None 清除结果，
+                   不传（_UNSET）保持不变。
+        """
         with self._lock:
-            self._state.update(status, task_type, step, message, error)
+            self._state.update(status, task_type, step, message, error, result)
 
     def reset(self) -> None:
         """重置状态"""

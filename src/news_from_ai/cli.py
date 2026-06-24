@@ -13,6 +13,7 @@ from news_from_ai.curation.pipeline import curate_raw_items
 from news_from_ai.localization import localize_candidate_file
 from news_from_ai.models.candidate import CandidateCategory, CandidateFile, CandidateItem
 from news_from_ai.models.raw import RawItem
+from news_from_ai.ppt import export_ppt_project
 from news_from_ai.rendering.script import render_script
 from news_from_ai.rendering.selection_page import render_selection_page
 from news_from_ai.rendering.slides import render_slides
@@ -88,6 +89,23 @@ def main(argv: list[str] | None = None) -> int:
         "--dry-run",
         action="store_true",
         help="只检查前置条件并估算时长，不调用 TTS API",
+    )
+
+    export_ppt_parser = subparsers.add_parser("export-ppt-project")
+    export_ppt_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
+    )
+    export_ppt_parser.add_argument(
+        "--selected",
+        default=None,
+        help="selected.json 路径；默认读取 output/YYYY-MM-DD/selected.json",
+    )
+    export_ppt_parser.add_argument(
+        "--project-root",
+        default=None,
+        help="ppt-master/projects 路径；不传则降级到 output/YYYY-MM-DD/ppt-project/",
     )
 
     schedule_parser = subparsers.add_parser("schedule")
@@ -180,6 +198,12 @@ def main(argv: list[str] | None = None) -> int:
         render_selection(config, paths)
     elif args.command == "render-output":
         render_output(config, paths, selected_path=args.selected)
+    elif args.command == "export-ppt-project":
+        return export_ppt_command(
+            config, paths,
+            selected_path=args.selected,
+            project_root=args.project_root,
+        )
     elif args.command == "render-audio":
         return render_audio_command(config, paths, force=args.force, dry_run=args.dry_run)
     elif args.command == "auto-select":
@@ -498,6 +522,31 @@ def render_output(
     render_slides(selected_data, config, paths.ppt_html)
     render_script(selected_data, paths.script_md, paths.script_parts_json)
     print(f"播报产物已生成: {paths.output_dir}")
+
+
+def export_ppt_command(
+    config: dict[str, Any],
+    paths: Any,
+    selected_path: str | None = None,
+    project_root: str | None = None,
+) -> int:
+    try:
+        result = export_ppt_project(
+            config=config,
+            paths=paths,
+            selected_path=selected_path,
+            project_root=project_root,
+        )
+        print("✅ PPT 项目包导出完成")
+        print(f"  项目路径: {result.project_path}")
+        if result.fallback_used:
+            print("  ⚠️  使用降级路径（--project-root 不存在或未指定）")
+        print(f"  页数: {result.page_count} ({result.event_count} 个事件)")
+        print(f"  增强模式: {result.enrichment_mode}")
+        return 0
+    except ValueError as e:
+        print(f"❌ {e}")
+        return 1
 
 
 def render_audio_command(

@@ -69,6 +69,8 @@ class APIHandler:
             return self._render_output()
         elif path == "/api/render-audio":
             return self._render_audio(body)
+        elif path == "/api/export-ppt-project":
+            return self._export_ppt_project(body)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
@@ -84,6 +86,7 @@ class APIHandler:
             "script_parts_json": self.paths.script_parts_json.exists(),
             "audio_manifest_json": self.paths.audio_manifest_json.exists(),
             "audio_mp3": self.paths.audio_mp3.exists(),
+            "ppt_project_dir": self.paths.ppt_project_dir.exists(),
         }
 
         # 获取任务状态
@@ -320,6 +323,41 @@ class APIHandler:
         thread = threading.Thread(
             target=render_audio_task,
             args=(self.config, self.paths, force),
+            daemon=True,
+        )
+        task_state_manager.set_background_thread(thread)
+        thread.start()
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _export_ppt_project(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/export-ppt-project - 导出 PPT 项目包"""
+        # 非阻塞获取写任务锁，失败则返回 409
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 检查 selected.json 是否存在
+        if not self.paths.selected_json.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json，请先保存选择"}
+
+        # 启动后台任务（锁已由本方法获取，线程负责释放）
+        import threading
+
+        from news_from_ai.serve.server import export_ppt_project_task
+
+        project_root = body.get("project_root")
+
+        task_state_manager.update(
+            status="running",
+            task_type="export-ppt-project",
+            step="export-ppt-project",
+            message="正在导出 PPT 项目包",
+        )
+
+        thread = threading.Thread(
+            target=export_ppt_project_task,
+            args=(self.config, self.paths, project_root),
             daemon=True,
         )
         task_state_manager.set_background_thread(thread)
