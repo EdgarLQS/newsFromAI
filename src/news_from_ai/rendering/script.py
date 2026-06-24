@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,33 @@ def render_script(selected_data: dict[str, Any], script_path: Path, parts_path: 
     write_json(parts_path, [part.to_dict() for part in parts])
 
 
+def estimate_duration(text: str) -> int:
+    """Estimate narration duration in seconds based on text content.
+
+    Formula: max(12, min(45, round(chinese_chars / 4.5 + english_words / 2.8)))
+    """
+    if not text:
+        return 12
+    chinese_chars = len(re.findall(r"[一-鿿]", text))
+    english_words = len(re.findall(r"[a-zA-Z]+", text))
+    duration = round(chinese_chars / 4.5 + english_words / 2.8)
+    return max(12, min(45, duration))
+
+
+def _template_for(item: dict[str, Any]) -> str:
+    """Return the text template for a news item based on its event_status and category."""
+    category = item.get("category", "")
+    event_status = item.get("event_status", "")
+
+    if category == "standalone":
+        return "特别推荐：{title}。{summary} 来自 {source_name}。"
+    if event_status == "new_event":
+        return "最新消息：{title}。{summary} 来自 {source_name}。"
+    if event_status == "ongoing_update":
+        return "事件进展：{title}。{summary} 来自 {source_name}。"
+    return "{title}。{summary} 来源：{source_name}。"
+
+
 def _parts(selected_data: dict[str, Any]) -> list[ScriptPart]:
     items = selected_data.get("items", [])
     parts = [
@@ -31,17 +59,20 @@ def _parts(selected_data: dict[str, Any]) -> list[ScriptPart]:
         )
     ]
     for index, item in enumerate(items, start=2):
-        display_title = item.get("display_title") or item.get("title", "")
-        display_summary = item.get("display_summary") or item.get("summary", "")
-        title = display_title
-        summary = display_summary or title
-        text = f"{title}。{summary} 来源：{item.get('source_name', '')}。"
+        title = item.get("display_title") or item.get("title", "")
+        summary = item.get("display_summary") or item.get("summary", "")
+        template = _template_for(item)
+        text = template.format(
+            title=title,
+            summary=summary or title,
+            source_name=item.get("source_name", ""),
+        )
         parts.append(
             ScriptPart(
                 slide=index,
                 title=title or f"第 {index - 1} 条",
                 text=text,
-                est_s=30,
+                est_s=estimate_duration(text),
             )
         )
     parts.append(

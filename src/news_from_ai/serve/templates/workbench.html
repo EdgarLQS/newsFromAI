@@ -597,6 +597,7 @@
 
         // 更新任务状态
         function updateTaskStatus(data) {
+            const prevStatus = state.pipeline.status;
             state.pipeline.status = data.status;
             state.pipeline.step = data.step;
             state.pipeline.message = data.message;
@@ -610,7 +611,8 @@
                 text.innerHTML = `<strong>⏳ 运行中</strong> - ${data.step || ''}: ${data.message || ''}`;
                 indicator.classList.remove('hidden');
                 disableWriteButtons(true);
-            } else if (data.status === 'success') {
+            } else if (data.status === 'success' && prevStatus === 'running') {
+                // 只在 running → success 转换时处理，避免重复响应旧的 success 状态
                 indicator.className = 'progress-indicator success';
                 text.innerHTML = `<strong>✅ 完成</strong> - ${data.message || ''}`;
                 indicator.classList.remove('hidden');
@@ -631,12 +633,20 @@
                     document.getElementById('btnSaveSelection').disabled = true;
                     document.getElementById('btnRenderOutput').disabled = true;
                 }
-            } else if (data.status === 'failed') {
+            } else if (data.status === 'success') {
+                // 旧的 success 状态（非本次任务产生），隐藏进度条但不触发动作
+                indicator.classList.add('hidden');
+                disableWriteButtons(false);
+            } else if (data.status === 'failed' && prevStatus === 'running') {
                 indicator.className = 'progress-indicator failed';
                 text.innerHTML = `<strong>❌ 失败</strong> - ${data.error || ''}`;
                 indicator.classList.remove('hidden');
                 disableWriteButtons(false);
                 stopPolling();
+            } else if (data.status === 'failed') {
+                // 旧的 failed 状态
+                indicator.classList.add('hidden');
+                disableWriteButtons(false);
             } else {
                 indicator.classList.add('hidden');
                 disableWriteButtons(false);
@@ -917,8 +927,8 @@
                 // 启用生成按钮
                 document.getElementById('btnRenderOutput').disabled = false;
 
-                // 刷新状态
-                loadStatus();
+                // 只更新产物状态点（selected.json 绿灯），不调 loadStatus() 避免触发旧的 task success 状态
+                document.getElementById('statusSelected').classList.add('exists');
 
             } catch (error) {
                 console.error('保存选择失败:', error);

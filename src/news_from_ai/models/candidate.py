@@ -37,7 +37,7 @@ class CandidateItem:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CandidateItem:
-        # Handle backward compatibility: old data may not have v0.3 fields
+        # Handle backward compatibility: old data may not have v0.3/v0.5 fields
         defaults = {
             "lang": "en",
             "display_title": None,
@@ -47,6 +47,9 @@ class CandidateItem:
         for key, default_value in defaults.items():
             if key not in data:
                 data[key] = default_value
+        # Ensure score_breakdown has content_quality
+        if "score_breakdown" in data and "content_quality" not in data["score_breakdown"]:
+            data["score_breakdown"]["content_quality"] = 0
         return cls(**data)
 
 

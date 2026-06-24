@@ -108,7 +108,10 @@ def test_windows_install_creates_batch_file(tmp_path) -> None:
     # Verify the batch file content
     content = batch_file.read_text(encoding="utf-8")
     assert "@echo off" in content
-    assert "C:/Program Files/Conda/conda.exe" in content or "C:\\Program Files\\Conda\\conda.exe" in content
+    assert (
+        "C:/Program Files/Conda/conda.exe" in content
+        or "C:\\Program Files\\Conda\\conda.exe" in content
+    )
     assert "news-from-ai" in content
     assert "daily" in content
     assert "daily.out.log" in content

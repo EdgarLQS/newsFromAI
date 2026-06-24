@@ -8,6 +8,7 @@ from news_from_ai.config.defaults import DEFAULT_CATEGORY
 from news_from_ai.curation.categorizer import categorize
 from news_from_ai.curation.clusters import assign_cluster
 from news_from_ai.curation.deduper import group_duplicates
+from news_from_ai.curation.relevance_filter import filter_relevant_items
 from news_from_ai.curation.scorer import freshness_status, score_item
 from news_from_ai.models.candidate import CandidateCategory, CandidateFile, CandidateItem
 from news_from_ai.models.raw import RawItem
@@ -34,8 +35,11 @@ def curate_raw_items(
     limits = config.get("curation", {}).get("limits", {})
     max_per_category = int(limits.get("max_items_per_category", 8))
     max_total = int(limits.get("max_total_items", 30))
+    exclusions = config.get("curation", {}).get("cluster_exclusions")
 
-    grouped = group_duplicates(raw_items)
+    total_crawled = len(raw_items)
+    raw_items, relevance_stats = filter_relevant_items(config, raw_items)
+    grouped = group_duplicates(raw_items, exclusions=exclusions)
     candidates: list[CandidateItem] = []
     for group in grouped:
         cluster_id, first_seen, event_status, repeat_count = assign_cluster(
@@ -51,6 +55,7 @@ def curate_raw_items(
             event_status=event_status,
             freshness=freshness,
             multi_sources=multi_sources,
+            summary=primary.summary,
         )
         candidates.append(
             CandidateItem(
@@ -92,7 +97,9 @@ def curate_raw_items(
         categories[item.category].items.append(item)
 
     stats = {
-        "total_crawled": len(raw_items),
+        "total_crawled": total_crawled,
+        "rejected_no_keyword": relevance_stats["rejected_no_keyword"],
+        "rejected_promotional": relevance_stats["rejected_promotional"],
         "new_items": sum(1 for item in candidates if item.event_status == "new_event"),
         "repeated_items": sum(1 for item in candidates if item.event_status == "repeated"),
         "expired_items": sum(

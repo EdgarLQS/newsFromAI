@@ -20,7 +20,7 @@
       "event_status": "new_event",
       "freshness_status": "fresh",
       "score": 7,
-      "score_breakdown": {"tier": 2, "event": 3, "multi_source": 1, "freshness": 1},
+      "score_breakdown": {"tier": 1, "event": 3, "multi_source": 2, "freshness": 1, "content_quality": 0},
       "priority_label": "high"
     }
   ]

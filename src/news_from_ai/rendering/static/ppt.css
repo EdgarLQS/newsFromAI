@@ -17,6 +17,7 @@ body {
   width: 100%;
   height: 100%;
   padding: 9vh 10vw 14vh;
+  overflow-wrap: break-word;
 }
 .slide.active {
   display: flex;
@@ -27,25 +28,31 @@ body {
   align-items: flex-start;
 }
 h1 {
-  font-size: 72px;
+  font-size: clamp(36px, 5.5vw, 72px);
   margin: 8px 0 12px;
 }
 h2 {
-  font-size: 48px;
+  font-size: clamp(24px, 3.7vw, 48px);
   line-height: 1.15;
   margin: 0 0 24px;
 }
 p, li, a {
-  font-size: 24px;
+  font-size: clamp(16px, 1.8vw, 24px);
   line-height: 1.5;
 }
 a {
   color: #8cc8ff;
+  word-break: break-all;
 }
 .kicker {
   color: #9db0c8;
-  font-size: 18px;
+  font-size: clamp(14px, 1.4vw, 18px);
   margin-bottom: 14px;
+}
+.news {
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
 }
 .progress {
   position: fixed;

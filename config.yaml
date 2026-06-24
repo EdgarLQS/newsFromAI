@@ -62,17 +62,17 @@ curation:
     - id: "llm"
       name: "大模型新发布"
       description: "LLM 发布、升级、开源"
-      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型"]
+      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型", "benchmark", "inference"]
       order: 1
     - id: "application"
       name: "AI 应用落地"
       description: "AI 产品发布、功能更新"
-      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线"]
+      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线", "agent", "assistant", "workflow"]
       order: 2
     - id: "industry"
       name: "行业动态"
       description: "融资、政策、市场趋势"
-      keywords: ["融资", "政策", "监管", "收购", "投资", "市场"]
+      keywords: ["融资", "政策", "监管", "收购", "投资", "市场份额", "市场规模", "商业化", "收入", "regulation", "funding", "acquisition", "chip", "robotics"]
       order: 3
     - id: "standalone"
       name: "[特别推荐]"
@@ -81,7 +81,7 @@ curation:
       order: 99
   scoring:
     tier:
-      core: 2
+      core: 1
       supplementary: 0
       temporary: -2
     event:
@@ -90,8 +90,8 @@ curation:
       repeated: -1
       stale: -3
     multi_source:
-      two: 1
-      three_or_more: 2
+      two: 2
+      three_or_more: 3
     freshness:
       fresh: 1
       today: 0

@@ -23,19 +23,29 @@ def score_item(
     event_status: str,
     freshness: str,
     multi_sources: list[str],
+    summary: str = "",
 ) -> tuple[int, dict[str, int], str]:
     scoring = config.get("curation", {}).get("scoring", {})
     tier_score = scoring.get("tier", {}).get(source_tier, 0)
     event_score = scoring.get("event", {}).get(event_status, 0)
     source_count = len(set(multi_sources))
     if source_count >= 3:
-        multi_score = scoring.get("multi_source", {}).get("three_or_more", 2)
+        multi_score = scoring.get("multi_source", {}).get("three_or_more", 3)
     elif source_count == 2:
-        multi_score = scoring.get("multi_source", {}).get("two", 1)
+        multi_score = scoring.get("multi_source", {}).get("two", 2)
     else:
         multi_score = 0
     freshness_score = scoring.get("freshness", {}).get(freshness, 0)
-    total = max(0, min(10, tier_score + event_score + multi_score + freshness_score))
+    # content_quality: <30 → -1, 30-99 → 0, >=100 → +1
+    summary_len = len(summary)
+    if summary_len < 30:
+        quality_score = -1
+    elif summary_len >= 100:
+        quality_score = 1
+    else:
+        quality_score = 0
+    raw_total = tier_score + event_score + multi_score + freshness_score + quality_score
+    total = max(0, min(10, raw_total))
     label = "high" if total >= 5 else "medium" if total >= 2 else "low"
     return (
         total,
@@ -44,6 +54,7 @@ def score_item(
             "event": event_score,
             "multi_source": multi_score,
             "freshness": freshness_score,
+            "content_quality": quality_score,
         },
         label,
     )
@@ -60,4 +71,3 @@ def _parse_dt(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed.astimezone(UTC)
-

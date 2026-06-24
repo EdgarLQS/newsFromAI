@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -7,9 +8,51 @@ from bs4 import BeautifulSoup
 
 from news_from_ai.models.raw import RawItem
 
+_HN_META_PATTERNS = re.compile(
+    r"(?:"
+    r"Article\s*URL:\s*\S+|"
+    r"Comments\s*URL:\s*\S+|"
+    r"Points?:\s*\d+|"
+    r"(?:#\s*)?Comments?:\s*\d+"
+    r")",
+    re.IGNORECASE,
+)
+
+_BARE_URL_PATTERN = re.compile(
+    r"(?:https?://|www\.)\S+",
+    re.IGNORECASE,
+)
+
 
 def utc_now_iso() -> str:
     return _format_utc(datetime.now(UTC))
+
+
+def clean_summary_text(text: str, max_len: int = 300) -> str:
+    """Clean summary text: remove HN metadata, bare URLs, normalise whitespace, truncate.
+
+    Only meant for the *summary* field; never call on title or url.
+    """
+    if not text:
+        return ""
+    # Remove HN metadata lines
+    cleaned = _HN_META_PATTERNS.sub("", text)
+    # Remove bare URLs
+    cleaned = _BARE_URL_PATTERN.sub("", cleaned)
+    # Normalise whitespace
+    cleaned = " ".join(cleaned.split())
+    # Truncate
+    if len(cleaned) > max_len:
+        # Try sentence boundaries first
+        for sep in ("。", ".\n", ". ", ".\n", "\n", " "):
+            cutoff = cleaned.rfind(sep, 0, max_len)
+            if cutoff != -1:
+                cleaned = cleaned[: cutoff + len(sep)].rstrip(" .")
+                break
+        else:
+            cleaned = cleaned[:max_len]
+        cleaned = cleaned.rstrip() + "..."
+    return cleaned
 
 
 def clean_entry(
@@ -18,7 +61,7 @@ def clean_entry(
     crawled_at: str | None = None,
 ) -> RawItem:
     published_at = _published_at(entry)
-    summary = _text(entry.get("summary") or entry.get("description") or "")
+    summary = clean_summary_text(_text(entry.get("summary") or entry.get("description") or ""))
     title = _text(entry.get("title") or "")
     url = str(entry.get("link") or entry.get("id") or "").strip()
     error = None
