@@ -84,6 +84,7 @@ def curate_raw_items(
     candidates.sort(key=_candidate_sort_key)
     selected_count = 0
     category_counts = {category_id: 0 for category_id in categories}
+    selected_items: list[CandidateItem] = []
     for item in candidates:
         if selected_count >= max_total:
             break
@@ -95,8 +96,24 @@ def curate_raw_items(
         selected_count += 1
         item.id = f"{item.category}-{category_counts[item.category]:03d}"
         categories[item.category].items.append(item)
+        selected_items.append(item)
 
-    stats = {
+    # v0.5.1: 候选池诊断分布
+    source_distribution: dict[str, int] = {}
+    source_name_distribution: dict[str, int] = {}
+    event_status_distribution: dict[str, int] = {}
+    category_distribution: dict[str, int] = {}
+    for item in selected_items:
+        source_distribution[item.source_id] = source_distribution.get(item.source_id, 0) + 1
+        source_name_distribution[item.source_name] = (
+            source_name_distribution.get(item.source_name, 0) + 1
+        )
+        event_status_distribution[item.event_status] = (
+            event_status_distribution.get(item.event_status, 0) + 1
+        )
+        category_distribution[item.category] = category_distribution.get(item.category, 0) + 1
+
+    stats: dict[str, Any] = {
         "total_crawled": total_crawled,
         "rejected_no_keyword": relevance_stats["rejected_no_keyword"],
         "rejected_promotional": relevance_stats["rejected_promotional"],
@@ -106,6 +123,11 @@ def curate_raw_items(
             1 for item in candidates if item.freshness_status in {"yesterday", "older"}
         ),
         "selected_pool": selected_count,
+        # v0.5.1: 分布统计
+        "source_distribution": source_distribution,
+        "source_name_distribution": source_name_distribution,
+        "event_status_distribution": event_status_distribution,
+        "category_distribution": category_distribution,
     }
     return CandidateFile(
         date=run_date,

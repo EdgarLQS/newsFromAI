@@ -76,3 +76,116 @@ def test_schedule_status_is_safe_when_not_installed(monkeypatch, tmp_path, capsy
     output = capsys.readouterr().out
     assert "未安装" in output
     mock_backend.status.assert_called_once()
+
+
+# --- v0.5.1: sources validate CLI 测试 ---
+
+
+def test_sources_validate_url(capsys, monkeypatch) -> None:
+    """sources validate --url 验证单个 feed。"""
+    from news_from_ai.acquisition.feed_validator import FeedValidationResult
+
+    monkeypatch.setattr(
+        "news_from_ai.acquisition.feed_validator.validate_feed",
+        lambda url, timeout=30: FeedValidationResult(
+            url=url,
+            accessible=True,
+            bozo=False,
+            bozo_exception=None,
+            entry_count=5,
+            sample_entry={"has_title": True, "has_link": True, "has_date": True},
+        ),
+    )
+    exit_code = main(["sources", "validate", "--url", "https://example.com/feed.xml"])
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "✅" in output
+    assert "https://example.com/feed.xml" in output
+
+
+def test_sources_validate_all(capsys, monkeypatch) -> None:
+    """sources validate --all 验证所有启用 RSS。"""
+    from news_from_ai.acquisition.feed_validator import FeedValidationResult
+
+    def fake_validate_feeds(config, timeout=30):  # noqa: ANN001
+        return [
+            (
+                {"id": "test-feed", "name": "Test", "url": "https://example.com/feed"},
+                FeedValidationResult(
+                    url="https://example.com/feed",
+                    accessible=True,
+                    bozo=False,
+                    bozo_exception=None,
+                    entry_count=3,
+                    sample_entry={"has_title": True, "has_link": True, "has_date": True},
+                ),
+            )
+        ]
+
+    monkeypatch.setattr(
+        "news_from_ai.acquisition.feed_validator.validate_feeds_from_config",
+        fake_validate_feeds,
+    )
+    exit_code = main(["sources", "validate", "--all"])
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "验证通过" in output
+
+
+def test_sources_validate_no_args_defaults_to_all(capsys, monkeypatch) -> None:
+    """无参数默认验证所有启用 RSS（等价于 --all）。"""
+    from news_from_ai.acquisition.feed_validator import FeedValidationResult
+
+    def fake_validate_feeds(config, timeout=30):  # noqa: ANN001
+        return [
+            (
+                {"id": "test-feed", "name": "Test", "url": "https://example.com/feed"},
+                FeedValidationResult(
+                    url="https://example.com/feed",
+                    accessible=True,
+                    bozo=False,
+                    bozo_exception=None,
+                    entry_count=3,
+                    sample_entry={"has_title": True, "has_link": True, "has_date": True},
+                ),
+            )
+        ]
+
+    monkeypatch.setattr(
+        "news_from_ai.acquisition.feed_validator.validate_feeds_from_config",
+        fake_validate_feeds,
+    )
+    exit_code = main(["sources", "validate"])
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "验证通过" in output
+
+
+def test_sources_validate_returns_nonzero_on_failure(capsys, monkeypatch) -> None:
+    """验证失败时返回退出码 1。"""
+    from news_from_ai.acquisition.feed_validator import FeedValidationResult
+
+    def fake_validate_feeds(config, timeout=30):  # noqa: ANN001
+        return [
+            (
+                {"id": "bad-feed", "name": "Bad", "url": "https://invalid.example.com/feed"},
+                FeedValidationResult(
+                    url="https://invalid.example.com/feed",
+                    accessible=False,
+                    bozo=False,
+                    bozo_exception=None,
+                    entry_count=0,
+                    sample_entry=None,
+                    error="Connection refused",
+                ),
+            )
+        ]
+
+    monkeypatch.setattr(
+        "news_from_ai.acquisition.feed_validator.validate_feeds_from_config",
+        fake_validate_feeds,
+    )
+    exit_code = main(["sources", "validate"])
+    assert exit_code == 1
+    output = capsys.readouterr().out
+    assert "验证失败" in output

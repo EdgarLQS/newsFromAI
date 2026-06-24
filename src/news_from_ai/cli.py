@@ -96,6 +96,29 @@ def main(argv: list[str] | None = None) -> int:
     schedule_subparsers.add_parser("uninstall")
     schedule_subparsers.add_parser("status")
 
+    sources_parser = subparsers.add_parser("sources")
+    sources_subparsers = sources_parser.add_subparsers(
+        dest="sources_command", required=True
+    )
+    sources_validate_parser = sources_subparsers.add_parser("validate")
+    sources_validate_parser.add_argument(
+        "--url",
+        default=None,
+        help="验证单个 feed URL；不传则验证 config.yaml 中所有启用 RSS 源",
+    )
+    sources_validate_parser.add_argument(
+        "--all",
+        action="store_true",
+        dest="sources_validate_all",
+        help="验证 config.yaml 中所有启用 RSS 源（无参数时的默认行为）",
+    )
+    sources_validate_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=30,
+        help="HTTP 请求超时（秒），默认 30",
+    )
+
     serve_parser = subparsers.add_parser("serve")
     serve_parser.add_argument(
         "--date",
@@ -115,6 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+
+    # v0.5.1: 加载 .env 文件（在 config 和 API key 访问之前）
+    from news_from_ai.config.env_loader import find_and_load_dotenv
+
+    find_and_load_dotenv(args.root)
 
     config = load_config(args.config)
     paths = date_paths(getattr(args, "date", date.today().isoformat()), args.root)
@@ -141,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
         run_daily(config, paths, mode=args.mode, count=args.count)
     elif args.command == "schedule":
         handle_schedule(args, config)
+    elif args.command == "sources":
+        if not handle_sources(args, config):
+            return 1
     elif args.command == "run":
         collect(config, paths)
         curate(config, paths)
@@ -468,6 +499,51 @@ def run_daily(config: dict[str, Any], paths: Any, mode: str, count: int = 8) -> 
         return
     auto_select(config, paths, count=count)
     render_output(config, paths)
+
+
+def handle_sources(args: argparse.Namespace, config: dict[str, Any]) -> bool:
+    """处理 sources 子命令。返回 True 表示成功。"""
+    if args.sources_command == "validate":
+        return handle_sources_validate(args, config)
+    return True
+
+
+def handle_sources_validate(args: argparse.Namespace, config: dict[str, Any]) -> bool:
+    """验证 RSS feed 的可访问性和结构完整性。返回 True 表示全部通过。"""
+    from news_from_ai.acquisition.feed_validator import (
+        FeedValidationResult,
+        validate_feed,
+        validate_feeds_from_config,
+    )
+
+    timeout: int = args.timeout
+    results: list[tuple[dict[str, Any], FeedValidationResult]] = []
+
+    if args.url:
+        # 验证单个 URL
+        result = validate_feed(args.url, timeout=timeout)
+        # 构造一个伪 source dict 用于显示
+        source = {"id": "(manual)", "name": args.url, "url": args.url}
+        results.append((source, result))
+    else:
+        # 验证 config.yaml 中所有启用 RSS 源
+        results = validate_feeds_from_config(config, timeout=timeout)
+
+    # 输出结果
+    all_ok = True
+    for _source, result in results:
+        for line in result.summary_lines():
+            print(line)
+        if not result.ok:
+            all_ok = False
+        print()  # 空行分隔
+
+    if not all_ok:
+        print("部分 feed 验证失败，请检查上方输出。")
+    else:
+        print(f"全部 {len(results)} 个 feed 验证通过。")
+
+    return all_ok
 
 
 def handle_schedule(args: argparse.Namespace, config: dict[str, Any]) -> None:

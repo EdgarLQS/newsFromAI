@@ -6,7 +6,7 @@
 
 AI 资讯日报播报系统 — 一个从采集、整理到播报的每日 AI 资讯工作流。四层架构：Python 爬虫负责采集层，Python 脚本负责整理层和本地化层，Claude Code 驱动展示层。
 
-**当前状态**：v0.4 本地工作台已实现。设计文档位于 `docs/2026-06-22-ai-news-broadcast-design.md`，v0.4 计划位于 `docs/2026-06-23-v0.4-local-workbench-plan.md`。
+**当前状态**：v0.5.1 内容池稳定与来源扩展已实现。设计文档位于 `docs/2026-06-22-ai-news-broadcast-design.md`，v0.4 计划位于 `docs/2026-06-23-v0.4-local-workbench-plan.md`，v0.5.1 计划位于 `docs/2026-06-24-v0.5.1-content-pool-stability-plan.md`。
 
 ## 架构（四层模型）
 
@@ -48,6 +48,12 @@ AI 资讯日报播报系统 — 一个从采集、整理到播报的每日 AI �
 
 **LLM 配置**：在 `config.yaml` 的 `llm` 段配置，API Key 通过环境变量 `NEWS_FROM_AI_LLM_API_KEY` 传入。
 
+**环境变量管理（v0.5.1 新增）**：支持 `.env` 文件管理敏感配置（如 API Key），无需手动设置系统环境变量：
+1. 复制 `.env.sample` 为 `.env`：`cp .env.sample .env`
+2. 在 `.env` 中填入真实 API Key
+3. `.env` 已加入 `.gitignore`，不会被提交；`.env.sample` 作为模板可提交
+4. 程序启动时自动从项目根目录加载 `.env`，已有系统环境变量优先不覆盖
+
 **命令行使用**：
 
 ```bash
@@ -76,6 +82,35 @@ news-ai localize --date 2026-06-22 --stats
 | `skipped` | 跳过（中文来源） |
 
 **成本估算**：假设每日 30 条英文候选，每条约 200 token 输入 + 100 token 输出，日成本约 ¥0.009（不到 1 分钱）。
+
+### 来源验证（v0.5.1 新增）
+
+`news-ai sources validate` 命令验证 RSS feed 的可访问性和结构完整性。
+
+**命令行使用**：
+
+```bash
+# 验证 config.yaml 中所有启用的 RSS 源
+news-ai sources validate
+
+# 验证单个 feed URL
+news-ai sources validate --url "https://techcrunch.com/category/artificial-intelligence/feed/"
+
+# 显式验证所有启用 RSS
+news-ai sources validate --all
+```
+
+**验证内容**：HTTP 可访问性、feedparser bozo 状态、entries 数量、样例 entry 是否包含 title/link/published 或 updated。验证只输出结果，不自动修改配置。
+
+### 候选池诊断（v0.5.1 新增）
+
+`candidate.json` 的 `stats` 字段新增 4 个分布字段：
+- `source_distribution`: 按 source_id 统计候选来源分布
+- `source_name_distribution`: 按 source_name 统计
+- `event_status_distribution`: 按 event_status 统计
+- `category_distribution`: 按 category 统计
+
+这些分布从最终候选列表（selected pool）计算，工作台健康卡片直接读取展示。
 
 ### 4. 展示层（Claude Code）
 
@@ -116,6 +151,7 @@ output/YYYY-MM-DD/script_parts.json  ← 展示层产出
 - **优雅关闭**：捕获 KeyboardInterrupt，设置 should_stop 标志，后台任务在步骤边界停止
 - **前端轮询**：每 2 秒调用 `/api/status` 获取进度，running 状态持续轮询
 - **产出**：所有操作在网页端完成，无需命令行交互
+- **候选池健康卡片**（v0.5.1）：候选区上方有折叠的健康信息卡片，显示候选总数、过滤拒绝数、来源分布、事件状态分布和分类分布。数据直接从 `/api/candidate` 的 `data.stats` 读取，旧格式 candidate 缺少字段时页面不报错
 
 **使用流程**：
 1. 启动服务：`news-ai serve --date 2026-06-23`

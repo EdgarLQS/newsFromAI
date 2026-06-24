@@ -37,6 +37,31 @@ acquisition:
         url: "http://www.ruanyifeng.com/blog/atom.xml"
         max_age_days: 3
         lang: "zh"
+      # --- v0.5.1 后备 RSS 源（手动启用） ---
+      - id: "venturebeat-ai"
+        name: "VentureBeat AI"
+        type: "rss"
+        tier: "supplementary"
+        enabled: false
+        url: "https://venturebeat.com/category/ai/feed/"
+        max_age_days: 1
+        lang: "en"
+      - id: "mit-tech-review-ai"
+        name: "MIT Technology Review AI"
+        type: "rss"
+        tier: "supplementary"
+        enabled: false
+        url: "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+        max_age_days: 1
+        lang: "en"
+      - id: "ars-technica-ai"
+        name: "Ars Technica AI"
+        type: "rss"
+        tier: "supplementary"
+        enabled: false
+        url: "https://arstechnica.com/ai/feed/"
+        max_age_days: 1
+        lang: "en"
       - id: "jiqizhixin"
         name: "机器之心"
         type: "web"
@@ -62,17 +87,17 @@ curation:
     - id: "llm"
       name: "大模型新发布"
       description: "LLM 发布、升级、开源"
-      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型", "benchmark", "inference"]
+      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型", "benchmark", "inference", "OpenAI", "Anthropic", "DeepMind", "xAI", "Mistral", "Perplexity", "reasoning", "multimodal", "voice model", "image model"]
       order: 1
     - id: "application"
       name: "AI 应用落地"
       description: "AI 产品发布、功能更新"
-      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线", "agent", "assistant", "workflow"]
+      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线", "agent", "assistant", "workflow", "AI coding", "AI search", "AI agent", "RAG", "fine-tuning", "微调"]
       order: 2
     - id: "industry"
       name: "行业动态"
       description: "融资、政策、市场趋势"
-      keywords: ["融资", "政策", "监管", "收购", "投资", "市场份额", "市场规模", "商业化", "收入", "regulation", "funding", "acquisition", "chip", "robotics"]
+      keywords: ["融资", "政策", "监管", "收购", "投资", "市场份额", "市场规模", "商业化", "收入", "regulation", "funding", "acquisition", "chip", "robotics", "IPO", "valuation", "AI safety", "alignment", "开源模型"]
       order: 3
     - id: "standalone"
       name: "[特别推荐]"

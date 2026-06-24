@@ -73,7 +73,7 @@ class CandidateCategory:
 class CandidateFile:
     date: str
     generated_at: str
-    stats: dict[str, int]
+    stats: dict[str, Any]
     categories: dict[str, CandidateCategory]
     # v0.3: localization statistics (only present in localized_candidate.json)
     localization_stats: dict[str, int] | None = None

@@ -131,6 +131,58 @@ class TestGetCandidate:
         assert status_code == HTTPStatus.NOT_FOUND
         assert "候选数据不存在" in response["error"]
 
+    def test_candidate_includes_distribution_stats(self, handler, mock_paths):
+        """v0.5.1: /api/candidate 返回新增的分布 stats 字段"""
+        candidate_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {
+                "total_crawled": 10,
+                "rejected_no_keyword": 3,
+                "rejected_promotional": 1,
+                "new_items": 4,
+                "repeated_items": 1,
+                "expired_items": 0,
+                "selected_pool": 5,
+                "source_distribution": {"techcrunch-ai": 3, "hacker-news": 2},
+                "source_name_distribution": {"TechCrunch AI": 3, "Hacker News": 2},
+                "event_status_distribution": {"new_event": 4, "repeated": 1},
+                "category_distribution": {"llm": 3, "application": 2},
+            },
+            "categories": {},
+        }
+        mock_paths.candidate_json.write_text(json.dumps(candidate_data))
+
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.OK
+        stats = response["stats"]
+        assert stats["source_distribution"] == {"techcrunch-ai": 3, "hacker-news": 2}
+        assert stats["source_name_distribution"] == {"TechCrunch AI": 3, "Hacker News": 2}
+        assert stats["event_status_distribution"] == {"new_event": 4, "repeated": 1}
+        assert stats["category_distribution"] == {"llm": 3, "application": 2}
+
+    def test_candidate_old_format_without_distribution_stats(self, handler, mock_paths):
+        """v0.5.1: 旧 candidate 缺少分布字段时不报错"""
+        old_candidate = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {
+                "total_crawled": 3,
+                "selected_pool": 2,
+            },
+            "categories": {},
+        }
+        mock_paths.candidate_json.write_text(json.dumps(old_candidate))
+
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.OK
+        # 旧字段仍在
+        assert response["stats"]["total_crawled"] == 3
+        # 新增字段不存在（前端需处理）
+        assert "source_distribution" not in response["stats"]
+
 
 class TestPostSelected:
     """POST /api/selected 测试"""
