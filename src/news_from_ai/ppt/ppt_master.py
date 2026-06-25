@@ -67,9 +67,16 @@ def resolve_ppt_master_root(
         if isinstance(ppt_master_cfg, dict):
             cfg_path = ppt_master_cfg.get("root")
             if cfg_path:
-                candidate = Path(str(cfg_path)).expanduser()
+                cfg_str = str(cfg_path)
+                # Try rstrip first (covers: config has trailing space, real dir clean)
+                candidate = Path(cfg_str.rstrip()).expanduser()
                 if candidate.exists():
-                    raw_path = str(cfg_path)
+                    raw_path = cfg_str  # keep original for trailing-space warning
+                else:
+                    # Fallback: try original (covers: real dir also has trailing space)
+                    candidate = Path(cfg_str).expanduser()
+                    if candidate.exists():
+                        raw_path = cfg_str
                 # else: path doesn't exist — let default probe try next
 
     # Priority 3: Default probe (skipped when skip_probe=True)
@@ -89,15 +96,23 @@ def resolve_ppt_master_root(
             "  3. 确保默认探测路径存在（如 ~/Documents/GitHub/ppt-master）"
         )
 
-    # Resolve: expanduser + resolve — do NOT strip()
-    resolved = Path(raw_path).expanduser().resolve()
+    # Resolve: rstrip first to avoid trailing-space issues in later tools,
+    # then expanduser + resolve for canonical path.
+    raw_stripped = raw_path.rstrip()
+    resolved = Path(raw_stripped).expanduser().resolve()
 
     # Check for trailing space (raw_path may differ from resolved due to expanduser)
     trailing_space_warning: str | None = None
-    if raw_path != raw_path.rstrip():
+    if raw_path != raw_stripped:
         trailing_space_warning = (
             f"检测到尾随空格：'{raw_path}'。建议修正目录名以免后续工具出错。"
         )
+        # If the stripped path doesn't exist but the original trailing-space path does,
+        # fall back to using the original path to keep it working despite the dirty name.
+        if not resolved.exists():
+            original = Path(raw_path).expanduser()
+            if original.exists():
+                resolved = original.resolve()
 
     return resolved, resolved.exists(), trailing_space_warning
 

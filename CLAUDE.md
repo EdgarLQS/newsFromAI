@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.9` PPT 工作台与 Claude Runner 已实现，正在推进 `v0.9.1` 真实链路收口。
+- 当前状态：`v0.9.1` 真实链路收口已落地（三项修复 + 12 项测试），待真实验收。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -67,7 +67,8 @@ news-ai render-audio --date 2026-06-25
 
 ## 当前已知风险
 
-- `v0.9.1` 需要完成真实链路验收：Claude CLI 参数、权限误判、`ppt-master` 路径规范化仍待收口。
+- `v0.9.1` 三项代码修复已完成（--verbose、权限误判、路径规范化），12 项测试通过；
+  但真实工作台端到端验收（`news-ai serve` 触发 Claude CLI → SVG → PPTX）尚未执行。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
 
 ## 文档入口

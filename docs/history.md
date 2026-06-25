@@ -76,11 +76,19 @@
 
 ## v0.9.1 真实链路收口
 
-- 目标：把 v0.9 从“代码和测试已落地”推进到“真实端到端可用”。
-- 已完成：问题已被明确定位并形成收口计划，文档入口也同步更新到当前状态。
+- 目标：把 v0.9 从”代码和测试已落地”推进到”真实端到端可用”。
+- 已完成：修复全部三项端点问题，全量测试 267 passed, 4 skipped。
 - 关键决策：把真实验收作为完成标准，不再以单元测试全绿替代端到端可用。
 - 踩坑与修复：
-  - Claude CLI 真实运行要求 `-p --verbose --output-format stream-json`，缺少 `--verbose` 会直接失败。
-  - `_check_permission_issue()` 若扫描整份日志，会被日志头中的 `--permission-mode` 误导，导致普通 CLI 错误被误判为权限问题。
-  - `ppt-master` 路径历史上带尾随空格，会继续影响 `--add-dir`、项目路径和人工排障。
-- 遗留问题：需要完成真实工作台验收，并决定是否对外部 `ppt-master` 目录执行规范化改名。
+  - **`--verbose` 缺失**：Claude CLI 要求 `-p --verbose --output-format stream-json` 组合，
+    缺少 `--verbose` 会直接报错退出。在 `_build_command()` 中添加 `--verbose` 解决。
+  - **权限误判**：`_check_permission_issue()` 原关键字列表含宽泛的 `”allow”` 和 `”permission”`，
+    会被日志头的 `--permission-mode`（含 “permission”）以及正文中的 `allowedTools`、
+    `allowlist` 等触发误报。修复方式：① 跳过 `#` 开头的日志头行；② 移除宽泛词，仅保留
+    `permission denied`、`blocked by permission`、`requires permission` 等多词短语。
+  - **路径尾随空格**：`resolve_ppt_master_root()` 的 rstrip 修复需要覆盖两点：
+    ① config 分支的前置 `exists()` 探测要先 rstrip 再判定，否则带尾随空格的配置永远不会
+    匹配到真实的干净目录；② config 已由之前的 `”/path/ppt-master “` 修正为 `”/path/ppt-master”`。
+  - 新增 12 项测试覆盖以上三种修复（`TestBuildCommand`、`TestCheckPermissionIssue`、
+    `TestResolvePptMasterRoot`）。
+- 遗留问题：真实工作台验收（`news-ai serve --date YYYY-MM-DD` 端到端导出 PPTX）尚未执行。

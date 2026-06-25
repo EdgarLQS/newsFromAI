@@ -156,7 +156,7 @@ llm:
 
 # v0.8: ppt-master 集成配置
 ppt_master:
-  root: "/Users/edgarlqs/Documents/GitHub/ppt-master "
+  root: "/Users/edgarlqs/Documents/GitHub/ppt-master"
 
 # v0.9: Agent Runner 配置（Claude Code CLI）
 agent_runner:

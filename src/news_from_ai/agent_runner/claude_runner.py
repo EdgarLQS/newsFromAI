@@ -285,6 +285,7 @@ class PptAgentRunner:
         cmd = [
             claude_cmd,
             "-p",
+            "--verbose",
             "--output-format", "stream-json",
             "--permission-mode", self.permission_mode,
             "--add-dir", str(self.ppt_master_root),
@@ -585,18 +586,36 @@ class PptAgentRunner:
                 pass
 
     def _check_permission_issue(self) -> bool:
-        """检查日志尾部（200 行）中是否有权限相关的错误。"""
+        """检查子进程输出正文中是否有明确的权限阻塞语句。
+
+        只扫描非日志头（非 # 开头）行，避免 --permission-mode 触发误判。
+        使用多词短语匹配，避免 "allow"、"permission" 等宽泛词触发误报。
+        """
         if not self._log_file or not self._log_file.exists():
             return False
 
         try:
             # 只读日志尾部，避免 45 分钟会话全量读取
             tail = self.get_log_tail(lines=200)
-            permission_keywords = [
-                "permission", "Permission denied", "allow",
-                "blocked by permission", "requires permission",
+
+            # 排除日志头部注释行（# 开头），只检查子进程输出正文
+            body_lines = [
+                line for line in tail.splitlines()
+                if not line.startswith("#") and line.strip()
             ]
-            return any(kw.lower() in tail.lower() for kw in permission_keywords)
+            body = "\n".join(body_lines)
+
+            # 使用明确的多词短语，避免 "allow"、"permission" 等宽泛词误报
+            permission_keywords = [
+                "permission denied",
+                "blocked by permission",
+                "requires permission",
+                "needs your permission",
+                "approve this request",
+                "permission required",
+                "authorize this operation",
+            ]
+            return any(kw.lower() in body.lower() for kw in permission_keywords)
         except OSError:
             return False
 

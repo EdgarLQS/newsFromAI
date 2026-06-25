@@ -71,16 +71,36 @@ class TestResolvePptMasterRoot:
             del os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"]
 
     def test_config_with_trailing_space(self, tmp_path: Path) -> None:
-        """Trailing space in path should NOT be stripped, but warning issued."""
+        """Trailing space in path: rstrip first, fall back to original if needed."""
         # Create a dir whose name ends with a space (valid on macOS/Unix)
         trailing_dir = tmp_path / "ppt-master "
         trailing_dir.mkdir(parents=True, exist_ok=True)
 
         config = {"ppt_master": {"root": str(trailing_dir)}}
         resolved, exists, warning = resolve_ppt_master_root(config)
-        # The resolved path should have the trailing space
-        assert str(resolved).endswith(" ")
+        # The directory exists (fallback to original path with trailing space)
         assert exists is True
+        # Warning should still be issued
+        assert warning is not None
+        assert "尾随空格" in warning
+
+    def test_config_trailing_space_clean_dir(self, tmp_path: Path) -> None:
+        """Config with trailing space, real dir without: should find and warn.
+
+        P1 fix: config.yaml 里写了 "/path/to/ppt-master "，但真实目录是
+        "/path/to/ppt-master"（无尾随空格）时，前置 exists() 要先 rstrip()
+        否则永远找不到。
+        """
+        # Real directory has no trailing space
+        clean_dir = tmp_path / "ppt-master"
+        clean_dir.mkdir(parents=True, exist_ok=True)
+
+        # Config has trailing space — the dirty scenario
+        config = {"ppt_master": {"root": str(clean_dir) + " "}}
+        resolved, exists, warning = resolve_ppt_master_root(config)
+        # Should find the clean directory via rstrip
+        assert exists is True
+        # Warning reminds user to fix config
         assert warning is not None
         assert "尾随空格" in warning
 
