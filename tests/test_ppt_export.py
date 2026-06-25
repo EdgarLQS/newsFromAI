@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -27,8 +28,24 @@ def fake_paths(tmp_path: Path) -> object:
     return paths
 
 
-def test_export_complete_project(fixture_dir, sample_config, fake_paths) -> None:
+@pytest.fixture
+def no_ppt_master_probe(tmp_path: Path) -> None:
+    """Override env var so the default probe never finds a real ppt-master.
+
+    Tests that expect fallback behavior should request this fixture.
+    """
+    saved = os.environ.pop("NEWS_FROM_AI_PPT_MASTER_ROOT", None)
+    block_path = tmp_path / ".nonexistent-ppt-master-block"
+    os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"] = str(block_path)
+    yield
+    del os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"]
+    if saved is not None:
+        os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"] = saved
+
+
+def test_export_complete_project(fixture_dir, no_ppt_master_probe, sample_config, fake_paths) -> None:
     """Export with sample selected.json produces complete project directory."""
+    # no_ppt_master_probe fixture blocks default probe from finding real ppt-master
     # Copy selected.json to fake output dir
     shutil.copy2(
         str(fixture_dir / "selected_multi.json"),
@@ -74,6 +91,33 @@ def test_export_complete_project(fixture_dir, sample_config, fake_paths) -> None
     # Check total.md exists
     assert (project_dir / "notes" / "total.md").exists()
 
+    # Check v0.8 handoff artifacts
+    handoff_md = project_dir / "handoff.md"
+    assert handoff_md.exists(), "handoff.md should be present in v0.8"
+    handoff_content = handoff_md.read_text(encoding="utf-8")
+    assert "项目包位置" in handoff_content
+
+    prompt_md = project_dir / "ppt_master_prompt.md"
+    assert prompt_md.exists(), "ppt_master_prompt.md should be present in v0.8"
+    prompt_content = prompt_md.read_text(encoding="utf-8")
+    assert "工作流程" in prompt_content
+    assert str(result.event_count) in prompt_content
+
+    manifest = project_dir / "ppt_master_manifest.json"
+    assert manifest.exists(), "ppt_master_manifest.json should be present in v0.8"
+    manifest_data = read_json(manifest)
+    assert manifest_data["event_count"] == result.event_count
+    assert "project_path" in manifest_data
+    assert "date" in manifest_data
+    assert "notes_files" in manifest_data
+    assert "expected_exports_dir" in manifest_data
+    assert "created_at" in manifest_data
+
+    # Check result fields
+    assert result.handoff_path
+    assert result.prompt_path
+    assert result.manifest_path
+
     # Check fallback mode
     assert result.fallback_used is True
 
@@ -97,6 +141,117 @@ def test_export_with_project_root(fixture_dir, sample_config, fake_paths, tmp_pa
     assert result.fallback_used is False
     project_dir = Path(result.project_path)
     assert project_dir.parent == project_root
+
+
+def test_export_falls_back_when_project_root_nonexistent(
+    fixture_dir, sample_config, fake_paths, tmp_path,
+) -> None:
+    """When project_root is explicitly set but doesn't exist, fall back to
+    the default output path."""
+    shutil.copy2(
+        str(fixture_dir / "selected_multi.json"),
+        str(fake_paths.selected_json),
+    )
+
+    nonexistent = tmp_path / "no-such-dir"
+    assert not nonexistent.exists()
+
+    result = export_ppt_project(
+        sample_config,
+        fake_paths,
+        project_root=str(nonexistent),
+    )
+
+    assert result.fallback_used is True
+    project_dir = Path(result.project_path)
+    # Should be under the fallback output dir, not the nonexistent root
+    assert project_dir.parent != nonexistent
+    assert "ai_news_daily_ppt169_" in project_dir.name
+
+
+def test_export_uses_ppt_master_root_when_no_project_root(
+    fixture_dir, sample_config, fake_paths, tmp_path,
+) -> None:
+    """When project_root is omitted but ppt_master.root is valid, export
+    should land under ppt_master.projects/ so status checking is consistent
+    (P1 fix)."""
+    shutil.copy2(
+        str(fixture_dir / "selected_multi.json"),
+        str(fake_paths.selected_json),
+    )
+
+    ppt_master_root = tmp_path / "ppt-master"
+    ppt_master_root.mkdir(parents=True, exist_ok=True)
+    (ppt_master_root / "projects").mkdir(parents=True, exist_ok=True)
+
+    config = {**sample_config, "ppt_master": {"root": str(ppt_master_root)}}
+
+    result = export_ppt_project(config, fake_paths)
+
+    assert result.fallback_used is False
+    project_dir = Path(result.project_path)
+    # project_path should be under ppt_master_root/projects/
+    assert project_dir.parent == ppt_master_root / "projects"
+    assert project_dir.exists()
+    assert "ai_news_daily_ppt169_" in project_dir.name
+
+
+def test_export_auto_creates_projects_subdir(
+    fixture_dir, sample_config, fake_paths, tmp_path,
+) -> None:
+    """When ppt_master.root doesn't have projects/ subdir yet, the export
+    should auto-create it (P2 fix)."""
+    shutil.copy2(
+        str(fixture_dir / "selected_multi.json"),
+        str(fake_paths.selected_json),
+    )
+
+    ppt_master_root = tmp_path / "ppt-master"
+    ppt_master_root.mkdir(parents=True, exist_ok=True)
+    # Intentionally do NOT create projects/ subdir — export_ppt_project
+    # should auto-create it.
+    projects_dir = ppt_master_root / "projects"
+    assert not projects_dir.exists()
+
+    config = {**sample_config, "ppt_master": {"root": str(ppt_master_root)}}
+
+    result = export_ppt_project(config, fake_paths)
+
+    assert result.fallback_used is False
+    assert projects_dir.exists(), "projects/ subdir should be auto-created"
+    project_dir = Path(result.project_path)
+    assert project_dir.parent == projects_dir
+    assert project_dir.exists()
+
+
+def test_export_uses_env_var_root_when_no_config_root(
+    fixture_dir, sample_config, fake_paths, tmp_path,
+) -> None:
+    """When ppt_master.root is NOT in config but env var is set, export
+    should still use the env var path (P2 fix)."""
+    import os
+
+    shutil.copy2(
+        str(fixture_dir / "selected_multi.json"),
+        str(fake_paths.selected_json),
+    )
+
+    ppt_master_root = tmp_path / "ppt-master-env"
+    ppt_master_root.mkdir(parents=True, exist_ok=True)
+
+    # Config has NO ppt_master.root — only env var drives resolution
+    config = {**sample_config}
+
+    os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"] = str(ppt_master_root)
+    try:
+        result = export_ppt_project(config, fake_paths)
+    finally:
+        del os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"]
+
+    assert result.fallback_used is False
+    project_dir = Path(result.project_path)
+    assert project_dir.parent == ppt_master_root / "projects"
+    assert project_dir.exists()
 
 
 def test_export_with_explicit_selected_path(fixture_dir, sample_config, fake_paths) -> None:
@@ -189,7 +344,7 @@ def test_notes_total_contains_all_pages(fixture_dir, sample_config, fake_paths) 
         assert f"Page {page_no}" in total_content
 
 
-def test_export_single_item(fixture_dir, sample_config, fake_paths) -> None:
+def test_export_single_item(fixture_dir, no_ppt_master_probe, sample_config, fake_paths) -> None:
     """Single item export generates 4 pages."""
     shutil.copy2(
         str(fixture_dir / "selected_sample.json"),
@@ -235,6 +390,44 @@ def test_design_spec_has_structure(fixture_dir, sample_config, fake_paths) -> No
     assert "Total pages" in spec
     assert "Event pages" in spec
     assert result.enrichment_mode in spec
+
+
+def test_reexport_cleans_stale_handoff_files(fixture_dir, sample_config, fake_paths) -> None:
+    """Re-exporting must also clean stale handoff files from v0.7."""
+    shutil.copy2(
+        str(fixture_dir / "selected_sample.json"),
+        str(fake_paths.selected_json),
+    )
+
+    # First export
+    result = export_ppt_project(sample_config, fake_paths)
+    project_dir = Path(result.project_path)
+    assert project_dir.exists()
+
+    # Create stale handoff files that should be cleaned
+    stale_handoff = project_dir / "handoff.md"
+    stale_prompt = project_dir / "ppt_master_prompt.md"
+    stale_manifest = project_dir / "ppt_master_manifest.json"
+
+    stale_handoff.write_text("old handoff", encoding="utf-8")
+    stale_prompt.write_text("old prompt", encoding="utf-8")
+    stale_manifest.write_text("{}", encoding="utf-8")
+
+    # Second export (re-export)
+    result = export_ppt_project(sample_config, fake_paths)
+    assert result.project_path == result.project_path
+
+    # Fresh handoff files should exist
+    fresh_handoff = project_dir / "handoff.md"
+    fresh_prompt = project_dir / "ppt_master_prompt.md"
+    fresh_manifest = project_dir / "ppt_master_manifest.json"
+    assert fresh_handoff.exists()
+    assert fresh_prompt.exists()
+    assert fresh_manifest.exists()
+
+    # Content should be fresh (not the stale "old" content)
+    assert "project" in fresh_handoff.read_text(encoding="utf-8")
+    assert "工作流程" in fresh_prompt.read_text(encoding="utf-8")
 
 
 def test_reexport_cleans_stale_files(fixture_dir, sample_config, fake_paths) -> None:
@@ -312,7 +505,7 @@ def test_daily_limit_zero_uses_rule_only(fixture_dir, fake_paths) -> None:
         assert "source_facts" in ctx
 
 
-def test_daily_limit_zero_export_single_item(fixture_dir, fake_paths) -> None:
+def test_daily_limit_zero_export_single_item(fixture_dir, no_ppt_master_probe, fake_paths) -> None:
     """daily_limit=0 with single item still exports with rule-based enrichment."""
     shutil.copy2(
         str(fixture_dir / "selected_sample.json"),

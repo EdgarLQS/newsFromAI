@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     export_ppt_parser.add_argument(
         "--project-root",
         default=None,
-        help="ppt-master/projects 路径；不传则降级到 output/YYYY-MM-DD/ppt-project/",
+        help="ppt-master/projects 路径；不传则优先使用配置路径，否则降级到 output/…/ppt-project/",
     )
 
     schedule_parser = subparsers.add_parser("schedule")
@@ -152,6 +152,17 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=30,
         help="HTTP 请求超时（秒），默认 30",
+    )
+
+    ppt_master_parser = subparsers.add_parser("ppt-master")
+    ppt_master_subparsers = ppt_master_parser.add_subparsers(
+        dest="ppt_master_command", required=True
+    )
+    ppt_master_status_parser = ppt_master_subparsers.add_parser("status")
+    ppt_master_status_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
     )
 
     serve_parser = subparsers.add_parser("serve")
@@ -214,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
         handle_schedule(args, config)
     elif args.command == "sources":
         if not handle_sources(args, config):
+            return 1
+    elif args.command == "ppt-master":
+        if not handle_ppt_master(args, config, paths):
             return 1
     elif args.command == "run":
         collect(config, paths)
@@ -543,6 +557,15 @@ def export_ppt_command(
             print("  ⚠️  使用降级路径（--project-root 不存在或未指定）")
         print(f"  页数: {result.page_count} ({result.event_count} 个事件)")
         print(f"  增强模式: {result.enrichment_mode}")
+        if result.handoff_path:
+            print(f"  交接说明: {result.handoff_path}")
+        if result.prompt_path:
+            print(f"  Agent 提示: {result.prompt_path}")
+        if result.manifest_path:
+            print(f"  状态文件: {result.manifest_path}")
+        if result.ppt_master_status:
+            from news_from_ai.ppt.ppt_master import status_display_name
+            print(f"  ppt-master 状态: {status_display_name(result.ppt_master_status)}")
         return 0
     except ValueError as e:
         print(f"❌ {e}")
@@ -646,6 +669,46 @@ def handle_sources_validate(args: argparse.Namespace, config: dict[str, Any]) ->
         print(f"全部 {len(results)} 个 feed 验证通过。")
 
     return all_ok
+
+
+def handle_ppt_master(
+    args: argparse.Namespace,
+    config: dict[str, Any],
+    paths: Any,
+) -> bool:
+    """处理 ppt-master 子命令。返回 True 表示成功。"""
+    from news_from_ai.ppt.ppt_master import (
+        check_ppt_master_status,
+        get_project_path,
+        resolve_ppt_master_root,
+        status_display_name,
+    )
+
+    if args.ppt_master_command == "status":
+        try:
+            ppt_master_root, root_exists, trailing_space_warning = resolve_ppt_master_root(config)
+        except FileNotFoundError as e:
+            print(f"❌ {e}")
+            return False
+
+        print(f"ppt-master 根目录: {ppt_master_root}")
+        if trailing_space_warning:
+            print(f"  ⚠️  {trailing_space_warning}")
+        if not root_exists:
+            print("  ⚠️  目录不存在")
+            print("  ppt-master 状态: 未就绪")
+            return True
+
+        project_path = get_project_path(ppt_master_root, args.date)
+        status_code, latest_pptx = check_ppt_master_status(ppt_master_root, project_path)
+        label = status_display_name(status_code)
+        print(f"  项目路径: {project_path}")
+        print(f"  ppt-master 状态: {label}")
+        if status_code == "pptx_ready" and latest_pptx:
+            print(f"  最新 PPTX: {latest_pptx}")
+        return True
+
+    return True
 
 
 def handle_schedule(args: argparse.Namespace, config: dict[str, Any]) -> None:

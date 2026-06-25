@@ -67,6 +67,11 @@ class PptProjectExportResult:
     page_count: int
     event_count: int
     enrichment_mode: str  # "llm" / "rule"
+    handoff_path: str = ""
+    prompt_path: str = ""
+    manifest_path: str = ""
+    ppt_master_status: str = ""
+    trailing_space_warning: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -75,4 +80,9 @@ class PptProjectExportResult:
             "page_count": self.page_count,
             "event_count": self.event_count,
             "enrichment_mode": self.enrichment_mode,
+            "handoff_path": self.handoff_path,
+            "prompt_path": self.prompt_path,
+            "manifest_path": self.manifest_path,
+            "ppt_master_status": self.ppt_master_status,
+            "trailing_space_warning": self.trailing_space_warning,
         }

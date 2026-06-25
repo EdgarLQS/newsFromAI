@@ -154,6 +154,10 @@ llm:
   cache_ttl_days: 7                            # 翻译缓存过期（天）
   daily_limit: 100                             # 每日翻译上限（真实 API 调用数）
 
+# v0.8: ppt-master 集成配置
+ppt_master:
+  root: "/Users/edgarlqs/Documents/GitHub/ppt-master"
+
 # v0.6: TTS 语音合成配置
 tts:
   enabled: true

@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
+
+try:
+    from datetime import UTC
+except ImportError:
+    from datetime import timezone
+    UTC = timezone.utc  # noqa: UP017
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -50,6 +56,8 @@ class APIHandler:
             return self._get_status()
         elif path == "/api/candidate":
             return self._get_candidate()
+        elif path == "/api/ppt-master-status":
+            return self._get_ppt_master_status()
         elif path == "/":
             return self._get_workbench()
         elif path == "/ppt.html":
@@ -98,6 +106,62 @@ class APIHandler:
         }
 
         return HTTPStatus.OK, response
+
+    def _get_ppt_master_status(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/ppt-master-status - 获取 ppt-master 状态"""
+        from news_from_ai.ppt.ppt_master import (
+            check_ppt_master_status,
+            get_project_path,
+            resolve_ppt_master_root,
+            status_display_name,
+        )
+
+        try:
+            ppt_master_root, root_exists, trailing_space_warning = (
+                resolve_ppt_master_root(self.config)
+            )
+        except FileNotFoundError:
+            ppt_master_root = None
+            root_exists = False
+            trailing_space_warning = None
+
+        # Use date from selected.json if available, so status check looks in the
+        # same projects dir that export_ppt_project uses (P1 consistency fix).
+        from news_from_ai.storage.json_io import read_json
+        try:
+            sel = read_json(self.paths.selected_json)
+            check_date = sel.get("date", self.paths.date)
+        except (FileNotFoundError, ValueError):
+            check_date = self.paths.date
+
+        if ppt_master_root:
+            project_path = str(get_project_path(ppt_master_root, check_date))
+        else:
+            project_path = None
+
+        if ppt_master_root and root_exists:
+            status_code, latest_pptx = check_ppt_master_status(
+                ppt_master_root, get_project_path(ppt_master_root, check_date)
+            )
+            label = status_display_name(status_code)
+        else:
+            status_code = "missing_ppt_master"
+            label = (
+                "未配置 ppt-master 根目录"
+                if ppt_master_root is None
+                else "ppt-master 根目录不存在"
+            )
+            latest_pptx = None
+
+        return HTTPStatus.OK, {
+            "status": status_code,
+            "label": label,
+            "ppt_master_root": str(ppt_master_root) if ppt_master_root else None,
+            "root_exists": root_exists,
+            "project_path": project_path,
+            "latest_pptx": latest_pptx,
+            "trailing_space_warning": trailing_space_warning,
+        }
 
     def _get_candidate(self) -> tuple[int, dict[str, Any]]:
         """GET /api/candidate - 获取候选数据"""

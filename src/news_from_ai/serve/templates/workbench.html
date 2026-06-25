@@ -469,6 +469,53 @@
             font-size: 0.9em;
             padding: 10px 0;
         }
+
+        /* v0.8: 交接信息卡片 */
+        .handoff-info {
+            background: #f0fdf4;
+            border-left: 4px solid #22c55e;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            line-height: 1.8;
+        }
+
+        .handoff-info .handoff-path {
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.85em;
+            background: #dcfce7;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .handoff-info .status-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .status-tag.ready {
+            background: #bbf7d0;
+            color: #166534;
+        }
+
+        .status-tag.waiting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-tag.missing {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-tag.done {
+            background: #a7f3d0;
+            color: #065f46;
+        }
     </style>
 </head>
 <body>
@@ -598,7 +645,12 @@
                 <button class="btn btn-secondary" id="btnExportPptProject" disabled>
                     📦 导出 PPT 项目
                 </button>
+                <button class="btn btn-secondary" id="btnCheckPptxStatus" disabled>
+                    🔍 检查 PPTX 状态
+                </button>
             </div>
+            <!-- v0.8: PPT项目交接信息 -->
+            <div id="pptxHandoffInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
 
@@ -665,6 +717,7 @@
             });
             document.getElementById('btnRenderAudio').addEventListener('click', renderAudio);
             document.getElementById('btnExportPptProject').addEventListener('click', exportPptProject);
+            document.getElementById('btnCheckPptxStatus').addEventListener('click', checkPptxStatus);
 
             document.getElementById('advancedToggle').addEventListener('click', () => {
                 const content = document.getElementById('advancedContent');
@@ -751,6 +804,7 @@
                 // selected.json 存在时，启用"生成播报"和"导出 PPT 项目"
                 document.getElementById('btnRenderOutput').disabled = !artifacts.selected_json;
                 document.getElementById('btnExportPptProject').disabled = !artifacts.selected_json;
+                document.getElementById('btnCheckPptxStatus').disabled = false;
                 // ppt.html 存在时，启用"打开 PPT"
                 document.getElementById('btnOpenPpt').disabled = !artifacts.ppt_html;
                 // script_parts_json 存在时，启用"生成音频"
@@ -800,16 +854,11 @@
                     player.load();
                 } else if (data.task_type === 'export-ppt-project') {
                     let msg = data.message || 'PPT 项目包导出完成';
-                    if (data.result) {
-                        const r = data.result;
-                        const fallback = r.fallback_used ? ' ⚠️ 降级路径' : '';
-                        const projectPath = r.project_path || '';
-                        msg = `✅ PPT 项目包已导出 (${r.page_count} 页, ${r.event_count} 个事件, ${r.enrichment_mode}${fallback})`;
-                        if (projectPath) {
-                            msg += `\n📁 ${projectPath}`;
-                        }
-                    }
                     showMessage('saveMessage', 'success', msg);
+                    // v0.8: Show handoff info
+                    if (data.result) {
+                        showPptxHandoffInfo(data.result);
+                    }
                 } else {
                     // pipeline 或 run-step 完成后刷新候选数据并清空选择
                     state.selection.items.clear();
@@ -1315,6 +1364,95 @@
                 console.error('导出 PPT 项目失败:', error);
                 showMessage('saveMessage', 'error', '❌ 导出 PPT 项目失败: ' + error.message);
             }
+        }
+
+        // v0.8: 显示 PPT 项目交接信息
+        function showPptxHandoffInfo(result) {
+            const el = document.getElementById('pptxHandoffInfo');
+            let html = '<strong>📦 PPT 项目交接信息</strong><br>';
+            html += `<div>📁 项目路径: <span class="handoff-path">${escapeHtml(result.project_path || '')}</span></div>`;
+            if (result.handoff_path) {
+                html += `<div>📄 交接说明: <span class="handoff-path">${escapeHtml(result.handoff_path)}</span></div>`;
+            }
+            if (result.prompt_path) {
+                html += `<div>🤖 Agent 提示: <span class="handoff-path">${escapeHtml(result.prompt_path)}</span></div>`;
+            }
+            if (result.manifest_path) {
+                html += `<div>📋 状态文件: <span class="handoff-path">${escapeHtml(result.manifest_path)}</span></div>`;
+            }
+            // ppt-master status — labels must match status_display_name()
+            const statusCode = result.ppt_master_status || '';
+            let statusTag = '<span class="status-tag waiting">未检测</span>';
+            if (statusCode === 'missing_project') {
+                statusTag = '<span class="status-tag missing">缺少项目包</span>';
+            } else if (statusCode === 'missing_ppt_master') {
+                statusTag = '<span class="status-tag missing">ppt-master 未就绪</span>';
+            } else if (statusCode === 'ready_for_generation') {
+                statusTag = '<span class="status-tag ready">等待生成 PPTX</span>';
+            } else if (statusCode === 'pptx_ready') {
+                statusTag = '<span class="status-tag done">PPTX 已就绪</span>';
+            }
+            html += `<div>📊 ppt-master 状态: ${statusTag}</div>`;
+            html += '<div style="margin-top: 8px;"><small>可通过"检查 PPTX 状态"按钮刷新状态</small></div>';
+            el.innerHTML = html;
+            el.style.display = 'block';
+        }
+
+        // v0.8: 检查 PPTX 状态
+        async function checkPptxStatus() {
+            try {
+                const response = await fetch('/api/ppt-master-status');
+                if (!response.ok) {
+                    showMessage('saveMessage', 'error', '❌ 检查 PPTX 状态失败: HTTP ' + response.status);
+                    return;
+                }
+                const data = await response.json();
+
+                const el = document.getElementById('pptxHandoffInfo');
+                if (!el) return;
+
+                const statusCode = data.status || 'missing_ppt_master';
+                let statusTag = '<span class="status-tag waiting">未检测</span>';
+                if (statusCode === 'missing_project') {
+                    statusTag = '<span class="status-tag missing">缺少项目包</span>';
+                } else if (statusCode === 'missing_ppt_master') {
+                    statusTag = '<span class="status-tag missing">ppt-master 未就绪</span>';
+                } else if (statusCode === 'ready_for_generation') {
+                    statusTag = '<span class="status-tag ready">等待生成 PPTX</span>';
+                } else if (statusCode === 'pptx_ready') {
+                    statusTag = '<span class="status-tag done">PPTX 已就绪</span>';
+                }
+
+                let html = '<strong>📊 PPTX 状态检查</strong><br>';
+                html += `<div>📊 ppt-master 状态: ${statusTag}</div>`;
+                if (data.ppt_master_root) {
+                    html += `<div>📂 ppt-master 根目录: <span class="handoff-path">${escapeHtml(data.ppt_master_root)}</span></div>`;
+                }
+                if (data.project_path) {
+                    html += `<div>📁 项目路径: <span class="handoff-path">${escapeHtml(data.project_path)}</span></div>`;
+                }
+                if (statusCode === 'pptx_ready' && data.latest_pptx) {
+                    html += `<div style="margin-top: 6px;">✅ 最新 PPTX: <span class="handoff-path">${escapeHtml(data.latest_pptx)}</span></div>`;
+                }
+                if (data.trailing_space_warning) {
+                    html += `<div style="margin-top: 6px; color: #92400e;">⚠️ ${escapeHtml(data.trailing_space_warning)}</div>`;
+                }
+
+                // Replace entire content (don't prepend to avoid accumulation)
+                el.innerHTML = html;
+                el.style.display = 'block';
+
+            } catch (error) {
+                console.error('检查 PPTX 状态失败:', error);
+                showMessage('saveMessage', 'error', '❌ 检查 PPTX 状态失败: ' + error.message);
+            }
+        }
+
+        // Escape HTML special chars
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
 
         // 显示消息

@@ -1,0 +1,160 @@
+"""ppt-master root path resolution and status checking.
+
+v0.8: Provides path resolution with priority:
+  1. NEWS_FROM_AI_PPT_MASTER_ROOT environment variable
+  2. config.yaml ppt_master.root
+  3. Default probe (checks known locations)
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+# Default probe locations on this machine
+_DEFAULT_PROBE_PATHS: list[str] = [
+    "/Users/edgarlqs/Documents/GitHub/ppt-master",
+    "/Users/edgarlqs/Documents/GitHub/ppt-master ",  # trailing space — exists on this machine
+]
+
+# Possible values for ppt-master status
+STATUS_MISSING_PROJECT = "missing_project"
+STATUS_MISSING_PPT_MASTER = "missing_ppt_master"
+STATUS_READY_FOR_GENERATION = "ready_for_generation"
+STATUS_PPTX_READY = "pptx_ready"
+
+
+def resolve_ppt_master_root(
+    config: dict[str, Any],
+    _default_probe_paths: list[str] | None = None,
+) -> tuple[Path, bool, str | None]:
+    """Resolve ppt-master root directory path.
+
+    Priority:
+      1. NEWS_FROM_AI_PPT_MASTER_ROOT environment variable
+      2. config.yaml ppt_master.root
+      3. Default probe (check known directories)
+
+    Args:
+        config: Full config dict (reads ppt_master.root).
+        _default_probe_paths: Override default probe paths (for testing).
+
+    Returns:
+        Tuple of (resolved Path, whether path exists, trailing_space_warning or None).
+    """
+    probe_paths = (
+        _DEFAULT_PROBE_PATHS if _default_probe_paths is None else _default_probe_paths
+    )
+
+    raw_path: str | None = None
+
+    # Priority 1: Environment variable
+    env_val = os.environ.get("NEWS_FROM_AI_PPT_MASTER_ROOT")
+    if env_val:
+        raw_path = env_val
+
+    # Priority 2: config.yaml — if path doesn't exist, fall through to probe
+    if raw_path is None:
+        ppt_master_cfg = config.get("ppt_master", {})
+        if isinstance(ppt_master_cfg, dict):
+            cfg_path = ppt_master_cfg.get("root")
+            if cfg_path:
+                candidate = Path(str(cfg_path)).expanduser()
+                if candidate.exists():
+                    raw_path = str(cfg_path)
+                # else: path doesn't exist — let default probe try next
+
+    # Priority 3: Default probe
+    if raw_path is None:
+        for probe in probe_paths:
+            p = Path(probe).expanduser()
+            if p.exists():
+                raw_path = probe
+                break
+
+    # If still nothing found, raise a descriptive error
+    if raw_path is None:
+        raise FileNotFoundError(
+            "ppt-master 根目录未找到。请通过以下任一方式指定：\n"
+            "  1. 设置环境变量 NEWS_FROM_AI_PPT_MASTER_ROOT\n"
+            "  2. 在 config.yaml 中添加 ppt_master.root\n"
+            "  3. 确保默认探测路径存在（如 ~/Documents/GitHub/ppt-master）"
+        )
+
+    # Resolve: expanduser + resolve — do NOT strip()
+    resolved = Path(raw_path).expanduser().resolve()
+
+    # Check for trailing space (raw_path may differ from resolved due to expanduser)
+    trailing_space_warning: str | None = None
+    if raw_path != raw_path.rstrip():
+        trailing_space_warning = (
+            f"检测到尾随空格：'{raw_path}'。建议修正目录名以免后续工具出错。"
+        )
+
+    return resolved, resolved.exists(), trailing_space_warning
+
+
+def get_project_path(ppt_master_root: Path, date_str: str) -> Path:
+    """Get expected project path inside ppt-master projects directory.
+
+    Uses the same naming convention as export-ppt-project.
+    """
+    clean_date = date_str.replace("-", "")
+    project_name = f"ai_news_daily_ppt169_{clean_date}"
+    return ppt_master_root / "projects" / project_name
+
+
+def check_ppt_master_status(
+    ppt_master_root: Path,
+    project_path: Path,
+) -> tuple[str, str | None]:
+    """Check ppt-master status for a given project.
+
+    Returns:
+        Tuple of (status_code, latest_pptx_path_or_none).
+
+    Status codes:
+        missing_project       — project package doesn't exist in ppt-master projects/
+        missing_ppt_master    — ppt-master root doesn't exist or SKILL.md missing
+        ready_for_generation  — project exists, ppt-master ready, no PPTX yet
+        pptx_ready            — project exists, ppt-master ready, PPTX files found
+    """
+    # Check ppt-master root
+    if not ppt_master_root.exists():
+        return STATUS_MISSING_PPT_MASTER, None
+
+    skill_md = ppt_master_root / "skills" / "ppt-master" / "SKILL.md"
+    if not skill_md.exists():
+        return STATUS_MISSING_PPT_MASTER, None
+
+    # Check project package
+    if not project_path.exists():
+        return STATUS_MISSING_PROJECT, None
+
+    # Check for PPTX files
+    exports_dir = project_path / "exports"
+    if exports_dir.exists():
+        try:
+            pptx_files = sorted(
+                exports_dir.glob("*.pptx"),
+                key=lambda f: f.stat().st_mtime,
+                reverse=True,
+            )
+        except OSError:
+            pptx_files = []
+        if pptx_files:
+            return STATUS_PPTX_READY, str(pptx_files[0])
+
+    return STATUS_READY_FOR_GENERATION, None
+
+
+def status_display_name(status: str) -> str:
+    """Return a human-readable Chinese status label."""
+    labels = {
+        STATUS_MISSING_PROJECT: "缺少项目包",
+        STATUS_MISSING_PPT_MASTER: "ppt-master 未就绪",
+        STATUS_READY_FOR_GENERATION: "等待生成 PPTX",
+        STATUS_PPTX_READY: "PPTX 已就绪",
+    }
+    return labels.get(status, status)
