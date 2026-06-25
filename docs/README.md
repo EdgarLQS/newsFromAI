@@ -16,6 +16,10 @@
   - 用途：最近仍在继续推进的 PPT 工作台与 Claude Runner 计划。
   - 适用场景：处理 `v0.9 / v0.9.1` PPT 真实链路问题。
 
+- [2026-06-25-v0.10-ppt-materials-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-25-v0.10-ppt-materials-plan.md)
+  - 用途：下一步 PPT 素材增强计划。
+  - 适用场景：让采集和导出流程为最终 PPT 提供作者、标签、事实片段和视觉线索。
+
 ## 入口建议
 
 新协作者默认阅读顺序：

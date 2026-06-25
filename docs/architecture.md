@@ -33,12 +33,14 @@
 - 来源定义在 `config.yaml`
 - 支持 RSS / Web / API 来源
 - 输出完整原始抓取结果，不在这一层做内容裁剪
+- 下一步 `v0.10` 计划增强 feed 已有素材：作者、标签、正文片段、外链和图片候选
 
 整理层：
 
 - 去重、聚类、打分、分类
 - 产出 20 到 30 条左右的候选池
 - 维护 `raw -> candidate -> selected` 的清晰边界
+- 候选池保持轻量，只保留素材提示和摘录，不承载全文资料库
 
 本地化层：
 
@@ -64,6 +66,7 @@
 - `display_title`
 - `display_summary`
 - `translation_status`
+- `v0.10` 计划新增轻量素材提示：`authors`、`tags`、`has_materials`、`content_excerpt`
 
 候选统计字段：
 
@@ -84,6 +87,12 @@ PPT 状态：
 - `ppt-master` 负责 SVG、后处理和 `pptx`
 - 当前状态会区分 `ready_for_generation`、`svg_ready`、`pptx_ready`、`stale_pptx`、`stale_svg`
 
+PPT 分析素材：
+
+- 当前项目包使用 `analysis/news_context.json` 作为 PPT 分析入口
+- `v0.10` 计划增强该文件，而不是新增默认 `materials.json`
+- 图片候选只做 URL 和元数据记录，不默认下载图片
+
 ## 当前推荐工作流
 
 1. `news-ai serve --date YYYY-MM-DD`
@@ -97,6 +106,7 @@ PPT 状态：
 
 - 配置态和运行态分离：人工配置留在 `config.yaml`，自动状态进入 SQLite。
 - 候选 schema 稳定优先，下游逻辑尽量依赖 schema 而不是上游临时细节。
+- 素材增强优先利用 RSS feed 已有字段，不默认抓全文网页。
 - 工作台所有写操作共享同一把写任务锁，避免文件竞争。
 - 自动流程允许部分完成，使用明确状态表达 `partial`、`failed`、`stale_*` 等情况。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。

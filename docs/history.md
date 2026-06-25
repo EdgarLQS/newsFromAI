@@ -92,3 +92,18 @@
   - 新增 12 项测试覆盖以上三种修复（`TestBuildCommand`、`TestCheckPermissionIssue`、
     `TestResolvePptMasterRoot`）。
 - 遗留问题：真实工作台验收（`news-ai serve --date YYYY-MM-DD` 端到端导出 PPTX）尚未执行。
+
+## v0.10 PPT 素材增强（计划）
+
+- 目标：让最终 PPT 生成阶段能利用 feed 中已有的作者、标签、事实片段和视觉线索，而不是只依赖标题和摘要。
+- 已完成：计划已确定，尚未实现。
+- 关键决策：
+  - `tags/authors` 是主要增量，优先提取。
+  - `content_text` 降为“有则保留”，不作为核心成功条件。
+  - 图片候选是机会型字段，当前源图片稀少，允许为空。
+  - 增强现有 `analysis/news_context.json`，不默认新增并行 `materials.json`。
+- 踩坑与修复：
+  - 不能假设所有源都有全文；TechCrunch、The Verge、HN 等源的 `content` 常接近 `summary`。
+  - 不能假设素材层天然有图片；当前扫描显示大多数活跃源没有稳定图片字段。
+  - Prompt 必须同步约束“不得编造素材”，否则 PPT Agent 容易把视觉提示当成真实配图。
+- 遗留问题：需要实现采集字段、轻量候选提示、`news_context.json` 扩展和 prompt 更新，并跑完整导出回归。

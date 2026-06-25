@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.9.1` 真实链路收口已落地（三项修复 + 12 项测试），待真实验收。
+- 当前状态：`v0.9.1` 真实链路收口已落地（三项修复 + 12 项测试），待真实验收；下一步计划是 `v0.10` PPT 素材增强。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -60,6 +60,7 @@ news-ai render-audio --date 2026-06-25
 
 - `config.yaml` 管人工配置，SQLite 运行库管运行态，不把两者混在一起。
 - 候选池边界固定为 `raw -> candidate -> selected`，下游只依赖候选 schema，不直接读原始抓取结果。
+- `v0.10` 素材增强优先利用 RSS 已有的 `tags/authors`，`content_text` 有则保留，图片候选不作为成功条件。
 - 本地化采用逐条降级：英文条目翻译失败时允许回退原文，不阻断整批流程。
 - 工作台的写操作共享同一把写任务锁，冲突返回 `409`。
 - 音频产物由 `script_parts.json` 驱动，`audio_manifest.json` 用 `script_parts_hash` 防止输入变更后复用旧音频。
@@ -70,10 +71,12 @@ news-ai render-audio --date 2026-06-25
 - `v0.9.1` 三项代码修复已完成（--verbose、权限误判、路径规范化），12 项测试通过；
   但真实工作台端到端验收（`news-ai serve` 触发 Claude CLI → SVG → PPTX）尚未执行。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
+- `v0.10` 计划只增强现有 `analysis/news_context.json`，不默认新增并行 `materials.json`。
 
 ## 文档入口
 
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前最近计划：`docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md`
+- 当前计划：`docs/2026-06-25-v0.10-ppt-materials-plan.md`
+- 上一计划：`docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md`

@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化到播报与 PPT 制作的完整工作流。
 
-> 当前状态：`v0.9` PPT 工作台与 Claude Runner 已实现，当前收口目标是 `v0.9.1` 真实链路打通。
+> 当前状态：`v0.9.1` 真实链路修复已落地，待端到端验收；下一步计划是 `v0.10` PPT 素材增强。
 
 ## 快速入口
 
@@ -10,7 +10,8 @@
 - 文档索引：[docs/README.md](/Users/edgarlqs/Downloads/newsFromAI/docs/README.md)
 - 当前架构：[docs/architecture.md](/Users/edgarlqs/Downloads/newsFromAI/docs/architecture.md)
 - 版本历史：[docs/history.md](/Users/edgarlqs/Downloads/newsFromAI/docs/history.md)
-- 最近计划：[docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md)
+- 当前计划：[docs/2026-06-25-v0.10-ppt-materials-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-25-v0.10-ppt-materials-plan.md)
+- 上一计划：[docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md)
 
 ## 数据流
 
