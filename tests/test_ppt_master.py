@@ -2,6 +2,7 @@
 
 v0.8: Tests the ppt_master.root path resolution priority and
 ppt-master status checking logic.
+v0.9: Tests stale artifact detection.
 """
 
 from __future__ import annotations
@@ -17,6 +18,9 @@ from news_from_ai.ppt.ppt_master import (
     STATUS_MISSING_PROJECT,
     STATUS_PPTX_READY,
     STATUS_READY_FOR_GENERATION,
+    STATUS_STALE_PPTX,
+    STATUS_STALE_SVG,
+    STATUS_SVG_READY,
     check_ppt_master_status,
     get_project_path,
     resolve_ppt_master_root,
@@ -214,3 +218,104 @@ class TestGetProjectPath:
         project = get_project_path(root, "2026-06-24")
         assert project.name == "ai_news_daily_ppt169_20260624"
         assert project.parent == root / "projects"
+
+
+class TestStaleArtifactDetection:
+    """v0.9: Tests for stale artifact detection in check_ppt_master_status()."""
+
+    def _setup_project(self, root: Path) -> Path:
+        """Create a minimal ppt-master project structure."""
+        (root / "skills" / "ppt-master").mkdir(parents=True, exist_ok=True)
+        (root / "skills" / "ppt-master" / "SKILL.md").write_text("skill", encoding="utf-8")
+        project = root / "projects" / "ai_news_daily_ppt169_20260625"
+        project.mkdir(parents=True, exist_ok=True)
+        return project
+
+    def test_stale_pptx(self, tmp_path: Path) -> None:
+        """PPTX older than manifest should return stale_pptx."""
+        root = tmp_path / "ppt-master"
+        project = self._setup_project(root)
+
+        # Create PPTX first (older)
+        exports = project / "exports"
+        exports.mkdir()
+        pptx = exports / "output.pptx"
+        pptx.write_text("pptx", encoding="utf-8")
+        old_time = time.time() - 100
+        os.utime(str(pptx), (old_time, old_time))
+
+        # Create manifest later (newer)
+        time.sleep(0.1)
+        manifest = project / "ppt_master_manifest.json"
+        manifest.write_text('{"project_hash": "abc"}', encoding="utf-8")
+
+        status, latest_pptx = check_ppt_master_status(root, project)
+        assert status == STATUS_STALE_PPTX
+        assert latest_pptx is not None
+
+    def test_fresh_pptx(self, tmp_path: Path) -> None:
+        """PPTX newer than manifest should return pptx_ready."""
+        root = tmp_path / "ppt-master"
+        project = self._setup_project(root)
+
+        # Create manifest first (older)
+        manifest = project / "ppt_master_manifest.json"
+        manifest.write_text('{"project_hash": "abc"}', encoding="utf-8")
+
+        # Create PPTX later (newer)
+        time.sleep(0.1)
+        exports = project / "exports"
+        exports.mkdir()
+        (exports / "output.pptx").write_text("pptx", encoding="utf-8")
+
+        status, latest_pptx = check_ppt_master_status(root, project)
+        assert status == STATUS_PPTX_READY
+
+    def test_stale_svg(self, tmp_path: Path) -> None:
+        """SVG older than manifest should return stale_svg."""
+        root = tmp_path / "ppt-master"
+        project = self._setup_project(root)
+
+        # Create SVG first (older)
+        svg_dir = project / "svg_output"
+        svg_dir.mkdir()
+        svg = svg_dir / "page1.svg"
+        svg.write_text("<svg/>", encoding="utf-8")
+        old_time = time.time() - 100
+        os.utime(str(svg), (old_time, old_time))
+
+        # Create manifest later (newer)
+        time.sleep(0.1)
+        manifest = project / "ppt_master_manifest.json"
+        manifest.write_text('{"project_hash": "abc"}', encoding="utf-8")
+
+        status, latest = check_ppt_master_status(root, project)
+        assert status == STATUS_STALE_SVG
+
+    def test_svg_ready(self, tmp_path: Path) -> None:
+        """SVG newer than manifest should return svg_ready."""
+        root = tmp_path / "ppt-master"
+        project = self._setup_project(root)
+
+        # Create manifest first (older)
+        manifest = project / "ppt_master_manifest.json"
+        manifest.write_text('{"project_hash": "abc"}', encoding="utf-8")
+
+        # Create SVG later (newer)
+        time.sleep(0.1)
+        svg_dir = project / "svg_output"
+        svg_dir.mkdir()
+        (svg_dir / "page1.svg").write_text("<svg/>", encoding="utf-8")
+
+        status, latest = check_ppt_master_status(root, project)
+        assert status == STATUS_SVG_READY
+
+
+class TestStatusDisplayNameV09:
+    """v0.9: Test that new status codes have display names."""
+
+    def test_new_statuses_have_labels(self) -> None:
+        for status in [STATUS_STALE_PPTX, STATUS_STALE_SVG, STATUS_SVG_READY]:
+            label = status_display_name(status)
+            assert label
+            assert not label.startswith("STATUS_")

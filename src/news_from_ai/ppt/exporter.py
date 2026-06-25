@@ -5,10 +5,14 @@ project directory structure.
 
 v0.8: Adds handoff artifacts (handoff.md, ppt_master_prompt.md,
       ppt_master_manifest.json) and ppt-master status checking.
+v0.9: Adds project_hash for stale artifact detection, and backup logic
+      when re-exporting over existing ppt-master artifacts.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
 from datetime import date, datetime
 
@@ -67,6 +71,7 @@ def _clean_target_dir(target_dir: Path) -> None:
     """Remove known generated subdirs and files inside target_dir.
 
     Does NOT remove target_dir itself so symlinks / parent ownership survive.
+    Does NOT remove backup/ directory (preserves prior backups).
     """
     if not target_dir.exists():
         return
@@ -76,6 +81,7 @@ def _clean_target_dir(target_dir: Path) -> None:
             shutil.rmtree(str(child))
     # Note: exports/ is intentionally NOT cleaned here so that ppt-master
     # generated PPTX files survive re-export of the project package.
+    # Also: backup/ is preserved.
     for name in ("README.md", "design_spec.md", "spec_lock.md",
                  "handoff.md", "ppt_master_prompt.md", "ppt_master_manifest.json"):
         child = target_dir / name
@@ -386,12 +392,74 @@ def _write_ppt_master_prompt(
     )
 
 
+def _compute_project_hash(
+    selected_data: dict[str, Any],
+    outline_dict: dict[str, Any] | None = None,
+) -> str:
+    """计算项目包内容哈希，用于陈旧检测。
+
+    包含 selected items 的标题、摘要、来源、分类等关键字段，
+    以及生成 deck 用到的 outline 页面结构。
+
+    Returns:
+        16 字符的 SHA256 哈希前缀。
+    """
+    items = selected_data.get("items", [])
+    item_details = []
+    for item in items:
+        item_details.append({
+            "id": item.get("id", ""),
+            "title": item.get("display_title") or item.get("title", ""),
+            "summary": item.get("display_summary") or item.get("summary", ""),
+            "source": item.get("source_name") or item.get("source_id", ""),
+            "category": item.get("category", ""),
+            "priority": item.get("priority_label", ""),
+        })
+    hash_input: dict[str, Any] = {
+        "date": selected_data.get("date", ""),
+        "items": sorted(item_details, key=lambda x: x["id"]),
+        "page_count": len(outline_dict.get("pages", [])) if outline_dict else 0,
+    }
+    content = json.dumps(hash_input, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
+
+
+def _backup_existing_artifacts(export_dir: Path) -> Path | None:
+    """备份项目包中已有的 ppt-master 产物。
+
+    备份 svg_output/, svg_final/, notes/, exports/ 到 backup/ 目录。
+    返回备份目录路径，如果没有需要备份的内容返回 None。
+    """
+    artifact_dirs = ["svg_output", "svg_final", "notes", "exports"]
+    has_artifacts = False
+    for d in artifact_dirs:
+        if (export_dir / d).exists() and any((export_dir / d).iterdir()):
+            has_artifacts = True
+            break
+
+    if not has_artifacts:
+        return None
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_dir = export_dir / "backup" / f"news_from_ai_reexport_{timestamp}"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+
+    for d in artifact_dirs:
+        src = export_dir / d
+        if src.exists():
+            dst = backup_dir / d
+            shutil.copytree(str(src), str(dst))
+
+    return backup_dir
+
+
 def _write_manifest(
     target_dir: Path,
     date_str: str,
     ppt_master_root: Path | None,
     event_count: int,
     notes_files: list[str],
+    project_hash: str = "",
 ) -> None:
     """Write ppt_master_manifest.json — machine-readable status."""
     exports_dir = target_dir / "exports"
@@ -404,6 +472,7 @@ def _write_manifest(
         "notes_files": notes_files,
         "expected_exports_dir": str(exports_dir),
         "created_at": datetime.now(UTC).isoformat(),
+        "project_hash": project_hash,
     }
 
     write_json(target_dir / "ppt_master_manifest.json", manifest)
@@ -484,19 +553,18 @@ def export_ppt_project(
     # 5. Determine target directory
     date_str = selected_data.get("date", paths.date)
 
-    # Resolve ppt-master root once for both export path and handoff status.
-    # Uses the full resolution chain (env → config → default probe) so step 5
-    # and step 7 always agree on where the project should be (P1 fix).
+    # Resolve ppt-master root for export path — only env/config (skip_probe=True).
+    # Default probe is used later (step 7) only for status display, not for writing.
     ppt_master_root: Path | None = None
     root_exists: bool = False
     trailing_space_warning: str | None = None
     if project_root is None:
         try:
             ppt_master_root, root_exists, trailing_space_warning = (
-                resolve_ppt_master_root(config)
+                resolve_ppt_master_root(config, skip_probe=True)
             )
         except FileNotFoundError:
-            pass  # fall back to default path
+            pass  # fall back to output/.../ppt-project
         else:
             if root_exists:
                 # Auto-create projects/ so a fresh clone of ppt-master works
@@ -512,6 +580,11 @@ def export_ppt_project(
     )
 
     # 6. Write project directory (clean first to avoid stale files on re-export)
+    # v0.9: Backup existing ppt-master artifacts before cleaning
+    backup_path = _backup_existing_artifacts(export_dir)
+    if backup_path:
+        print(f"  📦 已备份旧产物到: {backup_path}")
+
     _clean_target_dir(export_dir)
     export_dir.mkdir(parents=True, exist_ok=True)
 
@@ -568,6 +641,7 @@ def export_ppt_project(
         )
 
     # Write handoff files
+    project_hash = _compute_project_hash(selected_data, outline_dict)
     _write_handoff_md(
         export_dir, date_str,
         ppt_master_root=ppt_master_root,
@@ -585,6 +659,7 @@ def export_ppt_project(
         ppt_master_root=ppt_master_root,
         event_count=event_count,
         notes_files=notes_files,
+        project_hash=project_hash,
     )
 
     # Print trailing space warning
@@ -603,4 +678,6 @@ def export_ppt_project(
         manifest_path=str(export_dir / "ppt_master_manifest.json"),
         ppt_master_status=ppt_master_status,
         trailing_space_warning=trailing_space_warning or "",
+        project_hash=project_hash,
+        backup_path=str(backup_path) if backup_path else "",
     )

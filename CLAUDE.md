@@ -6,7 +6,24 @@
 
 AI 资讯日报播报系统 — 一个从采集、整理到播报的每日 AI 资讯工作流。四层架构：Python 爬虫负责采集层，Python 脚本负责整理层和本地化层，Claude Code 驱动展示层。
 
-**当前状态**：v0.5.1 内容池稳定与来源扩展已实现。设计文档位于 `docs/2026-06-22-ai-news-broadcast-design.md`，v0.4 计划位于 `docs/2026-06-23-v0.4-local-workbench-plan.md`，v0.5.1 计划位于 `docs/2026-06-24-v0.5.1-content-pool-stability-plan.md`。
+**当前状态**：v0.9 PPT 工作台与 Claude Runner 已实现。设计文档位于 `docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md`。
+
+## Python 环境
+
+本仓库使用 **Python 3.12**，通过 conda 环境 `news-from-ai` 管理。运行任何命令前，请先激活 conda 环境：
+
+```bash
+conda activate news-from-ai
+```
+
+验证工具链可用：
+
+| 命令 | 用途 |
+|------|------|
+| `python --version` | 应显示 Python 3.12.x |
+| `ruff check .` | 代码风格检查 |
+| `mypy src/` | 类型检查 |
+| `pytest tests/` | 运行测试 |
 
 ## 架构（四层模型）
 

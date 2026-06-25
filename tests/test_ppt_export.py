@@ -43,7 +43,9 @@ def no_ppt_master_probe(tmp_path: Path) -> None:
         os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"] = saved
 
 
-def test_export_complete_project(fixture_dir, no_ppt_master_probe, sample_config, fake_paths) -> None:
+def test_export_complete_project(
+    fixture_dir, no_ppt_master_probe, sample_config, fake_paths,
+) -> None:
     """Export with sample selected.json produces complete project directory."""
     # no_ppt_master_probe fixture blocks default probe from finding real ppt-master
     # Copy selected.json to fake output dir

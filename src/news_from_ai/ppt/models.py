@@ -72,6 +72,8 @@ class PptProjectExportResult:
     manifest_path: str = ""
     ppt_master_status: str = ""
     trailing_space_warning: str = ""
+    project_hash: str = ""
+    backup_path: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -85,4 +87,6 @@ class PptProjectExportResult:
             "manifest_path": self.manifest_path,
             "ppt_master_status": self.ppt_master_status,
             "trailing_space_warning": self.trailing_space_warning,
+            "project_hash": self.project_hash,
+            "backup_path": self.backup_path,
         }

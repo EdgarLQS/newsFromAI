@@ -27,5 +27,8 @@ venv/
 *.swp
 *.swo
 
+# Claude Code 本地配置（worktree、权限、密钥等）
+.claude/
+
 # 本地环境变量（API key 等敏感信息）
 .env

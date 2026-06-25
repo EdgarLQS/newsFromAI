@@ -52,15 +52,26 @@ class APIHandler:
 
     def _handle_get(self, path: str) -> tuple[int, dict[str, Any] | str]:
         """处理 GET 请求"""
-        if path == "/api/status":
+        # 解析带参数的路径
+        path_base = path.split("?")[0]
+
+        if path_base == "/api/status":
             return self._get_status()
-        elif path == "/api/candidate":
+        elif path_base == "/api/candidate":
             return self._get_candidate()
-        elif path == "/api/ppt-master-status":
+        elif path_base == "/api/ppt-master-status":
             return self._get_ppt_master_status()
-        elif path == "/":
+        elif path_base == "/api/ppt-agent-progress":
+            return self._get_ppt_agent_progress()
+        elif path_base == "/api/ppt-agent-log":
+            return self._get_ppt_agent_log(path)
+        elif path_base == "/api/ppt-master-log":
+            return self._get_ppt_master_log(path)
+        elif path_base == "/api/ppt-master-progress":
+            return self._get_ppt_master_progress()
+        elif path_base == "/":
             return self._get_workbench()
-        elif path == "/ppt.html":
+        elif path_base == "/ppt.html":
             return self._get_ppt()
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
@@ -79,6 +90,14 @@ class APIHandler:
             return self._render_audio(body)
         elif path == "/api/export-ppt-project":
             return self._export_ppt_project(body)
+        elif path == "/api/ppt-agent-run":
+            return self._ppt_agent_run()
+        elif path == "/api/ppt-agent-cancel":
+            return self._ppt_agent_cancel()
+        elif path == "/api/ppt-master-command":
+            return self._ppt_master_command(body)
+        elif path == "/api/ppt-master-cancel":
+            return self._ppt_master_cancel()
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
@@ -428,6 +447,231 @@ class APIHandler:
         thread.start()
 
         return HTTPStatus.OK, task_state_manager.get_status()
+
+    def _ppt_agent_run(self) -> tuple[int, dict[str, Any]]:
+        """POST /api/ppt-agent-run - 启动 Claude Agent 生成 PPT"""
+        from news_from_ai.agent_runner.models import AgentState
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        # 检查是否有其他任务正在运行
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 检查 Agent 是否已在运行
+        if agent_runner_manager.is_agent_running:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.CONFLICT, {"error": "Agent 已在运行中"}
+
+        # 检查 Agent Runner 是否启用
+        runner_cfg = self.config.get("agent_runner", {}) or {}
+        if not runner_cfg.get("enabled", True):
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {
+                "error": "Agent Runner 未启用，请在 config.yaml 中设置 agent_runner.enabled: true",
+            }
+
+        # 解析 ppt-master root
+        from news_from_ai.ppt.ppt_master import get_project_path, resolve_ppt_master_root
+        try:
+            ppt_master_root, root_exists, _warning = resolve_ppt_master_root(self.config)
+        except FileNotFoundError as e:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": str(e)}
+
+        if not root_exists:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "ppt-master 根目录不存在"}
+
+        # 获取项目路径
+        from news_from_ai.storage.json_io import read_json
+        try:
+            sel = read_json(self.paths.selected_json)
+            date_str = sel.get("date", self.paths.date)
+        except (FileNotFoundError, ValueError):
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json，请先保存选择"}
+
+        project_path = get_project_path(ppt_master_root, date_str)
+
+        if not project_path.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {
+                "error": f"PPT 项目包不存在: {project_path}\n请先导出 PPT 项目包。"
+            }
+
+        # 检查 prompt 文件
+        prompt_path = project_path / "ppt_master_prompt.md"
+        if not prompt_path.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {
+                "error": f"缺少 Agent 提示词文件: {prompt_path}\n请先导出 PPT 项目包。"
+            }
+
+        # 启动 Agent，传入释放锁的回调
+        log_dir = Path.cwd() / "logs"
+        try:
+            result = agent_runner_manager.start_agent(
+                config=self.config,
+                project_path=project_path,
+                ppt_master_root=ppt_master_root,
+                log_dir=log_dir,
+                on_complete=task_state_manager.release_write_lock,
+            )
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
+
+        if result.state != AgentState.RUNNING:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, result.to_dict()
+
+        return HTTPStatus.OK, result.to_dict()
+
+    def _ppt_agent_cancel(self) -> tuple[int, dict[str, Any]]:
+        """POST /api/ppt-agent-cancel - 取消 Agent 运行"""
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        cancelled = agent_runner_manager.cancel_agent()
+        if cancelled:
+            return HTTPStatus.OK, {"message": "已发送取消请求"}
+        return HTTPStatus.BAD_REQUEST, {"error": "Agent 未在运行中"}
+
+    def _get_ppt_agent_progress(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/ppt-agent-progress - 获取 Agent 运行进度"""
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        progress = agent_runner_manager.get_agent_progress()
+        return HTTPStatus.OK, progress
+
+    def _get_ppt_agent_log(self, path: str) -> tuple[int, dict[str, Any]]:
+        """GET /api/ppt-agent-log?lines=200 - 获取 Agent 日志尾部"""
+        from urllib.parse import parse_qs, urlparse
+
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        # 解析查询参数
+        parsed = urlparse(path)
+        params = parse_qs(parsed.query)
+        try:
+            lines = max(1, min(5000, int(params.get("lines", ["200"])[0])))
+        except (ValueError, IndexError):
+            lines = 200
+
+        log_text = agent_runner_manager.get_agent_log_tail(lines)
+        return HTTPStatus.OK, {"log": log_text, "lines": lines}
+
+    def _ppt_master_command(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/ppt-master-command - 执行后处理命令
+
+        使用异步执行避免阻塞 HTTP 响应。命令完成后通过轮询获取结果。
+        """
+        from news_from_ai.agent_runner.command_executor import is_allowed_command
+        from news_from_ai.agent_runner.models import CommandState
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        command = body.get("command", "")
+
+        if not is_allowed_command(command):
+            return HTTPStatus.BAD_REQUEST, {
+                "error": (
+                    f"不允许的命令: {command}。"
+                    "白名单: validate, notes, finalize, export, pipeline"
+                ),
+            }
+
+        # 检查是否有其他任务正在运行
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        # 检查 Agent 是否正在运行
+        if agent_runner_manager.is_agent_running:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.CONFLICT, {"error": "Agent 正在运行中，请等待完成"}
+
+        # 解析路径
+        from news_from_ai.ppt.ppt_master import get_project_path, resolve_ppt_master_root
+        try:
+            ppt_master_root, root_exists, _warning = resolve_ppt_master_root(self.config)
+        except FileNotFoundError as e:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": str(e)}
+
+        if not root_exists:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "ppt-master 根目录不存在"}
+
+        from news_from_ai.storage.json_io import read_json
+        try:
+            sel = read_json(self.paths.selected_json)
+            date_str = sel.get("date", self.paths.date)
+        except (FileNotFoundError, ValueError):
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json"}
+
+        project_path = get_project_path(ppt_master_root, date_str)
+
+        if not project_path.exists():
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": f"项目包不存在: {project_path}"}
+
+        # 异步运行命令（不阻塞 HTTP 响应），传入释放锁的回调
+        log_dir = Path.cwd() / "logs"
+        timeout = body.get("timeout")
+
+        try:
+            result = agent_runner_manager.run_command_async(
+                command=command,
+                ppt_master_root=ppt_master_root,
+                project_path=project_path,
+                log_dir=log_dir,
+                timeout=timeout,
+                on_complete=task_state_manager.release_write_lock,
+            )
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
+
+        if result.state != CommandState.RUNNING:
+            if result.state == CommandState.NOT_STARTED:
+                task_state_manager.release_write_lock()
+                return HTTPStatus.BAD_REQUEST, result.to_dict()
+            # FAILED, CANCELLED, TIMEOUT
+            task_state_manager.release_write_lock()
+            return HTTPStatus.INTERNAL_SERVER_ERROR, result.to_dict()
+
+        return HTTPStatus.OK, result.to_dict()
+
+    def _ppt_master_cancel(self) -> tuple[int, dict[str, Any]]:
+        """POST /api/ppt-master-cancel - 取消正在运行的后处理命令"""
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        cancelled = agent_runner_manager.cancel_command()
+        if cancelled:
+            return HTTPStatus.OK, {"message": "已发送取消请求"}
+        return HTTPStatus.BAD_REQUEST, {"error": "命令未在运行中"}
+
+    def _get_ppt_master_log(self, path: str) -> tuple[int, dict[str, Any]]:
+        """GET /api/ppt-master-log?lines=100 - 获取后处理命令日志尾部"""
+        from urllib.parse import parse_qs, urlparse
+
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        parsed = urlparse(path)
+        params = parse_qs(parsed.query)
+        try:
+            lines = max(1, min(5000, int(params.get("lines", ["100"])[0])))
+        except (ValueError, IndexError):
+            lines = 100
+
+        log_text = agent_runner_manager.get_command_log_tail(lines)
+        return HTTPStatus.OK, {"log": log_text, "lines": lines}
+
+    def _get_ppt_master_progress(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/ppt-master-progress - 获取后处理命令进度"""
+        from news_from_ai.serve.agent_state import agent_runner_manager
+
+        progress = agent_runner_manager.get_command_progress()
+        return HTTPStatus.OK, progress
 
     def _get_workbench(self) -> tuple[int, str]:
         """GET / - 返回工作台页面"""

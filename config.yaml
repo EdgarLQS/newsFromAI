@@ -156,7 +156,16 @@ llm:
 
 # v0.8: ppt-master 集成配置
 ppt_master:
-  root: "/Users/edgarlqs/Documents/GitHub/ppt-master"
+  root: "/Users/edgarlqs/Documents/GitHub/ppt-master "
+
+# v0.9: Agent Runner 配置（Claude Code CLI）
+agent_runner:
+  enabled: true
+  provider: "claude"
+  command: "/Users/edgarlqs/.nvm/versions/node/v24.14.1/bin/claude"
+  permission_mode: "acceptEdits"
+  model: null
+  max_runtime_minutes: 45
 
 # v0.6: TTS 语音合成配置
 tts:
