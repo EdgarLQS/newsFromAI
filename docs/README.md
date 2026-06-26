@@ -20,6 +20,10 @@
   - 用途：PPT 素材增强计划与实现参考。
   - 适用场景：理解 v0.10 素材字段的设计意图、关键决策和测试覆盖要求。
 
+- [2026-06-26-v0.11-production-page-progress-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.11-production-page-progress-plan.md)
+  - 用途：制作详情页与进度可视化计划。
+  - 适用场景：保存选择后进入 `/production`，查看详情、素材、时间线和制作进度。
+
 ## 入口建议
 
 新协作者默认阅读顺序：

@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.10` PPT 素材增强已实施（RSS 素材提取 + 三层传播 + PPT 增强字段），292 项测试通过。
+- 当前状态：`v0.10` PPT 素材增强已实施（RSS 素材提取 + 三层传播 + PPT 增强字段），292 项测试通过；下一步是 `v0.11` 制作详情页与进度可视化。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -72,11 +72,12 @@ news-ai render-audio --date 2026-06-25
   但真实工作台端到端验收（`news-ai serve` 触发 Claude CLI → SVG → PPTX）尚未执行。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
 - `v0.10` 计划只增强现有 `analysis/news_context.json`，不默认新增并行 `materials.json`。
+- `v0.11` 计划聚焦 `/production` 页面和任务进度展示，不把 Agent / ppt-master 进度强行合并。
 
 ## 文档入口
 
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-25-v0.10-ppt-materials-plan.md`
-- 上一计划：`docs/2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md`
+- 当前计划：`docs/2026-06-26-v0.11-production-page-progress-plan.md`
+- 上一计划：`docs/2026-06-25-v0.10-ppt-materials-plan.md`

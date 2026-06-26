@@ -112,3 +112,17 @@
   - 新字段通过三轮 code review 闭环（data gap、质量门禁、URL 规范化、图片覆盖）。
 - 新增 7 个接口字段（RawItem: tags/authors/content_text/external_links/image_candidates；CandidateItem: 同 + has_materials/content_excerpt；NewsContextItem: 同 + content_excerpt/external_links/image_candidates），均向后兼容。
 - 遗留问题：真实 RSS 源若再出现更非常规的字段形态，部分素材仍可能抓不到。不阻塞当前版本。
+
+## v0.11 制作详情页与进度可视化（计划）
+
+- 目标：把“选择新闻”之后的制作过程做成独立页面，集中展示新闻详情、素材、时间线和制作进度。
+- 已完成：计划已确定，尚未实现。
+- 关键决策：
+  - 新增 `/production` 作为制作详情页。
+  - 新增 `/api/production-detail` 聚合详情数据。
+  - `TaskState` 增加进度字段，但 Agent / ppt-master 进度仍保持独立展示。
+  - 素材优先读 `analysis/news_context.json`，缺失时回退 `selected.items`。
+- 踩坑与修复：
+  - `selected.json`、`news_context.json`、PPT 项目包和各类任务状态分散在不同层，详情页需要聚合而不是让前端自己拼文件。
+  - 普通流程和 Agent 流程的进度粒度不同，不能强行合并成一个总进度条。
+- 遗留问题：需要实现页面、API、进度字段、任务更新点和前端渲染，并补充 API/页面测试。
