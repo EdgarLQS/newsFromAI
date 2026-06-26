@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.11` 制作详情页与进度可视化已实施（独立生产页面、进度字段、新闻上下文素材合并），305 项测试通过；下一步是 `v0.12`。
+- 当前状态：`v0.11` 制作详情页与进度可视化已实施（独立生产页面、进度字段、新闻上下文素材合并），305 项测试通过；下一步是 `v0.12` 基础契约加固。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -72,12 +72,12 @@ news-ai render-audio --date 2026-06-25
 
 - 生产页的进度轮询采用 2s/5s 心跳，没有 WebSocket，轮询间隔在快速任务中可能不够平滑。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
-- v0.12 尚未计划。
+- `v0.12` 计划聚焦基础契约加固：入口校验、核心模型 from_dict/validate、TaskState 类型约束、API 返回结构断言。
 
 ## 文档入口
 
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-26-v0.11-production-page-progress-plan.md`
-- 上一计划：`docs/2026-06-25-v0.10-ppt-materials-plan.md`
+- 当前计划：`docs/2026-06-26-v0.12-contract-foundation-plan.md`
+- 上一计划：`docs/2026-06-26-v0.11-production-page-progress-plan.md`

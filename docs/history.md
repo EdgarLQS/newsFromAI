@@ -131,4 +131,16 @@
   - 普通流程和 Agent 流程的进度粒度不同，不能强行合并成一个总进度条。
   - `news_context.json` 的 `NewsContextItem.item_id` 键与 handler 中 `ctx_item.get(“id”)` 不匹配，导致素材映射永远为空（修正在 handler 改为 `get(“item_id”)`）。
   - 详情页进度轮询在 idle 时完全停掉，页面先打开后任务启动无法捕捉进度（修正为 idle 阶段 5s 慢速心跳）。
-  - 素材弹窗的 href 嵌入原始 URL，无 scheme 白名单，加入 `safeUrl()` 函数放行仅 `http:`/`https:`，同时增加 `rel=”noopener noreferrer”`。
+- 素材弹窗的 href 嵌入原始 URL，无 scheme 白名单，加入 `safeUrl()` 函数放行仅 `http:`/`https:`，同时增加 `rel=”noopener noreferrer”`。
+
+## v0.12 基础契约加固（计划）
+
+- 目标：收紧 `raw -> candidate -> selected -> news_context -> task_state -> API` 的结构约定，减少字段漂移和类型错配。
+- 计划方向：优先加固 `CandidateItem.from_dict`、`SelectedFile.from_dict`、`NewsContextItem.from_dict`、`TaskState` 和 API 返回结构。
+- 关键决策：采用显式 schema / validate 思路，但继续沿用 dataclass 体系，不引入 `pydantic` / `jsonschema`。
+- 具体取向：
+  - `RawItem` 增加 `validate()` classmethod，作为采集入口校验。
+  - `CandidateItem.from_dict` 只做有限标准化，能安全转换的值就转，不能安全转换的直接抛 `TypeError`。
+  - `selected.json` 保持旧格式兼容，不拒绝历史文件。
+  - API 返回结构校验走独立 helper，不把验证逻辑散在各个 handler 里。
+- 遗留问题：这轮还没开始实现，重点是先把契约收口，再进入代码改造。

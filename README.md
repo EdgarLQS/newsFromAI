@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化到播报与 PPT 制作的完整工作流。
 
-> 当前状态：`v0.10` PPT 素材增强已落地，下一步计划是 `v0.11` 制作详情页与进度可视化。
+> 当前状态：`v0.11` 制作详情页与进度可视化已落地，下一步计划是 `v0.12` 基础契约加固。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](/Users/edgarlqs/Downloads/newsFromAI/docs/README.md)
 - 当前架构：[docs/architecture.md](/Users/edgarlqs/Downloads/newsFromAI/docs/architecture.md)
 - 版本历史：[docs/history.md](/Users/edgarlqs/Downloads/newsFromAI/docs/history.md)
-- 当前计划：[docs/2026-06-26-v0.11-production-page-progress-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.11-production-page-progress-plan.md)
-- 上一计划：[docs/2026-06-25-v0.10-ppt-materials-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-25-v0.10-ppt-materials-plan.md)
+- 当前计划：[docs/2026-06-26-v0.12-contract-foundation-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.12-contract-foundation-plan.md)
+- 上一计划：[docs/2026-06-26-v0.11-production-page-progress-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.11-production-page-progress-plan.md)
 
 ## 数据流
 
