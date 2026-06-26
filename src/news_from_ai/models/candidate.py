@@ -31,18 +31,32 @@ class CandidateItem:
     display_summary: str | None = None
     # pending / translating / success / partial / failed / skipped
     translation_status: str = "pending"
+    # v0.10 lightweight material hint fields (backward-compatible)
+    tags: list[str] = field(default_factory=list)
+    authors: list[str] = field(default_factory=list)
+    has_materials: bool = False
+    content_excerpt: str | None = None
+    external_links: list[str] = field(default_factory=list)
+    image_candidates: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CandidateItem:
-        # Handle backward compatibility: old data may not have v0.3/v0.5 fields
-        defaults = {
+        # Handle backward compatibility: old data may not have v0.3/v0.5/v0.10 fields
+        defaults: dict[str, Any] = {
             "lang": "en",
             "display_title": None,
             "display_summary": None,
             "translation_status": "pending",
+            # v0.10
+            "tags": [],
+            "authors": [],
+            "has_materials": False,
+            "content_excerpt": None,
+            "external_links": [],
+            "image_candidates": [],
         }
         for key, default_value in defaults.items():
             if key not in data:

@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.9.1` 真实链路收口已落地（三项修复 + 12 项测试），待真实验收；下一步计划是 `v0.10` PPT 素材增强。
+- 当前状态：`v0.10` PPT 素材增强已实施（RSS 素材提取 + 三层传播 + PPT 增强字段），292 项测试通过。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -20,12 +20,12 @@
 
 - Python：`3.12`
 - conda 环境：`news-from-ai`
+- conda 路径：`/Users/edgarlqs/miniforge3/bin/conda`
 
 ```bash
-conda activate news-from-ai
-ruff check src tests
-mypy src
-pytest tests
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai ruff check src tests
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai mypy src
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai python -m pytest tests
 ```
 
 常用工作流：

@@ -119,6 +119,14 @@ def _display_text(item: dict[str, Any], field: str) -> str:
     return (item.get(display_field) or item.get(field) or "").strip()
 
 
+def _material_list(item: dict[str, Any], field: str) -> list[str]:
+    """Get material list field (tags, authors) from item, ensuring it's a list."""
+    val = item.get(field, [])
+    if isinstance(val, list):
+        return val
+    return []
+
+
 def _source_name(item: dict[str, Any]) -> str:
     return (item.get("source_name") or item.get("source_id") or "未知来源").strip()
 
@@ -152,15 +160,39 @@ def build_rule_enriched_context(items: list[dict[str, Any]]) -> dict[str, NewsCo
         summary = _display_text(item, "summary")
         source = _source_name(item)
 
+        # v0.10 material fields
+        tags = _material_list(item, "tags")
+        authors = _material_list(item, "authors")
+        content_excerpt = item.get("content_excerpt") or None
+        external_links = item.get("external_links", [])
+        if not isinstance(external_links, list):
+            external_links = []
+        image_candidates = item.get("image_candidates", [])
+        if not isinstance(image_candidates, list):
+            image_candidates = []
+
+        # Build source_facts that include material info when available
+        source_facts = [summary] if summary else []
+        if tags:
+            source_facts.append(f"标签: {'、'.join(tags)}")
+        if authors:
+            source_facts.append(f"作者: {'、'.join(authors)}")
+
         ctx = NewsContextItem(
             item_id=item_id,
             deck_title=title,
             deck_summary=summary or title,
             key_points=[summary] if summary else [title],
             why_it_matters=_build_default_why_it_matters(item),
-            entities=[source] if source else [],
+            entities=[source] + [a for a in authors if a != source],
             visual_hint="",
-            source_facts=[summary] if summary else [],
+            source_facts=source_facts,
+            # v0.10 material enhancement fields
+            tags=tags,
+            authors=authors,
+            content_excerpt=content_excerpt,
+            external_links=external_links,
+            image_candidates=image_candidates,
         )
         result[item_id] = ctx
     return result
@@ -173,6 +205,9 @@ _PPT_ENHANCE_PROMPT = """你是一个 AI 资讯播报专家。请为以下新闻
 新闻标题：{title}
 新闻摘要：{summary}
 来源：{source_name}
+标签：{tags_str}
+作者：{authors_str}
+内容摘录：{content_excerpt_str}
 
 请输出 JSON：
 {{
@@ -181,9 +216,15 @@ _PPT_ENHANCE_PROMPT = """你是一个 AI 资讯播报专家。请为以下新闻
   "key_points": ["要点1", "要点2", "要点3"],
   "why_it_matters": "为什么这则新闻重要（30 字以内）",
   "entities": ["OpenAI", "GPT-5"],
-  "visual_hint": "配图描述",
+  "visual_hint": "配图描述或版式建议（不要编造真实配图，可描述图表、排版布局等）",
   "source_facts": ["引用自来源的原始事实"]
 }}
+
+## 约束
+- 不得编造标签、作者、图片或数据来源。
+- source_facts 必须基于提供的新闻内容。
+- 没有图片时 visual_hint 应描述版式、图表类型或抽象视觉表达。
+- 标签和作者字段仅用于辅助生成，不作为核心输出。
 
 请只输出 JSON，不要输出其他内容。"""
 
@@ -247,16 +288,29 @@ def _enhance_one_item_llm(
                         cached.get("visual_hint", "").strip() or rule_ctx.visual_hint
                     ),
                     source_facts=cached.get("source_facts") or rule_ctx.source_facts,
+                    # v0.10: preserve material fields from rule context
+                    tags=rule_ctx.tags,
+                    authors=rule_ctx.authors,
+                    content_excerpt=rule_ctx.content_excerpt,
+                    external_links=rule_ctx.external_links,
+                    image_candidates=rule_ctx.image_candidates,
                 ),
                 success=True,
                 api_call_count=0,
                 cache_hit=True,
             )
 
+    tags = _material_list(item, "tags")
+    authors = _material_list(item, "authors")
+    content_excerpt = item.get("content_excerpt") or ""
+
     prompt = _PPT_ENHANCE_PROMPT.format(
         title=title,
         summary=summary or title,
         source_name=source,
+        tags_str="、".join(tags) if tags else "无",
+        authors_str="、".join(authors) if authors else "无",
+        content_excerpt_str=content_excerpt[:200] if content_excerpt else "无",
     )
 
     api_call_count = 0
@@ -320,6 +374,12 @@ def _enhance_one_item_llm(
                     or rule_ctx.visual_hint
                 ),
                 source_facts=parsed.get("source_facts") or rule_ctx.source_facts,
+                # v0.10: preserve material fields from rule context
+                tags=rule_ctx.tags,
+                authors=rule_ctx.authors,
+                content_excerpt=rule_ctx.content_excerpt,
+                external_links=rule_ctx.external_links,
+                image_candidates=rule_ctx.image_candidates,
             )
 
             # Cache successful result (non-blocking, stores full JSON)

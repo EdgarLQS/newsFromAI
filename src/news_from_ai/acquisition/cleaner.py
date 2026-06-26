@@ -55,6 +55,120 @@ def clean_summary_text(text: str, max_len: int = 300) -> str:
     return cleaned
 
 
+def _extract_tags(entry: dict[str, Any]) -> list[str]:
+    """Extract tag terms from feedparser entry tags section."""
+    tags = entry.get("tags", [])
+    return [t.get("term", "") for t in tags if isinstance(t, dict) and t.get("term")]
+
+
+def _extract_authors(entry: dict[str, Any]) -> list[str]:
+    """Extract author names from feedparser entry.
+
+    Prefers the 'authors' list (Atom) over the single 'author' string (RSS).
+    """
+    authors_raw = entry.get("authors")
+    if authors_raw and isinstance(authors_raw, list):
+        names = [a.get("name", "") for a in authors_raw if isinstance(a, dict) and a.get("name")]
+        if names:
+            return names
+    author = entry.get("author")
+    if author and isinstance(author, str) and author.strip():
+        return [author.strip()]
+    return []
+
+
+def _extract_content_text(entry: dict[str, Any], summary: str) -> str | None:
+    """Extract full content text if available and meaningfully longer than summary.
+
+    Uses feedparser's 'content' field (list of {'value': ...} dicts).
+    Returns None when content is absent, too short, or redundant with summary.
+    """
+    content_list = entry.get("content")
+    if not content_list or not isinstance(content_list, list):
+        return None
+    texts = []
+    for c in content_list:
+        if isinstance(c, dict):
+            val = (c.get("value") or "").strip()
+            if val:
+                texts.append(_text(val))
+    if not texts:
+        return None
+    full = " ".join(texts)
+    if len(full) > len(summary) * 1.5:
+        return full
+    return None
+
+
+def _extract_external_links(entry: dict[str, Any]) -> list[str]:
+    """Extract external links from entry links section (max 5).
+
+    Only keeps valid http(s) URLs and skips feed-internal links (rel=self, hub, alternate).
+    """
+    links = entry.get("links", [])
+    result: list[str] = []
+    for link in links if isinstance(links, list) else []:
+        if not isinstance(link, dict):
+            continue
+        href = link.get("href", "").strip()
+        rel = link.get("rel", "").strip()
+        if not href:
+            continue
+        # Skip feed-internal links
+        if rel in ("self", "hub", "alternate"):
+            continue
+        # Only keep valid http(s) URLs
+        if href.startswith(("http://", "https://")):
+            result.append(href)
+    return result[:5]
+
+
+def _extract_image_candidates(entry: dict[str, Any]) -> list[dict[str, str]]:
+    """Extract image candidates from media content, thumbnails, enclosures, and links (max 3).
+
+    Covers: media:content, media:thumbnail, image enclosures, links with image MIME types.
+    """
+    seen_urls: set[str] = set()
+    candidates: list[dict[str, str]] = []
+
+    def _add(url: str, mime: str) -> None:
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            candidates.append({"url": url, "type": mime or "image/unknown"})
+
+    # media:content (Atom/RSS media extensions)
+    media = entry.get("media_content", [])
+    for m in media if isinstance(media, list) else []:
+        if isinstance(m, dict):
+            _add(m.get("url", "").strip(), m.get("type", ""))
+
+    # media:thumbnail (commonly used for cover/featured images)
+    thumb = entry.get("media_thumbnail", [])
+    for t in thumb if isinstance(thumb, list) else []:
+        if isinstance(t, dict):
+            _add(t.get("url", "").strip(), "image/thumbnail")
+
+    # enclosures with image MIME types
+    for enc in entry.get("enclosures", []) if isinstance(entry.get("enclosures"), list) else []:
+        if isinstance(enc, dict):
+            url = enc.get("href", "").strip()
+            mime = enc.get("type", "").strip()
+            if mime.startswith("image/"):
+                _add(url, mime)
+
+    # links with image MIME types or image-like rel
+    for link in entry.get("links", []) if isinstance(entry.get("links"), list) else []:
+        if isinstance(link, dict):
+            href = link.get("href", "").strip()
+            mime = link.get("type", "").strip()
+            rel = link.get("rel", "").strip()
+            if mime.startswith("image/") or rel in ("image", "thumbnail", "enclosure"):
+                if href.startswith(("http://", "https://")):
+                    _add(href, mime or "image/unknown")
+
+    return candidates[:3]
+
+
 def clean_entry(
     entry: dict[str, Any],
     source: dict[str, Any],
@@ -69,6 +183,14 @@ def clean_entry(
         error = "missing_title"
     if not published_at:
         published_at = crawled_at or utc_now_iso()
+
+    # v0.10 material enhancement fields
+    tags = _extract_tags(entry)
+    authors = _extract_authors(entry)
+    content_text = _extract_content_text(entry, summary)
+    external_links = _extract_external_links(entry)
+    image_candidates = _extract_image_candidates(entry)
+
     return RawItem(
         source_id=source["id"],
         source_name=source["name"],
@@ -81,6 +203,11 @@ def clean_entry(
         published_at=published_at,
         crawled_at=crawled_at or utc_now_iso(),
         error=error,
+        tags=tags,
+        authors=authors,
+        content_text=content_text,
+        external_links=external_links,
+        image_candidates=image_candidates,
     )
 
 

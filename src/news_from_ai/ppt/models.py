@@ -18,6 +18,12 @@ class NewsContextItem:
     entities: list[str] = field(default_factory=list)
     visual_hint: str = ""
     source_facts: list[str] = field(default_factory=list)
+    # v0.10 material enhancement fields (backward-compatible)
+    authors: list[str] = field(default_factory=list)
+    tags: list[str] = field(default_factory=list)
+    content_excerpt: str | None = None
+    external_links: list[str] = field(default_factory=list)
+    image_candidates: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

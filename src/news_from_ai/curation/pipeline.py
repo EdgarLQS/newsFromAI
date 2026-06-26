@@ -14,6 +14,19 @@ from news_from_ai.models.candidate import CandidateCategory, CandidateFile, Cand
 from news_from_ai.models.raw import RawItem
 
 
+def _content_excerpt(content_text: str | None, max_len: int = 150) -> str | None:
+    """Extract a short excerpt from content_text (first ~max_len chars at sentence boundary)."""
+    if not content_text:
+        return None
+    if len(content_text) <= max_len:
+        return content_text
+    for sep in ("。", ".\n", ". ", "\n", " "):
+        cutoff = content_text.rfind(sep, 0, max_len)
+        if cutoff != -1:
+            return content_text[: cutoff + len(sep)].rstrip()
+    return content_text[:max_len].rstrip() + "..."
+
+
 def curate_raw_items(
     config: dict[str, Any],
     raw_items: list[RawItem],
@@ -78,6 +91,25 @@ def curate_raw_items(
                 score=score,
                 score_breakdown=breakdown,
                 priority_label=label,
+                # v0.10 material enhancement fields from primary item
+                tags=primary.tags[:] if hasattr(primary, 'tags') else [],
+                authors=primary.authors[:] if hasattr(primary, 'authors') else [],
+                has_materials=bool(
+                    (hasattr(primary, 'tags') and primary.tags)
+                    or (hasattr(primary, 'authors') and primary.authors)
+                    or (hasattr(primary, 'content_text') and primary.content_text)
+                    or (hasattr(primary, 'external_links') and primary.external_links)
+                    or (hasattr(primary, 'image_candidates') and primary.image_candidates)
+                ),
+                content_excerpt=_content_excerpt(
+                    primary.content_text if hasattr(primary, 'content_text') else None,
+                ),
+                external_links=(
+                    primary.external_links[:] if hasattr(primary, 'external_links') else []
+                ),
+                image_candidates=(
+                    primary.image_candidates[:] if hasattr(primary, 'image_candidates') else []
+                ),
             )
         )
 

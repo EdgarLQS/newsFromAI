@@ -93,17 +93,22 @@
     `TestResolvePptMasterRoot`）。
 - 遗留问题：真实工作台验收（`news-ai serve --date YYYY-MM-DD` 端到端导出 PPTX）尚未执行。
 
-## v0.10 PPT 素材增强（计划）
+## v0.10 PPT 素材增强
 
 - 目标：让最终 PPT 生成阶段能利用 feed 中已有的作者、标签、事实片段和视觉线索，而不是只依赖标题和摘要。
-- 已完成：计划已确定，尚未实现。
+- 已完成：采集→候选→PPT 上下文的完整素材增强链路（292 项测试通过）。
 - 关键决策：
+  - 只改现有数据结构，不新增并行文件；统一增强 `analysis/news_context.json`。
   - `tags/authors` 是主要增量，优先提取。
-  - `content_text` 降为“有则保留”，不作为核心成功条件。
-  - 图片候选是机会型字段，当前源图片稀少，允许为空。
-  - 增强现有 `analysis/news_context.json`，不默认新增并行 `materials.json`。
+  - `content_text` 降为”有则保留”（比 summary 长度 ≥1.5x 才保留）。
+  - 图片候选不强制，但覆盖 `media_content`、`media_thumbnail`、图片 enclosures、图片 MIME links 四种来源。
+  - `external_links` 只保留合法 `http(s)` 链接，按 `rel` 过滤掉 `self/hub/alternate` 等 feed 内部链接。
+  - 候选池只带轻量摘要（`content_excerpt` 最长 150 字），不放大段全文。
 - 踩坑与修复：
-  - 不能假设所有源都有全文；TechCrunch、The Verge、HN 等源的 `content` 常接近 `summary`。
-  - 不能假设素材层天然有图片；当前扫描显示大多数活跃源没有稳定图片字段。
-  - Prompt 必须同步约束“不得编造素材”，否则 PPT Agent 容易把视觉提示当成真实配图。
-- 遗留问题：需要实现采集字段、轻量候选提示、`news_context.json` 扩展和 prompt 更新，并跑完整导出回归。
+  - `_extract_content_text` 中 `c.get(“value”, “”).strip()` 在 value=None 时崩溃 → 改为 `(c.get(“value”) or “”).strip()`。
+  - `build_rule_enriched_context` 的 `entities` 用 `set` 去重导致顺序不确定 → 改用列表推导（`[source] + [a for a in authors if a != source]`），同时去掉死分支。
+  - `external_links` 的 URL 规范化检查大小写敏感且会破坏协议相对 URL → 改为只保留 `http://` 和 `https://` 开头链接。
+  - `image_candidates` 在常见 RSS 中长期为空 → 补上 `media_thumbnail` 和图片 type links。
+  - 新字段通过三轮 code review 闭环（data gap、质量门禁、URL 规范化、图片覆盖）。
+- 新增 7 个接口字段（RawItem: tags/authors/content_text/external_links/image_candidates；CandidateItem: 同 + has_materials/content_excerpt；NewsContextItem: 同 + content_excerpt/external_links/image_candidates），均向后兼容。
+- 遗留问题：真实 RSS 源若再出现更非常规的字段形态，部分素材仍可能抓不到。不阻塞当前版本。

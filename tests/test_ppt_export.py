@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from news_from_ai.ppt.exporter import export_ppt_project
-from news_from_ai.storage.json_io import read_json
+from news_from_ai.storage.json_io import read_json, write_json
 
 
 @pytest.fixture
@@ -292,7 +292,7 @@ def test_missing_selected_raises_value_error(sample_config, fake_paths) -> None:
 
 
 def test_news_context_structure(fixture_dir, sample_config, fake_paths) -> None:
-    """news_context.json must have correct fields."""
+    """news_context.json must have all expected fields including v0.10 material fields."""
     shutil.copy2(
         str(fixture_dir / "selected_sample.json"),
         str(fake_paths.selected_json),
@@ -313,6 +313,17 @@ def test_news_context_structure(fixture_dir, sample_config, fake_paths) -> None:
     assert "entities" in ctx
     assert "visual_hint" in ctx
     assert "source_facts" in ctx
+    # v0.10 material fields — fixture has no materials so these are empty defaults
+    assert "authors" in ctx
+    assert ctx["authors"] == []
+    assert "tags" in ctx
+    assert ctx["tags"] == []
+    assert "content_excerpt" in ctx
+    assert ctx["content_excerpt"] is None
+    assert "external_links" in ctx
+    assert ctx["external_links"] == []
+    assert "image_candidates" in ctx
+    assert ctx["image_candidates"] == []
 
 
 def test_notes_files_count(fixture_dir, sample_config, fake_paths) -> None:
@@ -539,3 +550,95 @@ def test_missing_localized_candidate_not_unlimited(fixture_dir, fake_paths) -> N
     # Export should work — limited calls are handled gracefully
     assert result.event_count == 5
     assert result.page_count == 8
+
+
+def _make_selected_with_materials(sel_dir: Path) -> Path:
+    """Create a temporary selected.json with material fields for enrich testing."""
+    sel = {
+        "date": "2026-06-24",
+        "selected_at": "2026-06-24T10:00:00Z",
+        "items": [
+            {
+                "id": "llm-001",
+                "cluster_id": "cluster-1",
+                "category": "llm",
+                "title": "OpenAI launches GPT-5",
+                "summary": "OpenAI announced a new multimodal model with reasoning capabilities.",
+                "source_id": "techcrunch-ai",
+                "source_name": "TechCrunch AI",
+                "source_type": "rss",
+                "source_tier": "core",
+                "url": "https://example.com/openai-gpt5",
+                "published_at": "2026-06-24T08:00:00Z",
+                "first_seen": "2026-06-24",
+                "repeat_count": 1,
+                "multi_sources": ["techcrunch-ai", "theverge-ai"],
+                "event_status": "new_event",
+                "freshness_status": "fresh",
+                "score": 7,
+                "score_breakdown": {"tier": 1, "event": 3, "multi_source": 2,
+                                    "freshness": 1, "content_quality": 0},
+                "priority_label": "high",
+                "lang": "en",
+                # v0.10 material fields
+                "tags": ["gpt-5", "openai"],
+                "authors": ["Alice Tech", "Bob Reporter"],
+                "has_materials": True,
+                "content_excerpt":
+                    "OpenAI announced a new multimodal model with reasoning capabilities.",
+                "external_links": ["https://related.com/analysis"],
+                "image_candidates": [],
+            }
+        ],
+    }
+    sel_path = sel_dir / "selected_with_materials.json"
+    write_json(sel_path, sel)
+    return sel_path
+
+
+def test_news_context_entities_ordering_stable(
+    sample_config, fake_paths, tmp_path,
+) -> None:
+    """entities list must have stable ordering: source first, then authors, no set."""
+    sel_path = _make_selected_with_materials(tmp_path)
+    result = export_ppt_project(sample_config, fake_paths, selected_path=sel_path)
+    project_dir = Path(result.project_path)
+    news_ctx = read_json(project_dir / "analysis" / "news_context.json")
+    ctx = news_ctx[0]
+    entities = ctx["entities"]
+    # First entity should be the source name
+    assert entities[0] == "TechCrunch AI"
+    # Authors should follow, deduplicated
+    assert "Alice Tech" in entities
+    assert "Bob Reporter" in entities
+
+
+def test_news_context_source_facts_includes_materials(
+    sample_config, fake_paths, tmp_path,
+) -> None:
+    """source_facts must include tags and authors when present in selected item."""
+    sel_path = _make_selected_with_materials(tmp_path)
+    result = export_ppt_project(sample_config, fake_paths, selected_path=sel_path)
+    project_dir = Path(result.project_path)
+    news_ctx = read_json(project_dir / "analysis" / "news_context.json")
+    ctx = news_ctx[0]
+    source_facts = ctx["source_facts"]
+    # Should include summary text
+    assert any("multimodal" in f for f in source_facts)
+    # Should include material info when available
+    assert any("标签" in f for f in source_facts)
+    assert any("作者" in f for f in source_facts)
+
+
+def test_ppt_master_prompt_has_material_constraint(
+    sample_config, fake_paths, tmp_path,
+) -> None:
+    """ppt_master_prompt.md must include news_context.json reading and no-fabrication constraint."""
+    sel_path = _make_selected_with_materials(tmp_path)
+    result = export_ppt_project(sample_config, fake_paths, selected_path=sel_path)
+    project_dir = Path(result.project_path)
+    prompt = (project_dir / "ppt_master_prompt.md").read_text(encoding="utf-8")
+    # Must instruct to read news_context.json
+    assert "analysis/news_context.json" in prompt
+    # Must include no-fabrication constraint
+    assert "不得编造" in prompt
