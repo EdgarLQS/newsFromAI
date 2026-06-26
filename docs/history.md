@@ -113,16 +113,22 @@
 - 新增 7 个接口字段（RawItem: tags/authors/content_text/external_links/image_candidates；CandidateItem: 同 + has_materials/content_excerpt；NewsContextItem: 同 + content_excerpt/external_links/image_candidates），均向后兼容。
 - 遗留问题：真实 RSS 源若再出现更非常规的字段形态，部分素材仍可能抓不到。不阻塞当前版本。
 
-## v0.11 制作详情页与进度可视化（计划）
+## v0.11 制作详情页与进度可视化（已实施 ✅）
 
-- 目标：把“选择新闻”之后的制作过程做成独立页面，集中展示新闻详情、素材、时间线和制作进度。
-- 已完成：计划已确定，尚未实现。
+- 目标：把”选择新闻”之后的制作过程做成独立页面，集中展示新闻详情、素材、时间线和制作进度。
+- 状态：已实施。305 项测试通过，ruff 零告警。
+- 新增文件：
+  - `production.html` - 独立制作详情页页面，包含产物状态网格、流程时间线、新闻列表、素材弹窗、任务进度轮询。
+  - `test_task_state_partial.py` - 进度字段单元测试。
 - 关键决策：
   - 新增 `/production` 作为制作详情页。
   - 新增 `/api/production-detail` 聚合详情数据。
-  - `TaskState` 增加进度字段，但 Agent / ppt-master 进度仍保持独立展示。
+  - `TaskState` 增加进度字段（`progress_percent`、`current_step_index`、`total_steps`、`step_label`），但 Agent / ppt-master 进度仍保持独立展示。
   - 素材优先读 `analysis/news_context.json`，缺失时回退 `selected.items`。
+  - `news_context.json` 的 `NewsContextItem` 使用 `item_id` 作主键，handler 按该键匹配后合并 selected item 的展示字段（`title`/`source_name`/`url`）和 news_context 的增强字段（`tags`/`authors`/`content_excerpt`）。
 - 踩坑与修复：
   - `selected.json`、`news_context.json`、PPT 项目包和各类任务状态分散在不同层，详情页需要聚合而不是让前端自己拼文件。
   - 普通流程和 Agent 流程的进度粒度不同，不能强行合并成一个总进度条。
-- 遗留问题：需要实现页面、API、进度字段、任务更新点和前端渲染，并补充 API/页面测试。
+  - `news_context.json` 的 `NewsContextItem.item_id` 键与 handler 中 `ctx_item.get(“id”)` 不匹配，导致素材映射永远为空（修正在 handler 改为 `get(“item_id”)`）。
+  - 详情页进度轮询在 idle 时完全停掉，页面先打开后任务启动无法捕捉进度（修正为 idle 阶段 5s 慢速心跳）。
+  - 素材弹窗的 href 嵌入原始 URL，无 scheme 白名单，加入 `safeUrl()` 函数放行仅 `http:`/`https:`，同时增加 `rel=”noopener noreferrer”`。

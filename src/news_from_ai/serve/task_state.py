@@ -24,6 +24,10 @@ class TaskState:
         result: 结构化结果字典（export-ppt-project 等任务使用）
         updated_at: 更新时间（ISO 8601）
         should_stop: 优雅关闭标志
+        progress_percent: 进度百分比 0-100
+        current_step_index: 当前步骤索引（从 1 开始）
+        total_steps: 总步骤数
+        step_label: 当前步骤标签（如"正在生成 PPT"）
     """
 
     status: str = "idle"
@@ -34,6 +38,11 @@ class TaskState:
     result: dict[str, Any] | None = None
     updated_at: str | None = None
     should_stop: bool = False
+    # v0.11 progress fields
+    progress_percent: int = 0
+    current_step_index: int | None = None
+    total_steps: int | None = None
+    step_label: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """转换为字典格式"""
@@ -44,7 +53,14 @@ class TaskState:
             "message": self.message,
             "error": self.error,
             "updated_at": self.updated_at,
+            # v0.11 progress fields
+            "progress_percent": self.progress_percent,
+            "step_label": self.step_label,
         }
+        if self.current_step_index is not None:
+            d["current_step_index"] = self.current_step_index
+        if self.total_steps is not None:
+            d["total_steps"] = self.total_steps
         if self.result is not None:
             d["result"] = self.result
         return d
@@ -58,6 +74,10 @@ class TaskState:
         self.error = None
         self.result = None
         self.updated_at = None
+        self.progress_percent = 0
+        self.current_step_index = None
+        self.total_steps = None
+        self.step_label = None
 
     def update(
         self,
@@ -67,12 +87,20 @@ class TaskState:
         message: str | None = None,
         error: str | None = None,
         result: Any = _UNSET,
+        progress_percent: int | None = None,
+        current_step_index: int | None = None,
+        total_steps: int | None = None,
+        step_label: str | None = None,
     ) -> None:
         """更新状态
 
         Args:
             result: 结构化结果。传入 dict 设置结果，传入 None 清除结果，
                    不传（_UNSET）保持不变。
+            progress_percent: 进度百分比 0-100
+            current_step_index: 当前步骤索引
+            total_steps: 总步骤数
+            step_label: 当前步骤标签
         """
         if status is not None:
             self.status = status
@@ -86,6 +114,14 @@ class TaskState:
             self.error = error
         if result is not _UNSET:
             self.result = result
+        if progress_percent is not None:
+            self.progress_percent = progress_percent
+        if current_step_index is not None:
+            self.current_step_index = current_step_index
+        if total_steps is not None:
+            self.total_steps = total_steps
+        if step_label is not None:
+            self.step_label = step_label
         self.updated_at = datetime.now().isoformat()
 
 
@@ -117,6 +153,10 @@ class TaskStateManager:
         message: str | None = None,
         error: str | None = None,
         result: Any = _UNSET,
+        progress_percent: int | None = None,
+        current_step_index: int | None = None,
+        total_steps: int | None = None,
+        step_label: str | None = None,
     ) -> None:
         """更新状态
 
@@ -125,7 +165,10 @@ class TaskStateManager:
                    不传（_UNSET）保持不变。
         """
         with self._lock:
-            self._state.update(status, task_type, step, message, error, result)
+            self._state.update(
+                status, task_type, step, message, error, result,
+                progress_percent, current_step_index, total_steps, step_label,
+            )
 
     def reset(self) -> None:
         """重置状态"""

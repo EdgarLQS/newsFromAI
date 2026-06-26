@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>制作详情页 - AI 资讯日报</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    /* Header */
+    .header { background: #fff; border-radius: 8px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 22px; }
+    .header .date { font-size: 14px; color: #666; }
+    .header .back-link { text-decoration: none; color: #2196F3; font-size: 14px; }
+    .header .back-link:hover { text-decoration: underline; }
+
+    /* Card */
+    .card { background: #fff; border-radius: 8px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { font-size: 17px; margin-bottom: 16px; color: #1976D2; border-bottom: 2px solid #e3f2fd; padding-bottom: 8px; }
+    .card h3 { font-size: 14px; margin-bottom: 8px; color: #555; }
+
+    /* Artifact Status */
+    .artifact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .artifact-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fafafa; border-radius: 6px; border: 1px solid #eee; }
+    .artifact-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .artifact-dot.exists { background: #4CAF50; }
+    .artifact-dot.missing { background: #e0e0e0; }
+    .artifact-name { font-size: 13px; color: #333; }
+    .artifact-time { font-size: 11px; color: #999; margin-left: auto; }
+
+    /* Timeline */
+    .timeline { position: relative; padding-left: 32px; }
+    .timeline::before { content: ''; position: absolute; left: 14px; top: 8px; bottom: 8px; width: 2px; background: #e0e0e0; }
+    .timeline-item { position: relative; margin-bottom: 20px; }
+    .timeline-item:last-child { margin-bottom: 0; }
+    .timeline-dot { position: absolute; left: -24px; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1976D2; background: #fff; }
+    .timeline-dot.completed { background: #4CAF50; border-color: #4CAF50; }
+    .timeline-dot.current { background: #FF9800; border-color: #FF9800; animation: pulse 1.5s infinite; }
+    .timeline-title { font-size: 14px; font-weight: 600; }
+    .timeline-desc { font-size: 12px; color: #888; margin-top: 2px; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,152,0,0.4); } 50% { box-shadow: 0 0 0 6px rgba(255,152,0,0); } }
+
+    /* Items table */
+    .item-list { width: 100%; border-collapse: collapse; }
+    .item-list th { text-align: left; padding: 8px 12px; background: #f5f5f5; font-size: 12px; color: #666; border-bottom: 2px solid #e0e0e0; }
+    .item-list td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; vertical-align: top; }
+    .item-list tr:hover td { background: #fafafa; }
+    .item-title { font-weight: 500; }
+    .item-source { font-size: 11px; color: #888; }
+    .item-score { font-size: 12px; }
+    .tag { display: inline-block; padding: 2px 6px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 11px; margin: 1px 2px; }
+    .material-btn { font-size: 12px; color: #2196F3; cursor: pointer; text-decoration: underline; }
+
+    /* Material popup */
+    .material-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; justify-content: center; align-items: center; }
+    .material-popup.active { display: flex; }
+    .material-content { background: #fff; border-radius: 8px; padding: 24px; max-width: 700px; max-height: 80vh; overflow-y: auto; width: 90%; }
+    .material-content h3 { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+    .material-content .close-btn { float: right; background: none; border: none; font-size: 22px; cursor: pointer; color: #999; }
+    .material-content .label { font-size: 12px; color: #888; margin-top: 10px; }
+    .material-content .value { font-size: 14px; }
+    .material-content .section { margin-bottom: 12px; }
+    .material-content a { color: #2196F3; }
+
+    /* Status message */
+    .empty-state { text-align: center; padding: 60px 20px; }
+    .empty-state h2 { font-size: 20px; color: #999; margin-bottom: 10px; border: none !important; }
+    .empty-state p { font-size: 14px; color: #aaa; }
+    .loading { text-align: center; padding: 60px; color: #888; }
+
+    /* Task progress */
+    .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+    .progress-fill { height: 100%; background: #4CAF50; border-radius: 3px; transition: width 0.5s ease; }
+    .progress-fill.running { background: #FF9800; }
+
+    /* Info row */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .info-item { }
+    .info-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
+    .info-value { font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>📋 制作详情页</h1>
+            <div class="date" id="pageDate">加载中...</div>
+        </div>
+        <div>
+            <a href="/" class="back-link">← 返回工作台</a>
+        </div>
+    </div>
+
+    <div id="loadingState" class="loading">
+        <p>⏳ 加载制作详情中...</p>
+    </div>
+
+    <div id="errorState" class="empty-state" style="display:none">
+        <h2>❌ 加载失败</h2>
+        <p id="errorMessage">请稍后重试</p>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none">
+        <h2>📭 暂无制作数据</h2>
+        <p>请先在工作台中采集新闻并保存选择。</p>
+        <p style="margin-top:12px"><a href="/" class="back-link">← 返回工作台</a></p>
+    </div>
+
+    <div id="detailContent" style="display:none">
+
+        <!-- 产物状态 -->
+        <div class="card">
+            <h2>📦 产物状态</h2>
+            <div class="artifact-grid" id="artifactGrid"></div>
+        </div>
+
+        <!-- 流程时间线 -->
+        <div class="card">
+            <h2>📅 制作流程时间线</h2>
+            <div class="timeline" id="timelineContainer"></div>
+        </div>
+
+        <!-- 任务进度 -->
+        <div class="card" id="taskProgressCard">
+            <h2>⚙️ 当前任务进度</h2>
+            <div id="taskProgressContainer">
+                <p style="color:#888;font-size:14px">⏹ 当前无进行中的任务</p>
+            </div>
+        </div>
+
+        <!-- 已选新闻列表 -->
+        <div class="card">
+            <h2>📰 已选新闻 <span id="itemCount" style="font-size:13px;color:#888"></span></h2>
+            <table class="item-list">
+                <thead>
+                    <tr>
+                        <th style="width:40%">标题</th>
+                        <th style="width:15%">来源</th>
+                        <th style="width:8%">分数</th>
+                        <th style="width:12%">分类</th>
+                        <th style="width:10%">标签</th>
+                        <th style="width:15%">素材</th>
+                    </tr>
+                </thead>
+                <tbody id="itemTableBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<!-- 素材弹窗 -->
+<div class="material-popup" id="materialPopup">
+    <div class="material-content">
+        <button class="close-btn" onclick="closeMaterial()">&times;</button>
+        <h3 id="materialTitle">素材详情</h3>
+        <div id="materialBody"></div>
+    </div>
+</div>
+
+<script>
+// ====== 状态 ======
+let state = {
+    selected_exists: false,
+    selected: null,
+    items: [],
+    materials_by_item_id: {},
+    artifacts: {},
+    timestamps: {},
+    ppt_master_status: {},
+};
+
+// ====== 获取制作详情 ======
+async function loadProductionDetail() {
+    try {
+        const response = await fetch('/api/production-detail');
+        if (!response.ok) {
+            throw new Error('API 返回 ' + response.status);
+        }
+        const data = await response.json();
+        state = data;
+
+        document.getElementById('loadingState').style.display = 'none';
+
+        if (!data.selected_exists || data.items.length === 0) {
+            document.getElementById('emptyState').style.display = 'block';
+            return;
+        }
+
+        document.getElementById('detailContent').style.display = 'block';
+
+        // 设置日期
+        if (data.selected && data.selected.date) {
+            document.getElementById('pageDate').textContent = data.selected.date;
+        }
+
+        renderArtifacts(data.artifacts, data.timestamps);
+        renderTimeline(data);
+        renderItems(data.items, data.materials_by_item_id);
+        document.getElementById('itemCount').textContent = `(${data.items.length} 条)`;
+
+        // 启动任务进度轮询
+        startTaskPolling();
+
+    } catch (error) {
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('errorState').style.display = 'block';
+        document.getElementById('errorMessage').textContent = error.message;
+    }
+}
+
+// ====== 渲染产物状态 ======
+function renderArtifacts(artifacts, timestamps) {
+    const grid = document.getElementById('artifactGrid');
+    const labels = {
+        selected_json: '已选新闻 (selected.json)',
+        ppt_html: 'PPT 预览 (ppt.html)',
+        script_parts_json: '播报文稿',
+        audio_manifest_json: '音频清单',
+        audio_mp3: '音频 (audio.mp3)',
+        ppt_project_dir: 'PPT 项目包',
+    };
+    const order = ['selected_json', 'ppt_html', 'script_parts_json',
+                   'audio_manifest_json', 'audio_mp3', 'ppt_project_dir'];
+
+    grid.innerHTML = '';
+    for (const key of order) {
+        const exists = artifacts[key];
+        const ts = timestamps[key] || '';
+        const timeStr = ts ? new Date(ts).toLocaleString('zh-CN') : '';
+        const item = document.createElement('div');
+        item.className = 'artifact-item';
+        item.innerHTML = `
+            <div class="artifact-dot ${exists ? 'exists' : 'missing'}"></div>
+            <div class="artifact-name">${labels[key] || key}</div>
+            <div class="artifact-time">${timeStr || '—'}</div>
+        `;
+        grid.appendChild(item);
+    }
+}
+
+// ====== 渲染时间线 ======
+function renderTimeline(data) {
+    const container = document.getElementById('timelineContainer');
+
+    const stages = [
+        { key: 'collect', label: '采集', desc: '从 RSS 源获取原始新闻' },
+        { key: 'curate', label: '整理', desc: '过滤、去重、评分、分类' },
+        { key: 'localize', label: '本地化', desc: '翻译为中文' },
+        { key: 'select', label: '选择', desc: '人工/自动选择新闻条目' },
+        { key: 'render', label: '播报生成', desc: '生成 PPT HTML 和文稿' },
+        { key: 'audio', label: '音频生成', desc: 'TTS 合成音频播报' },
+        { key: 'export_ppt', label: 'PPT 项目包', desc: '导出 pp-master 项目包' },
+        { key: 'claude_agent', label: 'Claude Runner', desc: 'AI 驱动 PPT 页面生成' },
+        { key: 'ppt_master', label: 'ppt-master', desc: '后处理与 PPTX 导出' },
+    ];
+
+    const artifacts = data.artifacts || {};
+
+    container.innerHTML = '';
+    let syncedTimelineDone = false;  // flag: have we marked the "current" stage?
+
+    for (const stage of stages) {
+        let completed = false;
+
+        switch (stage.key) {
+            case 'collect':
+            case 'curate':
+            case 'localize':
+                completed = data.selected_exists;
+                break;
+            case 'select':
+                completed = artifacts.selected_json;
+                break;
+            case 'render':
+                completed = artifacts.ppt_html;
+                break;
+            case 'audio':
+                completed = artifacts.audio_mp3;
+                break;
+            case 'export_ppt':
+                completed = artifacts.ppt_project_dir;
+                break;
+            case 'claude_agent':
+                completed = data.ppt_master_status &&
+                    ['svg_ready', 'postprocess_ready', 'pptx_ready'].includes(data.ppt_master_status.status);
+                break;
+            case 'ppt_master':
+                completed = data.ppt_master_status &&
+                    data.ppt_master_status.status === 'pptx_ready';
+                break;
+        }
+
+        const isCurrent = !completed && !syncedTimelineDone;
+        if (isCurrent) syncedTimelineDone = true;
+
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+            <div class="timeline-dot ${completed ? 'completed' : ''} ${isCurrent ? 'current' : ''}"></div>
+            <div class="timeline-title">${stage.label}</div>
+            <div class="timeline-desc">${stage.desc}</div>
+        `;
+        container.appendChild(item);
+    }
+}
+
+// ====== 渲染新闻列表 ======
+function renderItems(items, materials) {
+    const tbody = document.getElementById('itemTableBody');
+    tbody.innerHTML = '';
+    for (const item of items) {
+        const mat = materials[item.id];
+        const hasMat = mat && (mat.has_materials ||
+            (mat.tags && mat.tags.length > 0) ||
+            (mat.authors && mat.authors.length > 0) ||
+            mat.content_excerpt ||
+            (mat.external_links && mat.external_links.length > 0));
+
+        const tags = item.tags || [];
+        const tagHtml = tags.slice(0, 2).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('') +
+            (tags.length > 2 ? `<span class="tag">+${tags.length - 2}</span>` : '');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <div class="item-title">${escapeHtml(item.title || '')}</div>
+            </td>
+            <td><span class="item-source">${escapeHtml(item.source_name || '')}</span></td>
+            <td><span class="item-score">${item.score || '-'}</span></td>
+            <td><span class="tag">${escapeHtml(item.category || '')}</span></td>
+            <td>${tagHtml || '<span style="color:#ccc">—</span>'}</td>
+            <td>
+                ${hasMat
+                    ? `<span class="material-btn" onclick="showMaterial('${escapeHtml(item.id)}')">📎 查看素材</span>`
+                    : '<span style="color:#ccc">—</span>'}
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+}
+
+// ====== 素材弹窗 ======
+function showMaterial(itemId) {
+    const mat = state.materials_by_item_id[itemId];
+    if (!mat) return;
+
+    let body = '';
+
+    // 标签
+    if (mat.tags && mat.tags.length > 0) {
+        body += `<div class="section">
+            <div class="label">🏷 标签</div>
+            <div class="value">${mat.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' ')}</div>
+        </div>`;
+    }
+
+    // 作者
+    if (mat.authors && mat.authors.length > 0) {
+        body += `<div class="section">
+            <div class="label">✍️ 作者</div>
+            <div class="value">${mat.authors.map(a => escapeHtml(a)).join(', ')}</div>
+        </div>`;
+    }
+
+    // 来源、时间
+    body += `<div class="section">
+        <div class="label">📰 来源</div>
+        <div class="value">${escapeHtml(mat.source_name || '')} ${mat.published_at ? '· ' + new Date(mat.published_at).toLocaleString('zh-CN') : ''}</div>
+    </div>`;
+
+    // 外链
+    if (mat.url) {
+        body += `<div class="section">
+            <div class="label">🔗 原文链接</div>
+            <div class="value"><a href="${safeUrl(mat.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mat.url)}</a></div>
+        </div>`;
+    }
+
+    if (mat.external_links && mat.external_links.length > 0) {
+        body += `<div class="section">
+            <div class="label">🔗 相关外链</div>
+            <div class="value">${mat.external_links.slice(0, 5).map(l => `<div><a href="${safeUrl(l)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l)}</a></div>`).join('')}</div>
+        </div>`;
+    }
+
+    // 正文摘录
+    if (mat.content_excerpt) {
+        body += `<div class="section">
+            <div class="label">📝 正文摘录</div>
+            <div class="value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(mat.content_excerpt)}</div>
+        </div>`;
+    }
+
+    // 图片候选
+    if (mat.image_candidates && mat.image_candidates.length > 0) {
+        body += `<div class="section">
+            <div class="label">🖼 图片候选 (${mat.image_candidates.length})</div>
+            <div class="value" style="font-size:12px;color:#888">${mat.image_candidates.map((img, i) => `${i + 1}. ${escapeHtml(img.url || img.src || '')} (${img.alt || '无描述'})`).join('<br>')}</div>
+        </div>`;
+    }
+
+    if (!body) {
+        body = '<p style="color:#999">暂无详细素材信息</p>';
+    }
+
+    document.getElementById('materialTitle').textContent = escapeHtml(mat.title || '素材详情');
+    document.getElementById('materialBody').innerHTML = body;
+    document.getElementById('materialPopup').classList.add('active');
+}
+
+function closeMaterial() {
+    document.getElementById('materialPopup').classList.remove('active');
+}
+
+// 点击背景关闭
+document.getElementById('materialPopup').addEventListener('click', function(e) {
+    if (e.target === this) closeMaterial();
+});
+
+// ====== 任务进度轮询 ======
+let taskPollingId = null;
+
+async function startTaskPolling() {
+    if (taskPollingId) return;
+
+    async function poll() {
+        try {
+            const response = await fetch('/api/status');
+            const data = await response.json();
+
+            const container = document.getElementById('taskProgressContainer');
+            if (data.status === 'running') {
+                const pct = data.progress_percent || 0;
+                const label = data.step_label || data.step || data.message || '执行中...';
+                container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-size:14px">${escapeHtml(label)}</span>
+                        <span style="font-size:13px;color:#888">${pct}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill running" style="width:${pct}%"></div>
+                    </div>
+                `;
+                // running 状态：快速轮询更新进度
+                taskPollingId = setTimeout(poll, 2000);
+            } else if (data.status === 'success') {
+                container.innerHTML = `
+                    <p style="font-size:14px;color:#4CAF50">✅ ${escapeHtml(data.message || '任务完成')}</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width:100%"></div>
+                    </div>
+                `;
+                // 停止轮询，短暂延迟后刷新详情页
+                if (taskPollingId) { clearTimeout(taskPollingId); taskPollingId = null; }
+                setTimeout(() => loadProductionDetail(), 2000);
+            } else if (data.status === 'failed' || data.status === 'partial') {
+                const icon = data.status === 'failed' ? '❌' : '⚠️';
+                container.innerHTML = `
+                    <p style="font-size:14px;color:${data.status === 'failed' ? '#f44336' : '#FF9800'}">${icon} ${escapeHtml(data.error || data.message || data.status)}</p>
+                `;
+                // 停止轮询（终端状态）
+                if (taskPollingId) { clearTimeout(taskPollingId); taskPollingId = null; }
+            } else {
+                container.innerHTML = `<p style="color:#888;font-size:14px">⏹ 当前无进行中的任务</p>`;
+                // idle 状态：减慢心跳，以便捕捉后续启动的任务
+                taskPollingId = setTimeout(poll, 5000);
+            }
+        } catch (e) {
+            // ignore
+        }
+    }
+    poll();
+}
+
+// ====== 工具函数 ======
+function escapeHtml(str) {
+    if (typeof str !== 'string') return String(str || '');
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// URL scheme 白名单：只允许 http: 和 https:，阻止 javascript: 等危险 scheme
+function safeUrl(url) {
+    if (typeof url !== 'string' || !url) return '';
+    try {
+        const parsed = new URL(url, window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return escapeHtml(url);
+        }
+    } catch (_) {
+        // URL 解析失败（如相对路径或不合法格式），不输出
+    }
+    return '';
+}
+
+// ====== 启动 ======
+loadProductionDetail();
+</script>
+</body>
+</html>

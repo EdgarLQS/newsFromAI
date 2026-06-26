@@ -69,8 +69,12 @@ class APIHandler:
             return self._get_ppt_master_log(path)
         elif path_base == "/api/ppt-master-progress":
             return self._get_ppt_master_progress()
+        elif path_base == "/api/production-detail":
+            return self._get_production_detail()
         elif path_base == "/":
             return self._get_workbench()
+        elif path_base == "/production":
+            return self._get_production_page()
         elif path_base == "/ppt.html":
             return self._get_ppt()
         else:
@@ -227,7 +231,11 @@ class APIHandler:
             daemon=True,
         )
         task_state_manager.set_background_thread(thread)
-        thread.start()
+        try:
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
@@ -423,6 +431,9 @@ class APIHandler:
         if not self.paths.selected_json.exists():
             task_state_manager.release_write_lock()
             return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json，请先保存选择"}
+
+        # 重置 should_stop 标志（在启动新任务前，而非任务内部）
+        task_state_manager.reset_should_stop()
 
         # 启动后台任务（锁已由本方法获取，线程负责释放）
         import threading
@@ -672,6 +683,157 @@ class APIHandler:
 
         progress = agent_runner_manager.get_command_progress()
         return HTTPStatus.OK, progress
+
+    def _get_production_detail(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/production-detail - 获取制作详情"""
+        from news_from_ai.storage.json_io import read_json
+
+        # 产物存在状态
+        artifacts = {
+            "selected_json": self.paths.selected_json.exists(),
+            "ppt_html": self.paths.ppt_html.exists(),
+            "script_parts_json": self.paths.script_parts_json.exists(),
+            "audio_manifest_json": self.paths.audio_manifest_json.exists(),
+            "audio_mp3": self.paths.audio_mp3.exists(),
+            "ppt_project_dir": self.paths.ppt_project_dir.exists(),
+        }
+
+        # 获取时间戳
+        timestamps: dict[str, str | None] = {}
+        for key, path in [
+            ("selected_json", self.paths.selected_json),
+            ("ppt_html", self.paths.ppt_html),
+            ("script_parts_json", self.paths.script_parts_json),
+            ("audio_manifest_json", self.paths.audio_manifest_json),
+            ("audio_mp3", self.paths.audio_mp3),
+            ("ppt_project_dir", self.paths.ppt_project_dir),
+        ]:
+            if artifacts[key]:
+                try:
+                    if path.is_dir():
+                        # 取目录下最新修改时间
+                        mtimes = [
+                            p.stat().st_mtime
+                            for p in path.rglob("*")
+                            if p.is_file()
+                        ]
+                        if mtimes:
+                            ts = datetime.fromtimestamp(max(mtimes), tz=UTC).isoformat()
+                        else:
+                            ts = None
+                    else:
+                        ts = datetime.fromtimestamp(
+                            path.stat().st_mtime, tz=UTC
+                        ).isoformat()
+                except OSError:
+                    ts = None
+                timestamps[key] = ts
+            else:
+                timestamps[key] = None
+
+        # selected 信息
+        selected_exists = artifacts["selected_json"]
+        selected_data = None
+        items: list[dict[str, Any]] = []
+        materials_by_item_id: dict[str, dict[str, Any]] = {}
+
+        if selected_exists:
+            try:
+                selected_data = read_json(self.paths.selected_json)
+                items = selected_data.get("items", [])
+            except (FileNotFoundError, ValueError) as e:
+                logger.warning(f"读取 selected.json 时文件已变更: {e}")
+                selected_exists = False
+                selected_data = None
+                items = []
+
+            # 尝试从 news_context.json（PPT 项目包中）获取增强素材
+            # NewsContextItem 使用 item_id 作主键，且 deck_title/deck_summary
+            # 与 selected.item 的 title/summary 不同。需要按 item_id 匹配并合并字段。
+            news_context_path = (
+                self.paths.ppt_project_dir / "analysis" / "news_context.json"
+            )
+            if news_context_path.exists():
+                try:
+                    context_items = read_json(news_context_path)
+                    if isinstance(context_items, list):
+                        for ctx_item in context_items:
+                            item_id = ctx_item.get("item_id", "")
+                            if not item_id:
+                                continue
+                            # 以 selected item 的字段为基底，叠加 news_context 增强字段
+                            base: dict[str, Any] = {"id": item_id}
+                            # 从 items 中找对应条目补充展示字段
+                            for si in items:
+                                if si.get("id") == item_id:
+                                    base = {
+                                        "id": item_id,
+                                        "title": si.get("title", ""),
+                                        "summary": si.get("summary", ""),
+                                        "source_name": si.get("source_name", ""),
+                                        "published_at": si.get("published_at", ""),
+                                        "url": si.get("url", ""),
+                                    }
+                                    break
+                            # 叠加 NewsContextItem 的增强素材字段
+                            base["tags"] = ctx_item.get("tags", [])
+                            base["authors"] = ctx_item.get("authors", [])
+                            base["has_materials"] = bool(
+                                ctx_item.get("tags") or ctx_item.get("authors")
+                                or ctx_item.get("content_excerpt")
+                            )
+                            base["content_excerpt"] = ctx_item.get("content_excerpt")
+                            base["external_links"] = ctx_item.get("external_links", [])
+                            base["image_candidates"] = ctx_item.get("image_candidates", [])
+                            base["source"] = "news_context"
+                            materials_by_item_id[item_id] = base
+                except Exception as e:
+                    logger.warning(f"读取 news_context.json 失败: {e}")
+
+            # 回退：从 items 自带的 v0.10 字段构建素材
+            if not materials_by_item_id and items:
+                for item in items:
+                    item_id = item.get("id", "")
+                    if not item_id:
+                        continue
+                    materials_by_item_id[item_id] = {
+                        "id": item_id,
+                        "title": item.get("title", ""),
+                        "summary": item.get("summary", ""),
+                        "source_name": item.get("source_name", ""),
+                        "published_at": item.get("published_at", ""),
+                        "url": item.get("url", ""),
+                        "tags": item.get("tags", []),
+                        "authors": item.get("authors", []),
+                        "has_materials": item.get("has_materials", False),
+                        "content_excerpt": item.get("content_excerpt"),
+                        "external_links": item.get("external_links", []),
+                        "image_candidates": item.get("image_candidates", []),
+                        "source": "selected_items",
+                    }
+
+        # ppt_master 状态
+        ppt_master_status = self._get_ppt_master_status()[1]
+
+        # 构建返回
+        return HTTPStatus.OK, {
+            "selected_exists": selected_exists,
+            "selected": selected_data,
+            "items": items,
+            "materials_by_item_id": materials_by_item_id,
+            "artifacts": artifacts,
+            "timestamps": timestamps,
+            "ppt_master_status": ppt_master_status,
+        }
+
+    def _get_production_page(self) -> tuple[int, str]:
+        """GET /production - 返回制作详情页"""
+        template_path = Path(__file__).parent / "templates" / "production.html"
+        if not template_path.exists():
+            return HTTPStatus.INTERNAL_SERVER_ERROR, "制作详情页模板不存在"
+
+        html = template_path.read_text(encoding="utf-8")
+        return HTTPStatus.OK, html
 
     def _get_workbench(self) -> tuple[int, str]:
         """GET / - 返回工作台页面"""

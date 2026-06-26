@@ -180,43 +180,62 @@ def run_pipeline_task(
         # Clear result from previous task to avoid stale data
         task_state_manager.update(result=None)
 
-        # 采集
+        # v0.11 progress: 3 steps
+        TOTAL_STEPS = 3
+
+        # 采集 (step 1/3)
         if not task_state_manager.get_should_stop():
             if force_collect or not paths.raw_json.exists():
-                task_state_manager.update(step="collect", message="正在采集数据")
+                task_state_manager.update(step="collect", message="正在采集数据",
+                    progress_percent=5, current_step_index=1, total_steps=TOTAL_STEPS,
+                    step_label="正在采集数据")
                 _run_collect(config, paths)
                 logger.info("采集步骤完成")
             else:
                 logger.info("采集步骤已跳过（产物已存在）")
+            task_state_manager.update(progress_percent=33, current_step_index=1,
+                step_label="采集完成")
 
-        # 整理
+        # 整理 (step 2/3)
         if not task_state_manager.get_should_stop():
             if force_curate or not paths.candidate_json.exists():
-                task_state_manager.update(step="curate", message="正在整理数据")
+                task_state_manager.update(step="curate", message="正在整理数据",
+                    progress_percent=35, current_step_index=2, total_steps=TOTAL_STEPS,
+                    step_label="正在整理数据")
                 _run_curate(config, paths)
                 logger.info("整理步骤完成")
             else:
                 logger.info("整理步骤已跳过（产物已存在）")
+            task_state_manager.update(progress_percent=66, current_step_index=2,
+                step_label="整理完成")
 
-        # 本地化
+        # 本地化 (step 3/3)
         if not task_state_manager.get_should_stop():
             if force_localize or not paths.localized_candidate_json.exists():
-                task_state_manager.update(step="localize", message="正在本地化数据")
+                task_state_manager.update(step="localize", message="正在本地化数据",
+                    progress_percent=68, current_step_index=3, total_steps=TOTAL_STEPS,
+                    step_label="正在本地化数据")
                 _run_localize(config, paths)
                 logger.info("本地化步骤完成")
             else:
                 logger.info("本地化步骤已跳过（产物已存在）")
+            task_state_manager.update(progress_percent=99, current_step_index=3,
+                step_label="本地化完成")
 
         # 完成
         if task_state_manager.get_should_stop():
             task_state_manager.update(
                 status="failed",
                 error="用户中断",
+                progress_percent=0,
+                step_label="已中断",
             )
         else:
             task_state_manager.update(
                 status="success",
                 message="流程执行完成",
+                progress_percent=100,
+                step_label="流程执行完成",
             )
 
     except Exception as e:
@@ -224,6 +243,8 @@ def run_pipeline_task(
         task_state_manager.update(
             status="failed",
             error=str(e),
+            progress_percent=0,
+            step_label="流程执行失败",
         )
     finally:
         task_state_manager.release_write_lock()
@@ -300,10 +321,13 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
 
         # 检查 should_stop
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
             return
 
-        task_state_manager.update(message="正在生成 PPT 和文稿")
+        task_state_manager.update(message="正在生成 PPT 和文稿",
+            progress_percent=5, current_step_index=1, total_steps=2,
+            step_label="正在生成 PPT")
 
         from news_from_ai.rendering.script import render_script
         from news_from_ai.rendering.slides import render_slides
@@ -314,31 +338,42 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
 
         # 检查 should_stop
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
             return
 
         # 生成 PPT
         paths.ensure_output_dir()
         render_slides(selected_data, config, paths.ppt_html)
         logger.info(f"已生成: {paths.ppt_html}")
+        task_state_manager.update(progress_percent=50, current_step_index=1,
+            step_label="PPT 生成完成")
 
         # 检查 should_stop
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
             return
 
         # 生成文稿
+        task_state_manager.update(progress_percent=55, current_step_index=2,
+            step_label="正在生成文稿")
         render_script(selected_data, paths.script_md, paths.script_parts_json)
         logger.info(f"已生成: {paths.script_md}")
         logger.info(f"已生成: {paths.script_parts_json}")
+        task_state_manager.update(progress_percent=99, current_step_index=2,
+            step_label="文稿生成完成")
 
         # 完成后再次检查 should_stop
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
         else:
             task_state_manager.update(
                 status="success",
                 message="生成完成",
+                progress_percent=100,
+                step_label="全部生成完成",
             )
 
     except Exception as e:
@@ -346,6 +381,8 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
         task_state_manager.update(
             status="failed",
             error=str(e),
+            progress_percent=0,
+            step_label="生成失败",
         )
     finally:
         task_state_manager.release_write_lock()
@@ -362,10 +399,13 @@ def render_audio_task(
         task_state_manager.update(result=None)
 
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
             return
 
-        task_state_manager.update(message="正在生成音频")
+        task_state_manager.update(message="正在生成音频",
+            progress_percent=5, current_step_index=1, total_steps=1,
+            step_label="正在生成音频")
 
         from news_from_ai.tts.render_audio import render_audio_for_date
 
@@ -376,16 +416,22 @@ def render_audio_task(
             task_state_manager.update(
                 status="failed",
                 error=result.get("error", "音频生成失败"),
+                progress_percent=0,
+                step_label="音频生成失败",
             )
         elif status == "partial":
             task_state_manager.update(
                 status="partial",
                 message=f"音频部分生成: {result.get('error', '')}",
+                progress_percent=50,
+                step_label="音频部分生成",
             )
         else:
             task_state_manager.update(
                 status="success",
                 message=f"音频生成完成，共 {result.get('segment_count', 0)} 段",
+                progress_percent=100,
+                step_label="音频生成完成",
             )
 
     except Exception as e:
@@ -393,6 +439,8 @@ def render_audio_task(
         task_state_manager.update(
             status="failed",
             error=str(e),
+            progress_percent=0,
+            step_label="音频生成失败",
         )
     finally:
         task_state_manager.release_write_lock()
@@ -409,10 +457,13 @@ def export_ppt_project_task(
         task_state_manager.update(result=None)
 
         if task_state_manager.get_should_stop():
-            task_state_manager.update(status="failed", error="用户中断")
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
             return
 
-        task_state_manager.update(message="正在导出 PPT 项目包")
+        task_state_manager.update(message="正在导出 PPT 项目包",
+            progress_percent=5, current_step_index=1, total_steps=1,
+            step_label="正在导出 PPT 项目包")
 
         from news_from_ai.ppt import export_ppt_project
 
@@ -430,6 +481,8 @@ def export_ppt_project_task(
                 f"增强: {result.enrichment_mode})"
             ),
             result=result.to_dict(),
+            progress_percent=100,
+            step_label="PPT 项目包导出完成",
         )
 
     except ValueError as e:
@@ -437,12 +490,16 @@ def export_ppt_project_task(
         task_state_manager.update(
             status="failed",
             error=str(e),
+            progress_percent=0,
+            step_label="PPT 项目导出失败",
         )
     except Exception as e:
         logger.exception(f"PPT 项目导出失败: {e}")
         task_state_manager.update(
             status="failed",
             error=str(e),
+            progress_percent=0,
+            step_label="PPT 项目导出失败",
         )
     finally:
         task_state_manager.release_write_lock()

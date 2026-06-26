@@ -1426,6 +1426,18 @@
                 // 只更新产物状态点（selected.json 绿灯），不调 loadStatus() 避免触发旧的 task success 状态
                 document.getElementById('statusSelected').classList.add('exists');
 
+                // v0.11: 显示"进入制作详情页"链接
+                let prodLink = document.getElementById('productionDetailLink');
+                if (!prodLink) {
+                    const btn = document.getElementById('btnSaveSelection');
+                    prodLink = document.createElement('a');
+                    prodLink.id = 'productionDetailLink';
+                    prodLink.href = '/production';
+                    prodLink.textContent = '📋 进入制作详情页';
+                    prodLink.style.cssText = 'display:inline-block;margin-left:10px;font-size:13px;color:#2196F3;text-decoration:underline;';
+                    btn.parentNode.insertBefore(prodLink, btn.nextSibling);
+                }
+
             } catch (error) {
                 console.error('保存选择失败:', error);
                 showMessage('saveMessage', 'error', '❌ 保存选择失败: ' + error.message);

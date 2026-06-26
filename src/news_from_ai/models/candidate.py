@@ -45,6 +45,8 @@ class CandidateItem:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CandidateItem:
         # Handle backward compatibility: old data may not have v0.3/v0.5/v0.10 fields
+        # Copy data to avoid mutating the caller's original dict
+        data = dict(data)
         defaults: dict[str, Any] = {
             "lang": "en",
             "display_title": None,

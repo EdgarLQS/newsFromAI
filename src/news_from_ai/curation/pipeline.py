@@ -116,6 +116,15 @@ def curate_raw_items(
     candidates.sort(key=_candidate_sort_key)
     selected_count = 0
     category_counts = {category_id: 0 for category_id in categories}
+    # Ensure DEFAULT_CATEGORY key exists even if not in config's category list
+    if DEFAULT_CATEGORY not in categories:
+        categories[DEFAULT_CATEGORY] = CandidateCategory(
+            name=DEFAULT_CATEGORY,
+            description="Default category for unclassified items",
+            order=999,
+        )
+    if DEFAULT_CATEGORY not in category_counts:
+        category_counts[DEFAULT_CATEGORY] = 0
     selected_items: list[CandidateItem] = []
     for item in candidates:
         if selected_count >= max_total:

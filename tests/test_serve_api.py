@@ -34,6 +34,9 @@ def mock_paths(tmp_path):
     paths.ppt_html = paths.output_dir / "ppt.html"
     paths.script_md = paths.output_dir / "script.md"
     paths.script_parts_json = paths.output_dir / "script_parts.json"
+    paths.audio_manifest_json = paths.output_dir / "audio_manifest.json"
+    paths.audio_mp3 = paths.output_dir / "audio.mp3"
+    paths.ppt_project_dir = paths.output_dir / "ppt-project"
 
     # 创建目录
     paths.data_dir.mkdir(parents=True, exist_ok=True)
@@ -420,4 +423,189 @@ class TestInterruptHandling:
         status = task_state_manager.get_status()
         assert status["status"] == "failed", f"期望 failed，实际 {status['status']}"
         assert status["error"] == "用户中断", f"期望 '用户中断'，实际 {status.get('error')}"
+
+
+class TestProductionDetail:
+    """GET /api/production-detail 测试"""
+
+    def test_detail_returns_empty_state_without_selected(self, handler, mock_paths):
+        """无 selected.json 时返回可解释的空状态"""
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is False
+        assert len(response["items"]) == 0
+        assert response["artifacts"]["selected_json"] is False
+
+    def test_detail_returns_items_from_selected_json(self, handler, mock_paths):
+        """有 selected.json 但无 news_context.json 时仍能返回已选新闻详情"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": [
+                {
+                    "id": "llm-001",
+                    "cluster_id": "cluster-1",
+                    "category": "llm",
+                    "title": "Test News",
+                    "summary": "Test summary",
+                    "source_id": "techcrunch-ai",
+                    "source_name": "TechCrunch AI",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 5,
+                    "score_breakdown": {},
+                    "priority_label": "high",
+                }
+            ],
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is True
+        assert len(response["items"]) == 1
+        assert response["items"][0]["id"] == "llm-001"
+        assert "artifacts" in response
+        assert "timestamps" in response
+        assert "ppt_master_status" in response
+
+    def test_detail_materials_from_selected_items_fallback(self, handler, mock_paths):
+        """无 news_context.json 时素材从 items 自带字段回退"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": [
+                {
+                    "id": "llm-001",
+                    "cluster_id": "cluster-1",
+                    "category": "llm",
+                    "title": "Test News",
+                    "summary": "Test summary",
+                    "source_id": "techcrunch-ai",
+                    "source_name": "TechCrunch AI",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 5,
+                    "score_breakdown": {},
+                    "priority_label": "high",
+                    "tags": ["AI", "GPT"],
+                    "authors": ["Author A"],
+                    "has_materials": True,
+                    "content_excerpt": "Some excerpt",
+                    "external_links": [],
+                    "image_candidates": [],
+                }
+            ],
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        mat = response["materials_by_item_id"]["llm-001"]
+        assert mat["tags"] == ["AI", "GPT"]
+        assert mat["authors"] == ["Author A"]
+        assert mat["content_excerpt"] == "Some excerpt"
+        assert mat["source"] == "selected_items"
+
+    def test_production_page_renders(self, handler):
+        """GET /production 能正常渲染"""
+        status_code, response = handler.handle_request("GET", "/production")
+
+        assert status_code == HTTPStatus.OK
+        assert isinstance(response, str)
+        assert "制作详情页" in response
+        assert "loadProductionDetail" in response
+
+    def test_detail_materials_from_news_context_json(self, handler, mock_paths):
+        """news_context.json 存在时素材能按 item_id 正确合并"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": [
+                {
+                    "id": "llm-001",
+                    "cluster_id": "cluster-1",
+                    "category": "llm",
+                    "title": "Test News Title",
+                    "summary": "Test summary",
+                    "source_id": "techcrunch-ai",
+                    "source_name": "TechCrunch AI",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 5,
+                    "score_breakdown": {},
+                    "priority_label": "high",
+                }
+            ],
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        # 创建 news_context.json（PPT 项目包中）
+        ppt_project_dir = mock_paths.ppt_project_dir
+        ppt_project_dir.mkdir(parents=True, exist_ok=True)
+        analysis_dir = ppt_project_dir / "analysis"
+        analysis_dir.mkdir(parents=True, exist_ok=True)
+
+        # NewsContextItem 使用 item_id 作主键，导出为 "item_id"
+        news_context = [
+            {
+                "item_id": "llm-001",
+                "deck_title": "Deck Title",
+                "deck_summary": "Deck Summary",
+                "tags": ["AI", "GPT-5"],
+                "authors": ["Author A", "Author B"],
+                "content_excerpt": "Enhanced excerpt from news_context",
+                "external_links": ["https://example.com/ref"],
+                "image_candidates": [{"url": "https://example.com/img.jpg", "alt": "Image"}],
+            }
+        ]
+        (analysis_dir / "news_context.json").write_text(json.dumps(news_context))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is True
+
+        mat = response["materials_by_item_id"].get("llm-001")
+        assert mat is not None, "应能通过 llm-001 找到素材"
+
+        # 展示字段应来自 selected.items
+        assert mat["title"] == "Test News Title"
+        assert mat["source_name"] == "TechCrunch AI"
+        assert mat["url"] == "https://example.com"
+
+        # 增强字段应来自 news_context.json
+        assert mat["tags"] == ["AI", "GPT-5"]
+        assert mat["authors"] == ["Author A", "Author B"]
+        assert mat["content_excerpt"] == "Enhanced excerpt from news_context"
+        assert mat["external_links"] == ["https://example.com/ref"]
+        assert mat["has_materials"] is True
+        assert mat["source"] == "news_context"
 
