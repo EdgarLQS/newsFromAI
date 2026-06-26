@@ -106,8 +106,20 @@ class TestGetCandidate:
 
     def test_candidate_returns_localized_if_exists(self, handler, mock_paths):
         """优先返回 localized_candidate.json"""
-        localized_data = {"date": "2026-06-23", "categories": {}, "localized": True}
-        candidate_data = {"date": "2026-06-23", "categories": {}, "localized": False}
+        localized_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {},
+            "categories": {},
+            "localized": True,
+        }
+        candidate_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {},
+            "categories": {},
+            "localized": False,
+        }
 
         mock_paths.localized_candidate_json.write_text(json.dumps(localized_data))
         mock_paths.candidate_json.write_text(json.dumps(candidate_data))
@@ -119,7 +131,12 @@ class TestGetCandidate:
 
     def test_candidate_falls_back_to_candidate(self, handler, mock_paths):
         """localized 不存在时回退到 candidate.json"""
-        candidate_data = {"date": "2026-06-23", "categories": {}}
+        candidate_data = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {},
+            "categories": {},
+        }
         mock_paths.candidate_json.write_text(json.dumps(candidate_data))
 
         status_code, response = handler.handle_request("GET", "/api/candidate")
@@ -183,8 +200,54 @@ class TestGetCandidate:
         assert status_code == HTTPStatus.OK
         # 旧字段仍在
         assert response["stats"]["total_crawled"] == 3
-        # 新增字段不存在（前端需处理）
-        assert "source_distribution" not in response["stats"]
+
+    def test_candidate_deep_validation_rejects_corrupted_items(self, handler, mock_paths):
+        """嵌套的 items 有坏类型时返回 500"""
+        corrupted = {
+            "date": "2026-06-23",
+            "generated_at": "2026-06-23T10:00:00Z",
+            "stats": {
+                "total_crawled": 3,
+                "selected_pool": 2,
+            },
+            "categories": {
+                "llm": {
+                    "name": "LLM",
+                    "description": "Test",
+                    "order": 1,
+                    "items": [
+                        {
+                            "id": "item-1",
+                            "cluster_id": "c1",
+                            "category": "llm",
+                            "title": "Test",
+                            "summary": "Test",
+                            "source_id": "src-1",
+                            "source_name": "Source",
+                            "source_type": "rss",
+                            "source_tier": "core",
+                            "url": "https://example.com",
+                            "published_at": "2026-06-23",
+                            "first_seen": "2026-06-23",
+                            "repeat_count": 1,
+                            "multi_sources": [],
+                            "event_status": "new_event",
+                            "freshness_status": "fresh",
+                            "score": True,  # bool → int 会被 _expect_int 拒收
+                            "score_breakdown": {},
+                            "priority_label": "high",
+                        }
+                    ],
+                }
+            },
+        }
+        mock_paths.localized_candidate_json.write_text(json.dumps(corrupted))
+
+        status_code, response = handler.handle_request("GET", "/api/candidate")
+
+        assert status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+        assert "nested item validation failed" in response["error"]
+        assert "bool" in response["error"]
 
 
 class TestPostSelected:
@@ -609,3 +672,229 @@ class TestProductionDetail:
         assert mat["has_materials"] is True
         assert mat["source"] == "news_context"
 
+    def test_detail_materials_partial_context_coverage(self, handler, mock_paths):
+        """Fix 3+7: news_context 只覆盖部分条目时，未覆盖条目应获得 selected items 回退"""
+        from news_from_ai.serve.api_validation import check_production_detail_response
+
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": [
+                {
+                    "id": "item-a",
+                    "cluster_id": "cluster-a",
+                    "category": "llm",
+                    "title": "Item A",
+                    "summary": "Summary A",
+                    "source_id": "src-a",
+                    "source_name": "Source A",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com/a",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 5,
+                    "score_breakdown": {},
+                    "priority_label": "high",
+                    "tags": ["tag-a"],
+                    "authors": ["author-a"],
+                    "has_materials": True,
+                    "content_excerpt": "Excerpt A",
+                    "external_links": [],
+                    "image_candidates": [],
+                },
+                {
+                    "id": "item-b",
+                    "cluster_id": "cluster-b",
+                    "category": "ai-application",
+                    "title": "Item B",
+                    "summary": "Summary B",
+                    "source_id": "src-b",
+                    "source_name": "Source B",
+                    "source_type": "rss",
+                    "source_tier": "supplementary",
+                    "url": "https://example.com/b",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 4,
+                    "score_breakdown": {},
+                    "priority_label": "medium",
+                    "tags": ["tag-b"],
+                    "authors": [],
+                    "has_materials": True,
+                    "content_excerpt": None,
+                    "external_links": ["https://example.com/b/ref"],
+                    "image_candidates": [],
+                },
+                {
+                    "id": "item-c",
+                    "cluster_id": "cluster-c",
+                    "category": "open-source",
+                    "title": "Item C",
+                    "summary": "Summary C",
+                    "source_id": "src-c",
+                    "source_name": "Source C",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com/c",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 3,
+                    "score_breakdown": {},
+                    "priority_label": "medium",
+                    "tags": None,  # Test None → [] coercion
+                    "authors": None,
+                    "has_materials": False,
+                    "content_excerpt": None,
+                    "external_links": None,
+                    "image_candidates": None,
+                },
+            ],
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        # Create ppt_project_dir with news_context.json covering ONLY item-a
+        analysis_dir = mock_paths.ppt_project_dir / "analysis"
+        analysis_dir.mkdir(parents=True, exist_ok=True)
+        news_context = [
+            {
+                "item_id": "item-a",
+                "deck_title": "Item A Enhanced",
+                "deck_summary": "Enhanced Summary A",
+                "tags": ["enhanced-tag"],
+                "authors": ["enhanced-author"],
+                "content_excerpt": "Enhanced content from context",
+                "external_links": ["https://enhanced.com"],
+                "image_candidates": [{"url": "https://enhanced.com/img.jpg"}],
+            }
+        ]
+        (analysis_dir / "news_context.json").write_text(json.dumps(news_context))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+
+        # item-a should come from news_context
+        mat_a = response["materials_by_item_id"].get("item-a")
+        assert mat_a is not None
+        assert mat_a["source"] == "news_context"
+        assert mat_a["tags"] == ["enhanced-tag"]
+
+        # item-b should have fallback from selected items
+        mat_b = response["materials_by_item_id"].get("item-b")
+        assert mat_b is not None, "item-b 应有回退素材"
+        assert mat_b["source"] == "selected_items"
+        assert mat_b["tags"] == ["tag-b"]
+        assert mat_b["external_links"] == ["https://example.com/b/ref"]
+
+        # item-c should have fallback with None→[] coercion
+        mat_c = response["materials_by_item_id"].get("item-c")
+        assert mat_c is not None, "item-c 应有回退素材"
+        assert mat_c["source"] == "selected_items"
+        assert mat_c["tags"] == [], f"tags should be [], got {mat_c['tags']}"
+        assert mat_c["authors"] == []
+        assert mat_c["external_links"] == []
+        assert mat_c["image_candidates"] == []
+        assert mat_c["content_excerpt"] is None
+
+        # Validate API response structure
+        violations = check_production_detail_response(response)
+        assert violations == [], f"Unexpected violations: {violations}"
+
+    def test_detail_handles_non_dict_selected_data(self, handler, mock_paths):
+        """selected.json 根节点为列表等非 dict 时优雅降级"""
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(["not", "a", "dict"]))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is False
+        assert len(response["items"]) == 0
+        assert response["materials_by_item_id"] == {}
+
+    def test_detail_handles_non_list_items(self, handler, mock_paths):
+        """selected.json 的 items 字段为非 list 时优雅降级（v0.12 视为数据损坏）"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": "not a list",
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is False
+        assert len(response["items"]) == 0
+
+    def test_detail_handles_non_dict_items_in_list(self, handler, mock_paths):
+        """selected.json items 中有非 dict 条目时视为数据损坏（v0.12 严格校验）"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+            "items": [
+                "not a dict",
+                42,
+                {
+                    "id": "item-1",
+                    "cluster_id": "cluster-1",
+                    "category": "llm",
+                    "title": "Test",
+                    "summary": "Test",
+                    "source_id": "src-1",
+                    "source_name": "Source",
+                    "source_type": "rss",
+                    "source_tier": "core",
+                    "url": "https://example.com",
+                    "published_at": "2026-06-23T08:00:00Z",
+                    "first_seen": "2026-06-23",
+                    "repeat_count": 1,
+                    "multi_sources": [],
+                    "event_status": "new_event",
+                    "freshness_status": "fresh",
+                    "score": 5,
+                    "score_breakdown": {},
+                    "priority_label": "high",
+                },
+            ],
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        # strict validation: non-dict items cause file to be treated as corrupted
+        assert response["selected_exists"] is False
+        assert len(response["items"]) == 0
+        assert len(response["materials_by_item_id"]) == 0
+
+    def test_detail_handles_selected_json_missing_items_key(self, handler, mock_paths):
+        """selected.json 完全缺少 items 键时优雅降级"""
+        selected_data = {
+            "date": "2026-06-23",
+            "selected_at": "2026-06-23T10:00:00Z",
+        }
+        mock_paths.selected_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.selected_json.write_text(json.dumps(selected_data))
+
+        status_code, response = handler.handle_request("GET", "/api/production-detail")
+
+        assert status_code == HTTPStatus.OK
+        assert response["selected_exists"] is True
+        assert len(response["items"]) == 0

@@ -8,8 +8,16 @@ from pathlib import Path
 
 import pytest
 
+from news_from_ai.localization.cache import TranslationQuota
+from news_from_ai.ppt.enrich import (
+    PPTEnhancementCache,
+    _enhance_one_item_llm,
+    _enhancement_cache_key,
+)
 from news_from_ai.ppt.exporter import export_ppt_project
+from news_from_ai.ppt.models import NewsContextItem
 from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.sqlite import connect
 
 
 @pytest.fixture
@@ -41,6 +49,72 @@ def no_ppt_master_probe(tmp_path: Path) -> None:
     del os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"]
     if saved is not None:
         os.environ["NEWS_FROM_AI_PPT_MASTER_ROOT"] = saved
+
+
+@pytest.mark.parametrize("full_json", ["{truncated", "[]", "42", "null"])
+def test_ppt_enhancement_cache_discards_invalid_json(
+    tmp_path: Path, full_json: str,
+) -> None:
+    """Malformed and non-object cache values behave as cache misses."""
+    db_path = tmp_path / "cache.db"
+    cache = PPTEnhancementCache(db_path)
+
+    with connect(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO ppt_enhancement_cache
+            (cache_key, model, title, full_json, created_at)
+            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+            """,
+            ("bad-entry", "test-model", "Test title", full_json),
+        )
+
+    assert cache.get("bad-entry") is None
+
+    with connect(db_path) as conn:
+        remaining = conn.execute(
+            "SELECT COUNT(*) AS count FROM ppt_enhancement_cache WHERE cache_key = ?",
+            ("bad-entry",),
+        ).fetchone()
+    assert remaining["count"] == 0
+
+
+def test_ppt_enhancement_cache_falls_back_for_invalid_field_type(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    """A malformed field in an old cache entry cannot crash enrichment."""
+    db_path = tmp_path / "cache.db"
+    cache = PPTEnhancementCache(db_path)
+    model = "test-model"
+    item = {
+        "id": "item-1",
+        "title": "Original title",
+        "summary": "Original summary",
+        "source_name": "Test source",
+    }
+    rule_ctx = NewsContextItem(
+        item_id="item-1",
+        deck_title="Rule title",
+        deck_summary="Rule summary",
+    )
+    cache.set(
+        _enhancement_cache_key(
+            model, item["title"], item["summary"], item["source_name"]
+        ),
+        model,
+        item["title"],
+        {"deck_title": 42, "deck_summary": "Cached summary"},
+    )
+    monkeypatch.setenv("NEWS_FROM_AI_LLM_API_KEY", "test-key")
+
+    result = _enhance_one_item_llm(
+        {"llm": {"model": model}}, item, rule_ctx, cache=cache
+    )
+
+    assert result.cache_hit is True
+    assert result.api_call_count == 0
+    assert result.item.deck_title == "Rule title"
+    assert result.item.deck_summary == "Cached summary"
 
 
 def test_export_complete_project(
@@ -532,6 +606,56 @@ def test_daily_limit_zero_export_single_item(fixture_dir, no_ppt_master_probe, f
     assert result.event_count == 1
     assert result.page_count == 4
     assert result.fallback_used is True
+
+
+def test_quota_exhaustion_falls_back_to_rule(
+    fixture_dir, fake_paths, monkeypatch,
+) -> None:
+    """When TranslationQuota is exhausted, PPT enrichment falls back to rule-based.
+
+    Pre-populates the quota table at daily_limit, sets a fake LLM API key so
+    _enhance_one_item_llm doesn't early-return. If try_reserve() is working
+    correctly it returns False (blocked) and the function returns without
+    making any HTTP call. If it's NOT wired up, requests.post would be called
+    and the mock would crash the test.
+    """
+    shutil.copy2(
+        str(fixture_dir / "selected_multi.json"),
+        str(fake_paths.selected_json),
+    )
+
+    # Set a fake API key so _enhance_one_item_llm enters the retry loop
+    monkeypatch.setenv("NEWS_FROM_AI_LLM_API_KEY", "test-key-123")
+
+    config = {"llm": {"daily_limit": 50}}
+    quota = TranslationQuota(fake_paths.translation_cache_db, daily_limit=50)
+
+    # Fill quota to exhaustion
+    while quota.try_reserve(1):
+        pass
+    calls_before = quota.today_calls
+    assert calls_before >= 50
+
+    # Mock requests.post to crash — it must NOT be called because
+    # try_reserve should block all attempts before HTTP is reached.
+    import unittest.mock as um
+    mock_post = um.MagicMock(side_effect=RuntimeError("requests.post was called"))
+    monkeypatch.setattr("news_from_ai.ppt.enrich.requests.post", mock_post)
+
+    result = export_ppt_project(config, fake_paths)
+
+    calls_after = TranslationQuota(fake_paths.translation_cache_db, daily_limit=50).today_calls
+
+    # Quota must not increase — try_reserve blocked the reservation
+    assert calls_after == calls_before, (
+        f"Quota increased despite exhaustion: {calls_before} -> {calls_after}"
+    )
+    # requests.post must never be called — try_reserve prevented reaching it
+    mock_post.assert_not_called()
+
+    assert result.enrichment_mode == "rule"
+    assert result.event_count == 5
+    assert result.page_count == 8
 
 
 def test_missing_localized_candidate_not_unlimited(fixture_dir, fake_paths) -> None:

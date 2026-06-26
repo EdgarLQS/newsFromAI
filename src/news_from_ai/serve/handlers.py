@@ -14,6 +14,13 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+from news_from_ai.models.candidate import CandidateFile
+from news_from_ai.ppt.models import NewsContextItem
+from news_from_ai.serve.api_validation import (
+    check_candidate_response,
+    check_production_detail_response,
+    check_status_response,
+)
 from news_from_ai.serve.task_state import task_state_manager
 
 logger = logging.getLogger(__name__)
@@ -128,10 +135,18 @@ class APIHandler:
             **task_status,
         }
 
+        violations = check_status_response(response)
+        if violations:
+            logger.error(
+                "/api/status response structure violation: %s", violations
+            )
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"response structure violation: {violations}",
+            }
+
         return HTTPStatus.OK, response
 
     def _get_ppt_master_status(self) -> tuple[int, dict[str, Any]]:
-        """GET /api/ppt-master-status - 获取 ppt-master 状态"""
         from news_from_ai.ppt.ppt_master import (
             check_ppt_master_status,
             get_project_path,
@@ -153,6 +168,8 @@ class APIHandler:
         from news_from_ai.storage.json_io import read_json
         try:
             sel = read_json(self.paths.selected_json)
+            if not isinstance(sel, dict):
+                sel = {}
             check_date = sel.get("date", self.paths.date)
         except (FileNotFoundError, ValueError):
             check_date = self.paths.date
@@ -192,13 +209,32 @@ class APIHandler:
         if self.paths.localized_candidate_json.exists():
             from news_from_ai.storage.json_io import read_json
             data = read_json(self.paths.localized_candidate_json)
-            return HTTPStatus.OK, data
         elif self.paths.candidate_json.exists():
             from news_from_ai.storage.json_io import read_json
             data = read_json(self.paths.candidate_json)
-            return HTTPStatus.OK, data
         else:
             return HTTPStatus.NOT_FOUND, {"error": "候选数据不存在，请先运行采集和整理流程"}
+
+        violations = check_candidate_response(data)
+        if violations:
+            logger.error(
+                "/api/candidate response structure violation: %s", violations
+            )
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"response structure violation: {violations}",
+            }
+
+        # Deep validation：用 CandidateFile.from_dict() 校验嵌套的 items 结构
+        # 确保 categories 下每个 CandidateItem 都通过类型检查
+        try:
+            CandidateFile.from_dict(data)
+        except (TypeError, ValueError) as e:
+            logger.error("/api/candidate nested item validation failed: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"nested item validation failed: {e}",
+            }
+
+        return HTTPStatus.OK, data
 
     def _run_pipeline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         """POST /api/run-pipeline - 触发完整流程"""
@@ -209,29 +245,27 @@ class APIHandler:
         # 重置 should_stop 标志（在启动新任务前，而非任务内部）
         task_state_manager.reset_should_stop()
 
-        # 提取参数
-        force_collect = body.get("force_collect", False)
-        force_curate = body.get("force_curate", False)
-        force_localize = body.get("force_localize", False)
-
-        # 启动后台任务（锁已由本方法获取，线程负责释放）
-        import threading
-
-        from news_from_ai.serve.server import run_pipeline_task
-
-        task_state_manager.update(
-            status="running",
-            task_type="pipeline",
-            message="开始执行完整流程",
-        )
-
-        thread = threading.Thread(
-            target=run_pipeline_task,
-            args=(self.config, self.paths, force_collect, force_curate, force_localize),
-            daemon=True,
-        )
-        task_state_manager.set_background_thread(thread)
         try:
+            force_collect = body.get("force_collect", False)
+            force_curate = body.get("force_curate", False)
+            force_localize = body.get("force_localize", False)
+
+            import threading
+
+            from news_from_ai.serve.server import run_pipeline_task
+
+            task_state_manager.update(
+                status="running",
+                task_type="pipeline",
+                message="开始执行完整流程",
+            )
+
+            thread = threading.Thread(
+                target=run_pipeline_task,
+                args=(self.config, self.paths, force_collect, force_curate, force_localize),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
             thread.start()
         except Exception:
             task_state_manager.release_write_lock()
@@ -263,25 +297,29 @@ class APIHandler:
             task_state_manager.release_write_lock()
             return HTTPStatus.BAD_REQUEST, {"error": "缺少 candidate.json，请先运行整理"}
 
-        # 启动后台任务（锁已由本方法获取，线程负责释放）
-        import threading
+        try:
+            # 启动后台任务（锁已由本方法获取，线程负责释放）
+            import threading
 
-        from news_from_ai.serve.server import run_step_task
+            from news_from_ai.serve.server import run_step_task
 
-        task_state_manager.update(
-            status="running",
-            task_type="run-step",
-            step=step,
-            message=f"开始执行 {step}",
-        )
+            task_state_manager.update(
+                status="running",
+                task_type="run-step",
+                step=step,
+                message=f"开始执行 {step}",
+            )
 
-        thread = threading.Thread(
-            target=run_step_task,
-            args=(self.config, self.paths, step, force),
-            daemon=True,
-        )
-        task_state_manager.set_background_thread(thread)
-        thread.start()
+            thread = threading.Thread(
+                target=run_step_task,
+                args=(self.config, self.paths, step, force),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
@@ -364,25 +402,29 @@ class APIHandler:
             task_state_manager.release_write_lock()
             return HTTPStatus.BAD_REQUEST, {"error": "缺少 selected.json，请先保存选择"}
 
-        # 启动后台任务（锁已由本方法获取，线程负责释放）
-        import threading
+        try:
+            # 启动后台任务（锁已由本方法获取，线程负责释放）
+            import threading
 
-        from news_from_ai.serve.server import render_output_task
+            from news_from_ai.serve.server import render_output_task
 
-        task_state_manager.update(
-            status="running",
-            task_type="render-output",
-            step="render-output",
-            message="开始生成播报",
-        )
+            task_state_manager.update(
+                status="running",
+                task_type="render-output",
+                step="render-output",
+                message="开始生成播报",
+            )
 
-        thread = threading.Thread(
-            target=render_output_task,
-            args=(self.config, self.paths),
-            daemon=True,
-        )
-        task_state_manager.set_background_thread(thread)
-        thread.start()
+            thread = threading.Thread(
+                target=render_output_task,
+                args=(self.config, self.paths),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
@@ -397,27 +439,31 @@ class APIHandler:
             task_state_manager.release_write_lock()
             return HTTPStatus.BAD_REQUEST, {"error": "缺少 script_parts.json，请先生成播报文稿"}
 
-        # 启动后台任务（锁已由本方法获取，线程负责释放）
-        import threading
+        try:
+            # 启动后台任务（锁已由本方法获取，线程负责释放）
+            import threading
 
-        from news_from_ai.serve.server import render_audio_task
+            from news_from_ai.serve.server import render_audio_task
 
-        force = body.get("force", False)
+            force = body.get("force", False)
 
-        task_state_manager.update(
-            status="running",
-            task_type="render-audio",
-            step="render-audio",
-            message="开始生成音频",
-        )
+            task_state_manager.update(
+                status="running",
+                task_type="render-audio",
+                step="render-audio",
+                message="开始生成音频",
+            )
 
-        thread = threading.Thread(
-            target=render_audio_task,
-            args=(self.config, self.paths, force),
-            daemon=True,
-        )
-        task_state_manager.set_background_thread(thread)
-        thread.start()
+            thread = threading.Thread(
+                target=render_audio_task,
+                args=(self.config, self.paths, force),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
@@ -435,27 +481,31 @@ class APIHandler:
         # 重置 should_stop 标志（在启动新任务前，而非任务内部）
         task_state_manager.reset_should_stop()
 
-        # 启动后台任务（锁已由本方法获取，线程负责释放）
-        import threading
+        try:
+            # 启动后台任务（锁已由本方法获取，线程负责释放）
+            import threading
 
-        from news_from_ai.serve.server import export_ppt_project_task
+            from news_from_ai.serve.server import export_ppt_project_task
 
-        project_root = body.get("project_root")
+            project_root = body.get("project_root")
 
-        task_state_manager.update(
-            status="running",
-            task_type="export-ppt-project",
-            step="export-ppt-project",
-            message="正在导出 PPT 项目包",
-        )
+            task_state_manager.update(
+                status="running",
+                task_type="export-ppt-project",
+                step="export-ppt-project",
+                message="正在导出 PPT 项目包",
+            )
 
-        thread = threading.Thread(
-            target=export_ppt_project_task,
-            args=(self.config, self.paths, project_root),
-            daemon=True,
-        )
-        task_state_manager.set_background_thread(thread)
-        thread.start()
+            thread = threading.Thread(
+                target=export_ppt_project_task,
+                args=(self.config, self.paths, project_root),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
@@ -740,7 +790,33 @@ class APIHandler:
         if selected_exists:
             try:
                 selected_data = read_json(self.paths.selected_json)
-                items = selected_data.get("items", [])
+                if not isinstance(selected_data, dict):
+                    logger.warning(
+                        "selected.json root is not a dict: %s",
+                        type(selected_data).__name__,
+                    )
+                    selected_exists = False
+                    selected_data = None
+                    items = []
+                else:
+                    # v0.12 contract reinforcement: validate full structure
+                    # and use validated dicts (proper types) for downstream processing.
+                    from news_from_ai.models.selected import SelectedFile
+                    try:
+                        validated_selected = SelectedFile.from_dict(selected_data)
+                    except (TypeError, ValueError) as e:
+                        logger.error(
+                            "selected.json structure validation failed: %s", e
+                        )
+                        selected_exists = False
+                        selected_data = None
+                        items = []
+                    else:
+                        # to_dict() produces properly-typed fields (e.g.
+                        # repeat_count=int, score=int) even if the source JSON
+                        # had strings. The raw selected_data dict is discarded.
+                        selected_data = validated_selected.to_dict()
+                        items = selected_data.get("items", [])
             except (FileNotFoundError, ValueError) as e:
                 logger.warning(f"读取 selected.json 时文件已变更: {e}")
                 selected_exists = False
@@ -748,8 +824,7 @@ class APIHandler:
                 items = []
 
             # 尝试从 news_context.json（PPT 项目包中）获取增强素材
-            # NewsContextItem 使用 item_id 作主键，且 deck_title/deck_summary
-            # 与 selected.item 的 title/summary 不同。需要按 item_id 匹配并合并字段。
+            # 通过 NewsContextItem.from_dict() 校验，遇到坏类型尽早报错而非传递非法结构
             news_context_path = (
                 self.paths.ppt_project_dir / "analysis" / "news_context.json"
             )
@@ -758,13 +833,18 @@ class APIHandler:
                     context_items = read_json(news_context_path)
                     if isinstance(context_items, list):
                         for ctx_item in context_items:
-                            item_id = ctx_item.get("item_id", "")
-                            if not item_id:
+                            try:
+                                validated_ctx = NewsContextItem.from_dict(ctx_item)
+                            except (TypeError, ValueError) as e:
+                                logger.warning(f"news_context 条目校验失败: {e}")
                                 continue
+                            item_id = validated_ctx.item_id
                             # 以 selected item 的字段为基底，叠加 news_context 增强字段
                             base: dict[str, Any] = {"id": item_id}
                             # 从 items 中找对应条目补充展示字段
                             for si in items:
+                                if not isinstance(si, dict):
+                                    continue
                                 if si.get("id") == item_id:
                                     base = {
                                         "id": item_id,
@@ -775,48 +855,63 @@ class APIHandler:
                                         "url": si.get("url", ""),
                                     }
                                     break
-                            # 叠加 NewsContextItem 的增强素材字段
-                            base["tags"] = ctx_item.get("tags", [])
-                            base["authors"] = ctx_item.get("authors", [])
+                            # 叠加 NewsContextItem 的增强素材字段（类型已由 from_dict 保障）
+                            base["tags"] = validated_ctx.tags
+                            base["authors"] = validated_ctx.authors
                             base["has_materials"] = bool(
-                                ctx_item.get("tags") or ctx_item.get("authors")
-                                or ctx_item.get("content_excerpt")
+                                validated_ctx.tags or validated_ctx.authors
+                                or validated_ctx.content_excerpt
                             )
-                            base["content_excerpt"] = ctx_item.get("content_excerpt")
-                            base["external_links"] = ctx_item.get("external_links", [])
-                            base["image_candidates"] = ctx_item.get("image_candidates", [])
+                            base["content_excerpt"] = validated_ctx.content_excerpt
+                            base["external_links"] = validated_ctx.external_links
+                            base["image_candidates"] = validated_ctx.image_candidates
                             base["source"] = "news_context"
                             materials_by_item_id[item_id] = base
                 except Exception as e:
                     logger.warning(f"读取 news_context.json 失败: {e}")
 
-            # 回退：从 items 自带的 v0.10 字段构建素材
-            if not materials_by_item_id and items:
-                for item in items:
-                    item_id = item.get("id", "")
+            # 回退：对 news_context.json 未覆盖的条目，从 selected items 构建素材
+            # 逐个检查，避免 news_context 只覆盖部分条目时其他条目缺失
+            for item in items:
+                if not isinstance(item, dict):
+                    logger.warning(
+                        "selected.json item skipped: not a dict (%s)",
+                        type(item).__name__,
+                    )
+                    continue
+                item_id = item.get("id", "")
+                if not item_id or item_id in materials_by_item_id:
                     if not item_id:
-                        continue
-                    materials_by_item_id[item_id] = {
-                        "id": item_id,
-                        "title": item.get("title", ""),
-                        "summary": item.get("summary", ""),
-                        "source_name": item.get("source_name", ""),
-                        "published_at": item.get("published_at", ""),
-                        "url": item.get("url", ""),
-                        "tags": item.get("tags", []),
-                        "authors": item.get("authors", []),
-                        "has_materials": item.get("has_materials", False),
-                        "content_excerpt": item.get("content_excerpt"),
-                        "external_links": item.get("external_links", []),
-                        "image_candidates": item.get("image_candidates", []),
-                        "source": "selected_items",
+                        logger.warning("selected.json item skipped: missing empty id")
+                    continue
+                # 类型安全地获取列表字段
+                def _safe_list(val: Any) -> list:
+                    if isinstance(val, list):
+                        return val
+                    return []
+                materials_by_item_id[item_id] = {
+                    "id": item_id,
+                    "title": item.get("title", ""),
+                    "summary": item.get("summary", ""),
+                    "source_name": item.get("source_name", ""),
+                    "published_at": item.get("published_at", ""),
+                    "url": item.get("url", ""),
+                    "tags": _safe_list(item.get("tags")),
+                    "authors": _safe_list(item.get("authors")),
+                    "has_materials": isinstance(
+                        item.get("has_materials"), bool
+                    ) and item["has_materials"],
+                    "content_excerpt": item.get("content_excerpt"),
+                    "external_links": _safe_list(item.get("external_links")),
+                    "image_candidates": _safe_list(item.get("image_candidates")),
+                    "source": "selected_items",
                     }
 
         # ppt_master 状态
         ppt_master_status = self._get_ppt_master_status()[1]
 
         # 构建返回
-        return HTTPStatus.OK, {
+        response = {
             "selected_exists": selected_exists,
             "selected": selected_data,
             "items": items,
@@ -825,6 +920,17 @@ class APIHandler:
             "timestamps": timestamps,
             "ppt_master_status": ppt_master_status,
         }
+
+        violations = check_production_detail_response(response)
+        if violations:
+            logger.error(
+                "/api/production-detail response structure violation: %s", violations
+            )
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"response structure violation: {violations}",
+            }
+
+        return HTTPStatus.OK, response
 
     def _get_production_page(self) -> tuple[int, str]:
         """GET /production - 返回制作详情页"""

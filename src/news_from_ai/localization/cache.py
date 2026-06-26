@@ -1,8 +1,9 @@
-"""SQLite-based translation cache for LLM results."""
+"""SQLite-based translation cache for LLM results and daily quota tracking."""
 
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
 from pathlib import Path
 
 from news_from_ai.storage.sqlite import connect
@@ -85,6 +86,82 @@ class TranslationCache:
         with connect(self.db_path) as conn:
             result = conn.execute("DELETE FROM translation_cache")
             return result.rowcount
+
+
+class TranslationQuota:
+    """Persistent daily API call quota tracker.
+
+    Uses the same SQLite DB as TranslationCache so it survives process restarts,
+    force-runs, and CLI re-runs. Counts are keyed by date string (YYYY-MM-DD),
+    making daily_limit a true per-day quota regardless of how many times the
+    pipeline is re-executed.
+    """
+
+    def __init__(self, db_path: str | Path, daily_limit: int) -> None:
+        self.db_path = Path(db_path)
+        self.daily_limit = daily_limit
+        self._today = datetime.now().strftime("%Y-%m-%d")
+        self._init_db()
+
+    def _init_db(self) -> None:
+        with connect(self.db_path) as conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS translation_quota (
+                    date TEXT NOT NULL,
+                    count INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (date)
+                );
+                """
+            )
+
+    @property
+    def today_calls(self) -> int:
+        """Number of API calls already made today."""
+        with connect(self.db_path) as conn:
+            row = conn.execute(
+                "SELECT count FROM translation_quota WHERE date = ?",
+                (self._today,),
+            ).fetchone()
+            return row["count"] if row else 0
+
+    @property
+    def remaining(self) -> int:
+        """Remaining API calls today."""
+        return self.daily_limit - self.today_calls
+
+    def record_call(self, count: int = 1) -> None:
+        """Record API call(s) for today. Multi-step increments."""
+        with connect(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT INTO translation_quota (date, count) VALUES (?, ?)
+                ON CONFLICT(date) DO UPDATE SET count = count + ?
+                """,
+                (self._today, count, count),
+            )
+
+    def try_reserve(self, count: int = 1) -> bool:
+        """Atomically reserve count API calls within daily_limit.
+
+        Uses a conditional UPDATE to ensure the quota is not exceeded
+        even under concurrent access (multiple processes or threads).
+        Returns True if the reservation succeeded (budget available),
+        False if the quota is exhausted.
+        """
+        with connect(self.db_path) as conn:
+            # Ensure a row exists for today
+            conn.execute(
+                "INSERT OR IGNORE INTO translation_quota (date, count) VALUES (?, 0)",
+                (self._today,),
+            )
+            # Atomically increment only if still within daily_limit
+            cursor = conn.execute(
+                "UPDATE translation_quota SET count = count + ? "
+                "WHERE date = ? AND count + ? <= ?",
+                (count, self._today, count, self.daily_limit),
+            )
+            return cursor.rowcount > 0
 
 
 def cleanup_expired_cache(db_path: str | Path, ttl_days: int) -> int:

@@ -335,7 +335,7 @@ def test_localize_candidate_file(tmp_path, sample_candidate_file):
                 display_title="OpenAI 发布 GPT-5",
                 display_summary="OpenAI 今日宣布发布 GPT-5。",
                 status="success",
-                api_called=True,  # Mock indicates API was called
+                api_calls=1,  # Mock indicates one API call
             )
 
             localized, stats = localize_candidate_file(config, sample_candidate_file, db_path)
@@ -400,18 +400,42 @@ def test_localize_candidate_file_daily_limit(tmp_path, sample_candidate_file):
 
     with patch.dict("os.environ", {"TEST_API_KEY": "test_key"}):
         with patch("news_from_ai.localization.localize.call_llm_translation") as mock_translate:
-            mock_translate.return_value = TranslationResult(
-                display_title="翻译标题",
-                display_summary="翻译摘要",
-                status="success",
-                api_called=True,  # Mock indicates API was called
-            )
+            # Mock: uses try_reserve to atomically decrement quota (matching real behavior)
+            def _mock_translate(config, title, summary, cache,
+                                remaining_calls=100, try_reserve=None):
+                if try_reserve is not None:
+                    if not try_reserve(1):
+                        return TranslationResult(
+                            display_title=None,
+                            display_summary=None,
+                            status="pending",
+                            error="Daily limit reached",
+                            api_calls=0,
+                        )
+                elif remaining_calls <= 0:
+                    return TranslationResult(
+                        display_title=None,
+                        display_summary=None,
+                        status="pending",
+                        error="Daily limit reached",
+                        api_calls=0,
+                    )
+                return TranslationResult(
+                    display_title="翻译标题",
+                    display_summary="翻译摘要",
+                    status="success",
+                    api_calls=1,
+                )
+            mock_translate.side_effect = _mock_translate
 
             localized, stats = localize_candidate_file(config, sample_candidate_file, db_path)
 
             # Should only translate 3 items due to daily limit
             assert stats["api_calls"] == 3
             assert stats["total_en"] == 6  # 1 original + 5 added
+            # The 3 items beyond the limit should be "pending" for retry
+            assert stats["translated"] == 3
+            assert stats["pending"] == 3
 
 
 def test_backward_compatibility():
@@ -537,3 +561,215 @@ def test_merge_candidate_items_uses_stable_identity_and_keeps_translation_state(
     assert item.translation_status == "success"
     assert item.display_title == "OpenAI 发布 GPT-5"
     assert item.display_summary == "OpenAI 今日宣布 GPT-5。"
+
+
+# ============================================================
+#  Fix 6: call_llm_translation 应跟踪实际 API 调用次数
+# ============================================================
+
+
+def test_call_llm_translation_tracks_actual_api_calls(tmp_path, sample_candidate_item_en):
+    """验证 call_llm_translation 返回实际 API 调用次数（含重试）"""
+    from news_from_ai.localization.cache import TranslationCache
+    from news_from_ai.localization.localize import call_llm_translation
+
+    config = {
+        "llm": {
+            "base_url": "http://localhost:19899",  # Non-existent — all calls timeout
+            "model": "test-model",
+            "api_key_env": "TEST_API_KEY_FOR_CALLS",
+            "timeout": 0.1,
+            "max_retries": 2,
+        }
+    }
+    cache = TranslationCache(str(tmp_path / "test_cache_for_calls.db"))
+    with patch.dict("os.environ", {"TEST_API_KEY_FOR_CALLS": "test_key"}):
+        result = call_llm_translation(
+            config,
+            sample_candidate_item_en.title,
+            sample_candidate_item_en.summary,
+            cache,
+        )
+    # With max_retries=2, we should have 3 calls (initial + 2 retries)
+    assert result.api_calls > 0, "Should have attempted API calls"
+    # The number of calls should be the number of actual requests made
+    assert 1 <= result.api_calls <= 3, (
+        f"api_calls should be 1-3 (max_retries=2), got {result.api_calls}"
+    )
+    assert result.status == "pending"
+    assert result.display_title is None
+
+
+def test_call_llm_translation_handles_null_display_fields(tmp_path, sample_candidate_item_en):
+    """LLM 返回 null display_title/display_summary 时不应炸 AttributeError"""
+    from news_from_ai.localization.cache import TranslationCache
+    from news_from_ai.localization.localize import call_llm_translation
+
+    db_path = tmp_path / "cache_null_fields.db"
+    cache = TranslationCache(db_path)
+
+    config = {
+        "llm": {
+            "base_url": "https://api.example.com/v1",
+            "model": "test-model",
+            "api_key_env": "TEST_API_KEY_FOR_NULL",
+            "timeout": 30,
+            "max_retries": 0,
+        }
+    }
+
+    with patch.dict("os.environ", {"TEST_API_KEY_FOR_NULL": "test_key"}):
+        with patch("news_from_ai.localization.localize.requests.post") as mock_post:
+            mock_response = MagicMock()
+            # LLM returns null for display fields
+            mock_response.json.return_value = {
+                "choices": [{"message": {"content": json.dumps({
+                    "display_title": None,
+                    "display_summary": None,
+                })}}]
+            }
+            mock_post.return_value = mock_response
+
+            result = call_llm_translation(
+                config,
+                sample_candidate_item_en.title,
+                sample_candidate_item_en.summary,
+                cache,
+            )
+
+            # Should not crash — returns failed with describing error
+            assert result.status == "failed"
+            assert "empty" in (result.error or "").lower()
+            assert result.api_calls == 1
+
+
+def test_call_llm_translation_malformed_response_no_choices(
+    tmp_path, sample_candidate_item_en,
+):
+    """LLM 返回体中缺少 choices 时不应崩溃"""
+    from news_from_ai.localization.cache import TranslationCache
+    from news_from_ai.localization.localize import call_llm_translation
+
+    db_path = tmp_path / "cache_no_choices.db"
+    cache = TranslationCache(db_path)
+
+    config = {
+        "llm": {
+            "base_url": "https://api.example.com/v1",
+            "model": "test-model",
+            "api_key_env": "TEST_API_KEY_MALFORMED",
+            "timeout": 30,
+            "max_retries": 0,
+        }
+    }
+
+    with patch.dict("os.environ", {"TEST_API_KEY_MALFORMED": "test_key"}):
+        with patch("news_from_ai.localization.localize.requests.post") as mock_post:
+            mock_response = MagicMock()
+            # LLM returns 200 but empty body (no choices)
+            mock_response.json.return_value = {"id": "123", "object": "chat.completion"}
+            mock_post.return_value = mock_response
+
+            result = call_llm_translation(
+                config,
+                sample_candidate_item_en.title,
+                sample_candidate_item_en.summary,
+                cache,
+            )
+
+            assert result.status == "failed"
+            assert "Unexpected LLM response structure" in (result.error or "")
+            assert result.api_calls == 1
+
+
+def test_call_llm_translation_content_not_string(
+    tmp_path, sample_candidate_item_en,
+):
+    """LLM 返回的 content 不是字符串时不应崩溃"""
+    from news_from_ai.localization.cache import TranslationCache
+    from news_from_ai.localization.localize import call_llm_translation
+
+    db_path = tmp_path / "cache_bad_content.db"
+    cache = TranslationCache(db_path)
+
+    config = {
+        "llm": {
+            "base_url": "https://api.example.com/v1",
+            "model": "test-model",
+            "api_key_env": "TEST_API_KEY_BAD_CONTENT",
+            "timeout": 30,
+            "max_retries": 0,
+        }
+    }
+
+    with patch.dict("os.environ", {"TEST_API_KEY_BAD_CONTENT": "test_key"}):
+        with patch("news_from_ai.localization.localize.requests.post") as mock_post:
+            mock_response = MagicMock()
+            # LLM content is a number, not a string
+            mock_response.json.return_value = {
+                "choices": [{"message": {"content": 12345}}],
+            }
+            mock_post.return_value = mock_response
+
+            result = call_llm_translation(
+                config,
+                sample_candidate_item_en.title,
+                sample_candidate_item_en.summary,
+                cache,
+            )
+
+            assert result.status == "failed"
+            assert "content is not a string" in (result.error or "")
+            assert result.api_calls == 1
+
+
+def test_call_llm_translation_non_dict_json(tmp_path, sample_candidate_item_en):
+    """Test valid JSON but non-dict response like [] or 42."""
+    db_path = tmp_path / "cache.db"
+    cache = TranslationCache(db_path)
+
+    config = {
+        "llm": {
+            "base_url": "https://api.example.com/v1",
+            "model": "test-model",
+            "api_key_env": "TEST_API_KEY",
+        }
+    }
+
+    with patch.dict("os.environ", {"TEST_API_KEY": "test_key"}):
+        with patch("news_from_ai.localization.localize.requests.post") as mock_post:
+            # LLM 返回 [] — 合法 JSON 但不是 dict
+            mock_response = MagicMock()
+            mock_response.json.return_value = {
+                "choices": [{"message": {"content": "[]"}}]
+            }
+            mock_post.return_value = mock_response
+
+            result = call_llm_translation(
+                config,
+                sample_candidate_item_en.title,
+                sample_candidate_item_en.summary,
+                cache,
+            )
+
+            assert result.status == "failed"
+            assert result.api_calls == 1
+
+    with patch.dict("os.environ", {"TEST_API_KEY": "test_key"}):
+        with patch("news_from_ai.localization.localize.requests.post") as mock_post:
+            # LLM 返回 42 — 合法 JSON 但不是 dict
+            mock_response = MagicMock()
+            mock_response.json.return_value = {
+                "choices": [{"message": {"content": "42"}}]
+            }
+            mock_post.return_value = mock_response
+
+            result = call_llm_translation(
+                config,
+                sample_candidate_item_en.title,
+                sample_candidate_item_en.summary,
+                cache,
+            )
+
+            assert result.status == "failed"
+            assert result.api_calls == 1

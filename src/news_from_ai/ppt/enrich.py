@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,6 +21,8 @@ import requests
 
 from news_from_ai.ppt.models import NewsContextItem
 from news_from_ai.storage.sqlite import connect
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -69,9 +73,23 @@ class PPTEnhancementCache:
                 "SELECT full_json FROM ppt_enhancement_cache WHERE cache_key = ?",
                 (cache_key,),
             ).fetchone()
-            if row:
-                return json.loads(row["full_json"])
-            return None
+            if not row:
+                return None
+
+            try:
+                cached = json.loads(row["full_json"])
+            except (json.JSONDecodeError, TypeError):
+                cached = None
+
+            if not isinstance(cached, dict):
+                logger.warning("Removing invalid PPT enhancement cache entry: %s", cache_key)
+                conn.execute(
+                    "DELETE FROM ppt_enhancement_cache WHERE cache_key = ?",
+                    (cache_key,),
+                )
+                return None
+
+            return cached
 
     def set(
         self,
@@ -111,6 +129,17 @@ def _enhancement_cache_key(
     """
     raw = f"ppt:{model}:{title}:{summary}:{source}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def _safe_str_or_fallback(value: Any, fallback: str) -> str:
+    """Return stripped string, or fallback if value is not a non-empty string.
+
+    Handles None, int, list, bool — any non-str value falls through to
+    fallback instead of crashing .strip().
+    """
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return fallback
 
 
 def _display_text(item: dict[str, Any], field: str) -> str:
@@ -235,6 +264,7 @@ def _enhance_one_item_llm(
     rule_ctx: NewsContextItem,
     cache: PPTEnhancementCache | None = None,
     max_api_calls: int = -1,
+    try_reserve: Callable[[int], bool] | None = None,
 ) -> LLMEnhancementResult:
     """Try to enhance a single news item via LLM; return rule-based on failure.
 
@@ -243,6 +273,9 @@ def _enhance_one_item_llm(
     Args:
         max_api_calls: Maximum API calls allowed for this item (-1 = unlimited).
                       Limits actual retries to avoid exceeding quota.
+        try_reserve: Optional callback for atomic quota reservation.
+                     Called with count=1 before each API attempt.
+                     If reservation fails, enhancement is skipped/exhausted.
 
     Returns:
         LLMEnhancementResult with success flag, actual api_call_count, and cache_hit.
@@ -269,36 +302,50 @@ def _enhance_one_item_llm(
         cache_key = _enhancement_cache_key(model, title, summary, source)
         cached = cache.get(cache_key)
         if cached:
-            # Cache hit: reconstruct full NewsContextItem from cached JSON
-            return LLMEnhancementResult(
-                item=NewsContextItem(
-                    item_id=rule_ctx.item_id,
-                    deck_title=(
-                        cached.get("deck_title", "").strip() or rule_ctx.deck_title
+            # Cache hit: validate via from_dict (same as LLM response path).
+            # Old cache entries with corrupt/mis-typed fields degrade to the
+            # LLM call rather than crashing the export.
+            if isinstance(cached, dict):
+                cached_merged = {
+                    "item_id": rule_ctx.item_id,
+                    "deck_title": _safe_str_or_fallback(
+                        cached.get("deck_title"), rule_ctx.deck_title
                     ),
-                    deck_summary=(
-                        cached.get("deck_summary", "").strip() or rule_ctx.deck_summary
+                    "deck_summary": _safe_str_or_fallback(
+                        cached.get("deck_summary"), rule_ctx.deck_summary
                     ),
-                    key_points=cached.get("key_points") or rule_ctx.key_points,
-                    why_it_matters=(
-                        cached.get("why_it_matters", "").strip() or rule_ctx.why_it_matters
+                    "key_points": (
+                        cached.get("key_points") if isinstance(cached.get("key_points"), list)
+                        else rule_ctx.key_points
                     ),
-                    entities=cached.get("entities") or rule_ctx.entities,
-                    visual_hint=(
-                        cached.get("visual_hint", "").strip() or rule_ctx.visual_hint
+                    "why_it_matters": _safe_str_or_fallback(
+                        cached.get("why_it_matters"), rule_ctx.why_it_matters
                     ),
-                    source_facts=cached.get("source_facts") or rule_ctx.source_facts,
-                    # v0.10: preserve material fields from rule context
-                    tags=rule_ctx.tags,
-                    authors=rule_ctx.authors,
-                    content_excerpt=rule_ctx.content_excerpt,
-                    external_links=rule_ctx.external_links,
-                    image_candidates=rule_ctx.image_candidates,
-                ),
-                success=True,
-                api_call_count=0,
-                cache_hit=True,
-            )
+                    "entities": (
+                        cached.get("entities") if isinstance(cached.get("entities"), list)
+                        else rule_ctx.entities
+                    ),
+                    "visual_hint": _safe_str_or_fallback(
+                        cached.get("visual_hint"), rule_ctx.visual_hint
+                    ),
+                    "source_facts": (
+                        cached.get("source_facts") if isinstance(cached.get("source_facts"), list)
+                        else rule_ctx.source_facts
+                    ),
+                    # Material fields always from rule context
+                    "tags": rule_ctx.tags,
+                    "authors": rule_ctx.authors,
+                    "content_excerpt": rule_ctx.content_excerpt,
+                    "external_links": rule_ctx.external_links,
+                    "image_candidates": rule_ctx.image_candidates,
+                }
+                try:
+                    cached_item = NewsContextItem.from_dict(cached_merged)
+                    return LLMEnhancementResult(
+                        item=cached_item, success=True, api_call_count=0, cache_hit=True,
+                    )
+                except (TypeError, ValueError):
+                    pass  # corrupt cache — fall through to LLM call
 
     tags = _material_list(item, "tags")
     authors = _material_list(item, "authors")
@@ -324,6 +371,15 @@ def _enhance_one_item_llm(
         if max_api_calls >= 0 and api_call_count >= max_api_calls:
             break
 
+        # Atomic quota reservation: try to reserve 1 call before each API attempt
+        if try_reserve is not None:
+            if not try_reserve(1):
+                if api_call_count == 0:
+                    return LLMEnhancementResult(
+                        item=rule_ctx, success=False, api_call_count=0, cache_hit=False
+                    )
+                break
+
         try:
             api_call_count += 1
             response = requests.post(
@@ -341,7 +397,14 @@ def _enhance_one_item_llm(
             )
             response.raise_for_status()
             data = response.json()
-            content = data["choices"][0]["message"]["content"].strip()
+
+            # v0.12: guard against malformed LLM responses (missing choices,
+            # non-string content, etc.) — degrade to retry/rule fallback.
+            try:
+                content = data["choices"][0]["message"]["content"].strip()
+            except (KeyError, IndexError, TypeError, AttributeError) as e:
+                logger.debug("LLM response parse error: %s", e)
+                continue
 
             # Try to parse JSON
             try:
@@ -349,38 +412,60 @@ def _enhance_one_item_llm(
             except json.JSONDecodeError:
                 json_match = re.search(r"\{.*\}", content, re.DOTALL)
                 if json_match:
-                    parsed = json.loads(json_match.group())
+                    try:
+                        parsed = json.loads(json_match.group())
+                    except (json.JSONDecodeError, TypeError):
+                        continue
                 else:
                     continue
 
-            enhanced = NewsContextItem(
-                item_id=rule_ctx.item_id,
-                deck_title=(
-                    parsed.get("deck_title", "").strip()
-                    or rule_ctx.deck_title
+            # v0.12: reject non-dict JSON (list, int, null, str) —
+            # .get() / .strip() calls below would crash on those.
+            if not isinstance(parsed, dict):
+                continue
+
+            # Build validated NewsContextItem by merging LLM-enhanced fields
+            # over rule context. _safe_str_or_fallback prevents crashes when
+            # the LLM returns non-string values (e.g. {"deck_title": 42}).
+            # from_dict() provides the final type validation layer.
+            merged = {
+                "item_id": rule_ctx.item_id,
+                "deck_title": _safe_str_or_fallback(
+                    parsed.get("deck_title"), rule_ctx.deck_title
                 ),
-                deck_summary=(
-                    parsed.get("deck_summary", "").strip()
-                    or rule_ctx.deck_summary
+                "deck_summary": _safe_str_or_fallback(
+                    parsed.get("deck_summary"), rule_ctx.deck_summary
                 ),
-                key_points=parsed.get("key_points") or rule_ctx.key_points,
-                why_it_matters=(
-                    parsed.get("why_it_matters", "").strip()
-                    or rule_ctx.why_it_matters
+                "key_points": (
+                    parsed.get("key_points") if isinstance(parsed.get("key_points"), list)
+                    else rule_ctx.key_points
                 ),
-                entities=parsed.get("entities") or rule_ctx.entities,
-                visual_hint=(
-                    parsed.get("visual_hint", "").strip()
-                    or rule_ctx.visual_hint
+                "why_it_matters": _safe_str_or_fallback(
+                    parsed.get("why_it_matters"), rule_ctx.why_it_matters
                 ),
-                source_facts=parsed.get("source_facts") or rule_ctx.source_facts,
-                # v0.10: preserve material fields from rule context
-                tags=rule_ctx.tags,
-                authors=rule_ctx.authors,
-                content_excerpt=rule_ctx.content_excerpt,
-                external_links=rule_ctx.external_links,
-                image_candidates=rule_ctx.image_candidates,
-            )
+                "entities": (
+                    parsed.get("entities") if isinstance(parsed.get("entities"), list)
+                    else rule_ctx.entities
+                ),
+                "visual_hint": _safe_str_or_fallback(
+                    parsed.get("visual_hint"), rule_ctx.visual_hint
+                ),
+                "source_facts": (
+                    parsed.get("source_facts") if isinstance(parsed.get("source_facts"), list)
+                    else rule_ctx.source_facts
+                ),
+                # Material fields always from rule context (not LLM-generated)
+                "tags": rule_ctx.tags,
+                "authors": rule_ctx.authors,
+                "content_excerpt": rule_ctx.content_excerpt,
+                "external_links": rule_ctx.external_links,
+                "image_candidates": rule_ctx.image_candidates,
+            }
+            try:
+                enhanced = NewsContextItem.from_dict(merged)
+            except (TypeError, ValueError) as e:
+                logger.debug("LLM enhancement field validation failed: %s", e)
+                continue
 
             # Cache successful result (non-blocking, stores full JSON)
             if cache is not None:
@@ -418,6 +503,7 @@ def build_enriched_context(
     items: list[dict[str, Any]],
     remaining_api_calls: int = -1,
     cache: PPTEnhancementCache | None = None,
+    try_reserve: Callable[[int], bool] | None = None,
 ) -> tuple[dict[str, NewsContextItem], str]:
     """Build enriched context for all items.
 
@@ -428,7 +514,11 @@ def build_enriched_context(
         config: Full configuration from config.yaml.
         items: List of items from selected.json.
         remaining_api_calls: Remaining LLM API calls for today (-1 = unlimited).
+                             Used as a soft check when try_reserve is not provided.
         cache: Optional PPTEnhancementCache instance for caching results.
+        try_reserve: Optional atomic quota reservation callback.
+                     When provided, preferred over remaining_api_calls soft check.
+                     Called with count=1 before each item's enhancement attempt.
 
     Returns:
         Tuple of (item_id -> NewsContextItem, enrichment_mode).
@@ -455,7 +545,8 @@ def build_enriched_context(
             item_max_calls = remaining_api_calls - total_api_calls
 
         result = _enhance_one_item_llm(
-            config, item, rule_ctx, cache=cache, max_api_calls=item_max_calls
+            config, item, rule_ctx, cache=cache, max_api_calls=item_max_calls,
+            try_reserve=try_reserve,
         )
 
         # Use actual api_call_count from result (accounts for retries)

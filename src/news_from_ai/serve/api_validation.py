@@ -1,0 +1,190 @@
+"""API response structure validation helpers.
+
+Each function validates a single response dict and returns a list of
+(field_path, expected_type, actual) tuples describing violations.
+This keeps handler logic clean and makes validation testable independently.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def check_status_response(data: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    """Check /api/status response structure.
+
+    Returns list of (field, expected_type, actual_value) violations.
+    """
+    violations: list[tuple[str, str, Any]] = []
+
+    # artifacts block must be present and contain boolean values
+    artifacts = data.get("artifacts")
+    if not isinstance(artifacts, dict):
+        violations.append(("artifacts", "dict", type(artifacts).__name__))
+    else:
+        artifact_fields = [
+            "raw_json", "candidate_json", "localized_candidate_json",
+            "selected_json", "ppt_html", "script_parts_json",
+            "audio_manifest_json", "audio_mp3", "ppt_project_dir",
+        ]
+        for f in artifact_fields:
+            if f not in artifacts:
+                violations.append((f"artifacts.{f}", "present", "(missing)"))
+            elif not isinstance(artifacts[f], bool):
+                violations.append((
+                    f"artifacts.{f}", "bool", type(artifacts[f]).__name__
+                ))
+
+    # Task state fields
+    _check_task_state_fields(data, "", violations)
+
+    return violations
+
+
+def check_candidate_response(data: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    """Check /api/candidate response structure.
+
+    Returns list of (field, expected_type, actual_value) violations.
+    """
+    violations: list[tuple[str, str, Any]] = []
+
+    # Must be a top-level dict
+    if not isinstance(data, dict):
+        violations.append(("(root)", "dict", type(data).__name__))
+        return violations
+
+    # Core fields
+    for field in ("date", "generated_at"):
+        val = data.get(field)
+        if not isinstance(val, str):
+            violations.append((field, "str", type(val).__name__ if val is not None else "None"))
+
+    # stats must be a dict with specific fields
+    stats = data.get("stats")
+    if not isinstance(stats, dict):
+        violations.append(("stats", "dict", type(stats).__name__))
+    else:
+        stat_fields = [
+            "total_crawled", "rejected_no_keyword", "rejected_promotional",
+            "new_items", "repeated_items", "expired_items", "selected_pool",
+        ]
+        for sf in stat_fields:
+            val = stats.get(sf)
+            if val is not None and not isinstance(val, (int, float)):
+                violations.append((f"stats.{sf}", "int/float", type(val).__name__))
+
+    # categories must be a dict (reject None — CandidateFile.from_dict would crash)
+    cats = data.get("categories")
+    if not isinstance(cats, dict):
+        violations.append(("categories", "dict", type(cats).__name__))
+
+    return violations
+
+
+def check_production_detail_response(
+    data: dict[str, Any],
+) -> list[tuple[str, str, Any]]:
+    """Check /api/production-detail response structure.
+
+    Returns list of (field, expected_type, actual_value) violations.
+    """
+    violations: list[tuple[str, str, Any]] = []
+
+    # selected_exists
+    if "selected_exists" not in data:
+        violations.append(("selected_exists", "present", "(missing)"))
+    elif not isinstance(data["selected_exists"], bool):
+        violations.append((
+            "selected_exists", "bool", type(data["selected_exists"]).__name__
+        ))
+
+    # items must be a list
+    items = data.get("items")
+    if not isinstance(items, list):
+        violations.append(("items", "list", type(items).__name__))
+
+    # materials_by_item_id must be a dict
+    mats = data.get("materials_by_item_id")
+    if not isinstance(mats, dict):
+        violations.append((
+            "materials_by_item_id", "dict", type(mats).__name__
+        ))
+
+    # artifacts must be a dict with boolean values
+    artifacts = data.get("artifacts")
+    if not isinstance(artifacts, dict):
+        violations.append(("artifacts", "dict", type(artifacts).__name__))
+    else:
+        for f in ("selected_json", "ppt_html", "script_parts_json",
+                   "audio_manifest_json", "audio_mp3", "ppt_project_dir"):
+            val = artifacts.get(f)
+            if not isinstance(val, bool):
+                violations.append((f"artifacts.{f}", "bool", type(val).__name__))
+
+    # timestamps must be a dict
+    timestamps = data.get("timestamps")
+    if not isinstance(timestamps, dict):
+        violations.append(("timestamps", "dict", type(timestamps).__name__))
+
+    # ppt_master_status must be a dict
+    pms = data.get("ppt_master_status")
+    if not isinstance(pms, dict):
+        violations.append((
+            "ppt_master_status", "dict", type(pms).__name__
+        ))
+
+    return violations
+
+
+# -- Internal helpers ----------------------------------------------------------
+
+
+def _check_task_state_fields(
+    data: dict[str, Any],
+    prefix: str,
+    violations: list[tuple[str, str, Any]],
+) -> None:
+    """Check standard task state fields in an API response dict."""
+    _expect_str_field(data, "status", prefix, violations)
+    _expect_str_field(data, "task_type", prefix, violations, nullable=True)
+    _expect_str_field(data, "step", prefix, violations, nullable=True)
+    _expect_str_field(data, "message", prefix, violations, nullable=True)
+    _expect_str_field(data, "error", prefix, violations, nullable=True)
+
+    pp = data.get("progress_percent")
+    if pp is not None and (not isinstance(pp, int) or isinstance(pp, bool)):
+        violations.append((f"{prefix}.progress_percent", "int/None", type(pp).__name__))
+
+    csi = data.get("current_step_index")
+    if csi is not None and (not isinstance(csi, int) or isinstance(csi, bool)):
+        violations.append((f"{prefix}.current_step_index", "int/None", type(csi).__name__))
+
+    ts = data.get("total_steps")
+    if ts is not None and (not isinstance(ts, int) or isinstance(ts, bool)):
+        violations.append((f"{prefix}.total_steps", "int/None", type(ts).__name__))
+
+    sl = data.get("step_label")
+    if sl is not None and not isinstance(sl, str):
+        violations.append((f"{prefix}.step_label", "str/None", type(sl).__name__))
+
+
+def _expect_str_field(
+    data: dict[str, Any],
+    field: str,
+    prefix: str,
+    violations: list[tuple[str, str, Any]],
+    nullable: bool = False,
+) -> None:
+    """Validate a field is str or (if nullable) str/None.
+
+    When nullable=False (default), a missing value (None key not present)
+    is flagged as a violation — the field is required.
+    """
+    val = data.get(field)
+    full_name = f"{prefix}.{field}" if prefix else field
+    if nullable and val is None:
+        return
+    if val is None:
+        violations.append((full_name, "str", "(missing)"))
+    elif not isinstance(val, str):
+        violations.append((full_name, "str/None", type(val).__name__))

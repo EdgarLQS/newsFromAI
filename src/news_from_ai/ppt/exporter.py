@@ -524,29 +524,26 @@ def export_ppt_project(
         script_parts_data = read_json(paths.script_parts_json)
 
     # 3. Build enriched context with PPT-specific cache and remaining quota
-    #    (priority lower than translation — use whatever calls remain)
+    #    (priority lower than translation — use whatever calls remain).
+    #    Uses TranslationQuota.try_reserve() for atomic preallocation so that
+    #    repeated exports cannot exceed daily_limit (v0.12 quota fix).
+    from news_from_ai.localization.cache import TranslationQuota
     from news_from_ai.ppt.enrich import PPTEnhancementCache
 
     cache = PPTEnhancementCache(paths.translation_cache_db)
     cache.cleanup_expired(config.get("llm", {}).get("cache_ttl_days", 7))
 
-    # Compute remaining API calls from localization stats
     daily_limit = config.get("llm", {}).get("daily_limit", 100)
     if daily_limit <= 0:
-        # Explicit limit of 0 or negative means no LLM calls allowed
-        remaining = 0
-    elif paths.localized_candidate_json.exists():
-        loc_data = read_json(paths.localized_candidate_json)
-        loc_stats = loc_data.get("localization_stats") or {}
-        used = (loc_stats.get("api_calls", 0) or 0)
-        remaining = max(0, daily_limit - used)
+        # No LLM calls allowed at all
+        enriched_context, enrichment_mode = build_enriched_context(
+            config, items, remaining_api_calls=0, cache=cache,
+        )
     else:
-        # No localization done yet, full quota available
-        remaining = daily_limit
-
-    enriched_context, enrichment_mode = build_enriched_context(
-        config, items, remaining_api_calls=remaining, cache=cache,
-    )
+        quota = TranslationQuota(paths.translation_cache_db, daily_limit)
+        enriched_context, enrichment_mode = build_enriched_context(
+            config, items, cache=cache, try_reserve=quota.try_reserve,
+        )
 
     # 4. Build deck outline (with script_parts notes if available)
     outline = build_deck_outline_with_script_parts(

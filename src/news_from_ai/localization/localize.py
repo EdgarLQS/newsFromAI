@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing import Any
 
 import requests
 
-from news_from_ai.localization.cache import TranslationCache, compute_cache_key
+from news_from_ai.localization.cache import TranslationCache, TranslationQuota, compute_cache_key
 from news_from_ai.models.candidate import CandidateFile, CandidateItem
 
 
@@ -26,7 +27,7 @@ class TranslationResult:
     status: str  # success / partial / failed / pending
     error: str | None = None
     cache_hit: bool = False  # Whether this result came from cache
-    api_called: bool = False  # Whether an actual API call was made
+    api_calls: int = 0  # Number of actual API calls made (including retries)
 
 
 def detect_partial_translation(original_text: str, translated_text: str) -> bool:
@@ -77,6 +78,8 @@ def call_llm_translation(
     title: str,
     summary: str,
     cache: TranslationCache,
+    remaining_calls: int = 100,
+    try_reserve: Callable[[int], bool] | None = None,
 ) -> TranslationResult:
     """Call LLM to translate title and summary to Chinese.
 
@@ -85,6 +88,10 @@ def call_llm_translation(
         title: Original English title
         summary: Original English summary
         cache: Translation cache instance
+        remaining_calls: Remaining daily API call budget. If <= 0,
+            the call is skipped and returned as "pending" so it can
+            be retried later. This prevents retries from exceeding the
+            daily_limit quota.
 
     Returns:
         TranslationResult with display_title, display_summary, and status
@@ -105,7 +112,17 @@ def call_llm_translation(
             display_summary=cached["display_summary"],
             status="success",  # Cache hit is always success
             cache_hit=True,
-            api_called=False,  # No API call needed
+            api_calls=0,  # No API call needed
+        )
+
+    # If no budget remaining, skip (so item stays pending for next run)
+    if remaining_calls <= 0:
+        return TranslationResult(
+            display_title=None,
+            display_summary=None,
+            status="pending",
+            error="Daily limit reached, skipped for retry",
+            api_calls=0,
         )
 
     # Get API key from environment
@@ -116,16 +133,46 @@ def call_llm_translation(
             display_summary=None,
             status="failed",
             error=f"Environment variable {api_key_env} not set",
-            api_called=False,  # No API call made
+            api_calls=0,  # No API call made
         )
 
     # Build prompt
     prompt = build_translation_prompt(title, summary)
 
+    # Cap retries to remaining budget (at least 1 attempt)
+    actual_max_retries = min(max_retries, max(0, remaining_calls - 1))
+
     # Call LLM API with retries
     last_error = None
-    for _attempt in range(max_retries + 1):
+    actual_api_calls = 0
+    for _attempt in range(actual_max_retries + 1):
+        # Atomic quota reservation (concurrency-safe hard cap)
+        if try_reserve is not None:
+            if not try_reserve(1):
+                # Budget exhausted — stop here
+                if actual_api_calls == 0:
+                    return TranslationResult(
+                        display_title=None,
+                        display_summary=None,
+                        status="pending",
+                        error="Daily limit reached",
+                        api_calls=0,
+                    )
+                break
+        elif actual_api_calls >= remaining_calls:
+            # No try_reserve callback, fall back to soft check
+            if actual_api_calls == 0:
+                return TranslationResult(
+                    display_title=None,
+                    display_summary=None,
+                    status="pending",
+                    error="Daily limit reached",
+                    api_calls=0,
+                )
+            break
+
         try:
+            actual_api_calls += 1
             response = requests.post(
                 f"{base_url}/chat/completions",
                 headers={
@@ -142,29 +189,67 @@ def call_llm_translation(
             response.raise_for_status()
             data = response.json()
 
-            # Extract content from response
-            content = data["choices"][0]["message"]["content"].strip()
+            # Extract content from response — handle malformed structure
+            try:
+                content = data["choices"][0]["message"]["content"]
+            except (KeyError, IndexError, TypeError) as e:
+                return TranslationResult(
+                    display_title=None,
+                    display_summary=None,
+                    status="failed",
+                    error=f"Unexpected LLM response structure: {e}",
+                    api_calls=actual_api_calls,
+                )
+            if not isinstance(content, str):
+                return TranslationResult(
+                    display_title=None,
+                    display_summary=None,
+                    status="failed",
+                    error=f"LLM response content is not a string: {type(content).__name__}",
+                    api_calls=actual_api_calls,
+                )
+            content = content.strip()
 
             # Try to parse JSON
             try:
                 result = json.loads(content)
-                display_title = result.get("display_title", "").strip()
-                display_summary = result.get("display_summary", "").strip()
+                # json.loads accepts any valid JSON (list, int, str, etc.).
+                # If the result is not a dict, result.get(...) would raise
+                # AttributeError — treat as parse failure and fall through
+                # to regex-based extraction.
+                if not isinstance(result, dict):
+                    raise json.JSONDecodeError("JSON is not an object", content, 0)
+                raw_title = result.get("display_title")
+                raw_summary = result.get("display_summary")
+                display_title = raw_title.strip() if isinstance(raw_title, str) else ""
+                display_summary = raw_summary.strip() if isinstance(raw_summary, str) else ""
             except json.JSONDecodeError:
                 # Try to extract JSON from response (handle nested objects)
                 json_match = re.search(r"\{.*\}", content, re.DOTALL)
                 if json_match:
                     try:
                         result = json.loads(json_match.group())
-                        display_title = result.get("display_title", "").strip()
-                        display_summary = result.get("display_summary", "").strip()
+                        if not isinstance(result, dict):
+                            return TranslationResult(
+                                display_title=None,
+                                display_summary=None,
+                                status="failed",
+                                error="Extracted JSON is not an object",
+                                api_calls=actual_api_calls,
+                            )
+                        raw_title = result.get("display_title")
+                        raw_summary = result.get("display_summary")
+                        display_title = raw_title.strip() if isinstance(raw_title, str) else ""
+                        display_summary = (
+                            raw_summary.strip() if isinstance(raw_summary, str) else ""
+                        )
                     except json.JSONDecodeError:
                         return TranslationResult(
                             display_title=None,
                             display_summary=None,
                             status="failed",
                             error="Failed to extract JSON from LLM response",
-                            api_called=True,  # API was called
+                            api_calls=actual_api_calls,
                         )
                 else:
                     return TranslationResult(
@@ -172,7 +257,7 @@ def call_llm_translation(
                         display_summary=None,
                         status="failed",
                         error="No JSON found in LLM response",
-                        api_called=True,  # API was called
+                        api_calls=actual_api_calls,
                     )
 
             # Check for empty results
@@ -182,7 +267,7 @@ def call_llm_translation(
                     display_summary=None,
                     status="failed",
                     error="LLM returned empty display_title or display_summary",
-                    api_called=True,  # API was called
+                    api_calls=actual_api_calls,  # API was called
                 )
 
             # Check for partial translation
@@ -199,7 +284,7 @@ def call_llm_translation(
                 display_title=display_title,
                 display_summary=display_summary,
                 status="partial" if is_partial else "success",
-                api_called=True,  # API was called
+                api_calls=actual_api_calls,  # API was called
             )
 
         except requests.exceptions.Timeout:
@@ -214,7 +299,7 @@ def call_llm_translation(
                     display_summary=None,
                     status="failed",
                     error=f"Authentication or quota error: {e}",
-                    api_called=True,  # API was called
+                    api_calls=actual_api_calls,  # API was called
                 )
             continue
 
@@ -224,7 +309,7 @@ def call_llm_translation(
         display_summary=None,
         status="pending",
         error=f"Failed after {max_retries} retries: {last_error}",
-        api_called=True,  # API calls were attempted
+        api_calls=actual_api_calls,
     )
 
 
@@ -277,13 +362,16 @@ def localize_candidate_file(
     # Sort by score descending (prioritize high-quality items)
     en_items_to_translate.sort(key=lambda x: x.score, reverse=True)
 
+    # Independent daily quota tracker (persisted in SQLite, survives force-run)
+    quota = TranslationQuota(cache_db, daily_limit)
+
     # Translate items
     stats = {
         "total_en": total_en_items,  # Total English items in candidate
         "to_translate": len(en_items_to_translate),  # Items needing translation
         "translated": 0,
         "cache_hits": 0,
-        "api_calls": 0,
+        "api_calls": quota.today_calls,  # Real cumulative count from SQLite
         "success": 0,
         "partial": 0,
         "failed": 0,
@@ -291,23 +379,19 @@ def localize_candidate_file(
     }
 
     for item in en_items_to_translate:
-        # Check daily limit BEFORE calling API (cache hits don't count)
-        # We need to peek if this would be a cache hit first
-        cache_key = compute_cache_key(llm_config.get("model", ""), item.title, item.summary)
-        would_be_cache_hit = cache.get(cache_key) is not None
-
-        if not would_be_cache_hit and stats["api_calls"] >= daily_limit:
-            # Would exceed daily limit, skip this item
-            break
-
-        result = call_llm_translation(config, item.title, item.summary, cache)
+        result = call_llm_translation(
+            config, item.title, item.summary, cache,
+            remaining_calls=quota.remaining,
+            try_reserve=quota.try_reserve,
+        )
 
         # Track cache hits vs actual API calls
         if result.cache_hit:
             stats["cache_hits"] += 1
-        if result.api_called:
-            # Only count as API call if we actually made the request
-            stats["api_calls"] += 1
+        if result.api_calls > 0:
+            # try_reserve inside call_llm_translation already atomically
+            # reserved the quota — no separate record_call needed.
+            stats["api_calls"] += result.api_calls
 
         item.translation_status = result.status
         if result.status in ("success", "partial"):
@@ -319,7 +403,7 @@ def localize_candidate_file(
             else:
                 stats["partial"] += 1
         elif result.status == "pending":
-            # Network errors kept as pending for retry
+            # Cache miss when quota exhausted, or network errors — keep for retry
             stats["pending"] += 1
         else:
             # Actual failures (auth errors, invalid JSON, etc.)

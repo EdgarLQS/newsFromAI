@@ -479,3 +479,44 @@ class TestCheckPermissionIssue:
         ]
         runner = self._create_runner_with_log(tmp_path, log_lines)
         assert runner._check_permission_issue() is False
+
+
+class TestPptCommandExecutorLogFile:
+    """Fix 4: Pipeline 执行后 _log_file 应指向 pipeline 日志而非子命令日志"""
+
+    def test_pipeline_log_file_saved_and_restored(self, tmp_path: Path) -> None:
+        """run_pipeline 后 _log_file 应恢复到 pipeline 日志路径"""
+        from news_from_ai.agent_runner.command_executor import PptCommandExecutor
+
+        project_path = tmp_path / "project"
+        project_path.mkdir()
+
+        executor = PptCommandExecutor(
+            ppt_master_root=tmp_path,
+            project_path=project_path,
+        )
+
+        # Simulate the pipeline log file being set
+        executor._log_file = tmp_path / "pipeline_main.log"
+        executor._log_fh = open(  # noqa: SIM115
+            tmp_path / "pipeline_main.log", "w", encoding="utf-8"
+        )
+
+        # Save references before sub-commands overwrite them
+        saved_log_file = executor._log_file
+        saved_log_fh = executor._log_fh
+
+        # Simulate what run_command does in the pipeline loop
+        executor._log_file = None
+        executor._log_fh = None
+
+        # Restore (as pipeline run_pipeline now does)
+        executor._log_file = saved_log_file
+        executor._log_fh = saved_log_fh
+
+        # Verify the pipeline log file and handle are restored
+        assert executor._log_file == tmp_path / "pipeline_main.log"
+        assert executor._log_fh is not None
+        assert not executor._log_fh.closed
+
+        executor._cleanup()

@@ -344,7 +344,10 @@ class PptCommandExecutor:
 
         任一命令失败则停止并返回该命令的结果。
         """
-        self._started_at = now_iso()
+        # Save pipeline start time BEFORE any run_command calls
+        # (run_command overwrites self._started_at on each invocation)
+        pipeline_started_at = now_iso()
+        self._started_at = pipeline_started_at
         log_path = self._init_log("pipeline")
 
         self._pipeline_write_log("# PPT Pipeline: notes → finalize → export")
@@ -363,7 +366,7 @@ class PptCommandExecutor:
                     command="pipeline",
                     error="流水线被用户取消",
                     log_path=str(log_path),
-                    started_at=self._started_at,
+                    started_at=pipeline_started_at,
                     finished_at=self._finished_at,
                     duration_seconds=total_duration,
                     artifacts=all_artifacts,
@@ -371,15 +374,19 @@ class PptCommandExecutor:
 
             self._pipeline_write_log(f"\n## Running: {cmd}")
 
-            # run_command 会覆盖 self._log_fh，需要保护 pipeline 日志句柄
-            pipeline_fh = self._log_fh
+            # run_command 会覆盖 self._log_fh 和 self._log_file，
+            # 需要在前后保存/恢复
+            saved_log_fh = self._log_fh
+            saved_log_file = self._log_file
             self._log_fh = None
+            self._log_file = None
 
             result = self.run_command(cmd, timeout=timeout)
             total_duration += result.duration_seconds
 
-            # 恢复 pipeline 日志句柄
-            self._log_fh = pipeline_fh
+            # 恢复 pipeline 日志句柄和文件路径
+            self._log_fh = saved_log_fh
+            self._log_file = saved_log_file
 
             self._pipeline_write_log(f"## {cmd} finished: {result.state.value}")
 
@@ -395,7 +402,7 @@ class PptCommandExecutor:
                     command="pipeline",
                     exit_code=result.exit_code,
                     log_path=str(log_path),
-                    started_at=self._started_at,
+                    started_at=pipeline_started_at,
                     finished_at=self._finished_at,
                     duration_seconds=total_duration,
                     error=f"流水线在 {cmd} 步骤失败: {result.error or ''}",
@@ -410,7 +417,7 @@ class PptCommandExecutor:
             command="pipeline",
             exit_code=0,
             log_path=str(log_path),
-            started_at=self._started_at,
+            started_at=pipeline_started_at,
             finished_at=self._finished_at,
             duration_seconds=total_duration,
             artifacts=all_artifacts,

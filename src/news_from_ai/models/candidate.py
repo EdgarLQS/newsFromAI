@@ -3,6 +3,66 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from news_from_ai.models.raw import (
+    _expect_list_of_dict,
+    _expect_list_of_str,
+    _expect_str,
+    _expect_str_or_none,
+    _expect_strict_str,
+)
+
+
+def _expect_int(value: Any, field: str) -> int:
+    """Ensure value is an int (safe conversion from float/str accepted).
+
+    Note: bool is rejected (bool is a subclass of int in Python but
+    semantically different — JSON booleans should not become counts).
+    """
+    if isinstance(value, bool):
+        raise TypeError(f"{field}: expected int, got bool")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if value == int(value):
+            return int(value)
+        raise TypeError(f"{field}: expected int, got float ({value})")
+    if isinstance(value, str):
+        try:
+            return int(value.strip())
+        except (ValueError, TypeError):
+            raise TypeError(f"{field}: expected int, got str ({value!r})") from None
+    raise TypeError(f"{field}: expected int, got {type(value).__name__}")
+
+
+def _expect_bool(value: Any, field: str) -> bool:
+    """Ensure value is a strict bool. Rejects int, str, None, etc.
+
+    This is important for fields like has_materials where
+    bool(\"false\") == True would silently corrupt data.
+    """
+    if isinstance(value, bool):
+        return value
+    raise TypeError(f"{field}: expected bool, got {type(value).__name__}")
+
+
+def _expect_dict_str_int(value: Any, field: str) -> dict[str, int]:
+    """Ensure value is a dict[str, int]."""
+    if isinstance(value, dict):
+        result: dict[str, int] = {}
+        for k, v in value.items():
+            if not isinstance(k, str):
+                raise TypeError(f"{field}[key]: expected str, got {type(k).__name__}")
+            result[k] = _expect_int(v, f"{field}[{k}]")
+        return result
+    raise TypeError(f"{field}: expected dict, got {type(value).__name__}")
+
+
+def _expect_dict_any(value: Any, field: str) -> dict[str, Any]:
+    """Ensure value is a dict (permissive: any key/value types accepted)."""
+    if isinstance(value, dict):
+        return value
+    raise TypeError(f"{field}: expected dict, got {type(value).__name__}")
+
 
 @dataclass
 class CandidateItem:
@@ -63,9 +123,83 @@ class CandidateItem:
         for key, default_value in defaults.items():
             if key not in data:
                 data[key] = default_value
+
+        # --- Type validation with safe conversion ---
+        # Required string fields — all non-empty, reject None
+        data["id"] = _expect_strict_str(data["id"], "id")
+        data["cluster_id"] = _expect_strict_str(data["cluster_id"], "cluster_id")
+        data["category"] = _expect_strict_str(data["category"], "category")
+        data["title"] = _expect_strict_str(data["title"], "title")
+        data["summary"] = _expect_str(data["summary"], "summary")
+        data["source_id"] = _expect_strict_str(data["source_id"], "source_id")
+        data["source_name"] = _expect_strict_str(data["source_name"], "source_name")
+        data["source_type"] = _expect_strict_str(data["source_type"], "source_type")
+        data["source_tier"] = _expect_strict_str(data["source_tier"], "source_tier")
+        data["url"] = _expect_strict_str(data["url"], "url")
+        data["published_at"] = _expect_strict_str(data["published_at"], "published_at")
+        data["first_seen"] = _expect_strict_str(data["first_seen"], "first_seen")
+        data["event_status"] = _expect_strict_str(data["event_status"], "event_status")
+        data["freshness_status"] = _expect_strict_str(
+            data["freshness_status"], "freshness_status"
+        )
+        data["priority_label"] = _expect_strict_str(
+            data["priority_label"], "priority_label"
+        )
+
+        # v0.3 localization field — lang must be str, reject None
+        data["lang"] = _expect_str(data["lang"], "lang")
+        if data["lang"] == "":
+            # None/null was silently converted to "" by _expect_str — reject it
+            # so corrupt data doesn't silently fall through to localization logic
+            raise TypeError("lang: expected str, got None")
+
+        # Optional display/translation fields (None = not yet localized)
+        data["display_title"] = _expect_str_or_none(
+            data.get("display_title"), "display_title"
+        )
+        data["display_summary"] = _expect_str_or_none(
+            data.get("display_summary"), "display_summary"
+        )
+        # Reject None for translation_status — it's a required enum field
+        raw_ts = data.get("translation_status", "pending")
+        if raw_ts is None:
+            raise TypeError("translation_status: expected str, got None")
+        data["translation_status"] = _expect_str(raw_ts, "translation_status")
+
+        # Numeric fields
+        data["repeat_count"] = _expect_int(data["repeat_count"], "repeat_count")
+        data["score"] = _expect_int(data["score"], "score")
+
+        # Collection fields
+        data["multi_sources"] = _expect_list_of_str(data["multi_sources"], "multi_sources")
+        data["score_breakdown"] = _expect_dict_str_int(
+            data.get("score_breakdown", {}), "score_breakdown"
+        )
+
         # Ensure score_breakdown has content_quality
-        if "score_breakdown" in data and "content_quality" not in data["score_breakdown"]:
+        if "content_quality" not in data["score_breakdown"]:
             data["score_breakdown"]["content_quality"] = 0
+
+        # v0.10 material fields
+        data["tags"] = _expect_list_of_str(
+            data["tags"] if data.get("tags") is not None else [], "tags"
+        )
+        data["authors"] = _expect_list_of_str(
+            data["authors"] if data.get("authors") is not None else [], "authors"
+        )
+        data["has_materials"] = _expect_bool(data["has_materials"], "has_materials")
+        data["content_excerpt"] = _expect_str_or_none(
+            data["content_excerpt"], "content_excerpt"
+        )
+        data["external_links"] = _expect_list_of_str(
+            data["external_links"] if data.get("external_links") is not None else [],
+            "external_links",
+        )
+        data["image_candidates"] = _expect_list_of_dict(
+            data["image_candidates"] if data.get("image_candidates") is not None else [],
+            "image_candidates",
+        )
+
         return cls(**data)
 
 
@@ -110,20 +244,86 @@ class CandidateFile:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CandidateFile:
-        categories = {
-            cat_id: CandidateCategory(
-                name=cat_data["name"],
-                description=cat_data["description"],
-                order=cat_data["order"],
-                items=[CandidateItem.from_dict(item) for item in cat_data["items"]],
+        # Type validation for top-level fields
+        if not isinstance(data, dict):
+            raise TypeError(
+                f"CandidateFile.from_dict: expected dict, got {type(data).__name__}"
             )
-            for cat_id, cat_data in data["categories"].items()
-        }
+        if "categories" not in data:
+            raise ValueError("CandidateFile.from_dict: missing required field 'categories'")
+
+        # Validate top-level scalar fields
+        raw_date = _expect_str(data.get("date", ""), "date")
+        raw_generated_at = _expect_str(data.get("generated_at", ""), "generated_at")
+
+        cats_data = data["categories"]
+        if not isinstance(cats_data, dict):
+            raise TypeError(
+                f"CandidateFile.from_dict: 'categories' expected dict, "
+                f"got {type(cats_data).__name__}"
+            )
+
+        # Validate localization_stats: must be None or dict[str, int]
+        raw_localization_stats = data.get("localization_stats")
+        if raw_localization_stats is not None:
+            if not isinstance(raw_localization_stats, dict):
+                raise TypeError(
+                    "CandidateFile.from_dict: 'localization_stats' expected dict/None, "
+                    f"got {type(raw_localization_stats).__name__}"
+                )
+            # Validate all values are int (v0.12 contract fix)
+            for k, v in raw_localization_stats.items():
+                if not isinstance(k, str):
+                    raise TypeError(
+                        f"localization_stats key expected str, got {type(k).__name__} ({k!r})"
+                    )
+                if isinstance(v, bool):
+                    raise TypeError(
+                        f"localization_stats[{k}] expected int, got bool ({v!r})"
+                    )
+                if not isinstance(v, int):
+                    raise TypeError(
+                        f"localization_stats[{k}] expected int, got {type(v).__name__} ({v!r})"
+                    )
+
+        categories: dict[str, CandidateCategory] = {}
+        for cat_id, cat_data in cats_data.items():
+            # Validate category id
+            if not isinstance(cat_id, str):
+                raise TypeError(
+                    f"CandidateFile.from_dict: category key expected str, "
+                    f"got {type(cat_id).__name__} ({cat_id!r})"
+                )
+
+            # Validate category value is a dict
+            if not isinstance(cat_data, dict):
+                raise TypeError(
+                    f"CandidateFile.from_dict: categories.{cat_id} expected dict, "
+                    f"got {type(cat_data).__name__}"
+                )
+
+            # Validate items list before iterating
+            raw_items = cat_data.get("items", [])
+            if not isinstance(raw_items, list):
+                raise TypeError(
+                    f"CandidateFile.from_dict: categories.{cat_id}.items expected list, "
+                    f"got {type(raw_items).__name__}"
+                )
+
+            categories[cat_id] = CandidateCategory(
+                name=_expect_strict_str(cat_data["name"], f"categories.{cat_id}.name"),
+                description=_expect_str(
+                    cat_data.get("description", ""), f"categories.{cat_id}.description"
+                ),
+                order=_expect_int(cat_data.get("order", 0), f"categories.{cat_id}.order"),
+                items=[CandidateItem.from_dict(item) for item in raw_items],
+            )
+
         return cls(
-            date=data["date"],
-            generated_at=data["generated_at"],
-            stats=data["stats"],
+            date=raw_date,
+            generated_at=raw_generated_at,
+            stats=_expect_dict_any(data.get("stats", {}), "stats"),
             categories=categories,
-            localization_stats=data.get("localization_stats"),
+            localization_stats=raw_localization_stats,
         )
 
