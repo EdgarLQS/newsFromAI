@@ -914,7 +914,9 @@ class TestPptOutlineSaveConfirm:
             {"ppt_outline": outline_data},
         )
         assert status == HTTPStatus.BAD_REQUEST
-        assert "order 不连续" in resp.get("error", "") or "order 不连续" in str(resp.get("details", ""))
+        err = resp.get("error", "")
+        details = str(resp.get("details", ""))
+        assert "order 不连续" in err or "order 不连续" in details
 
     def test_save_ppt_outline_marks_image_prompts_stale(self, handler, mock_paths):
         """保存大纲后 image prompts 标记为 stale"""

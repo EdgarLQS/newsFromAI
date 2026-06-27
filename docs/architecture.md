@@ -24,6 +24,16 @@
   -> output/YYYY-MM-DD/script.md
   -> output/YYYY-MM-DD/script_parts.json
   -> output/YYYY-MM-DD/audio.mp3
+
+制作层（v0.13）
+  -> output/YYYY-MM-DD/production_state.json
+  -> output/YYYY-MM-DD/event_translations.json
+  -> output/YYYY-MM-DD/event_scripts.json
+
+PPT 大纲层（v0.14）
+  -> output/YYYY-MM-DD/ppt_outline.json
+  -> output/YYYY-MM-DD/image_prompts.json
+  -> output/YYYY-MM-DD/ppt_style.json
 ```
 
 ## 各层职责
@@ -33,7 +43,7 @@
 - 来源定义在 `config.yaml`
 - 支持 RSS / Web / API 来源
 - 输出完整原始抓取结果，不在这一层做内容裁剪
-- 下一步 `v0.10` 计划增强 feed 已有素材：作者、标签、正文片段、外链和图片候选
+- 已增强 feed 素材提取：作者、标签、正文片段、外链和图片候选（v0.10）
 
 整理层：
 
@@ -50,9 +60,22 @@
 
 展示层：
 
-- 工作台提供唯一人工入口
-- 负责候选浏览、保存选择、生成 PPT HTML、播报稿、音频
-- 负责导出 `ppt-master` 项目包，并跟踪 PPT 产物状态
+- 根工作台 `/` 作为唯一人工入口，负责采集、整理、本地化、选题和保存选择
+- 生成 PPT HTML、播报稿、音频
+- 导出 `ppt-master` 项目包，并跟踪 PPT 产物状态
+
+制作层（v0.13）：
+
+- `production_state.json` 管理制作项目状态（翻译、稿件、确认、总稿）
+- `event_translations.json` 存储单条新闻翻译结果
+- `event_scripts.json` 存储单条播报稿
+
+PPT 大纲层（v0.14）：
+
+- `ppt_outline.json` 存储 PPT 内容结构（slides、消息、要点）
+- `image_prompts.json` 存储每页的视觉提示词（中英文）
+- `ppt_style.json` 存储风格规范（颜色、字体、视觉规则）
+- 状态统一由 `production_state.ppt_outline_status` 管理（not_started/draft/ready/stale/failed）
 
 ## 关键数据与状态
 
@@ -66,7 +89,7 @@
 - `display_title`
 - `display_summary`
 - `translation_status`
-- `v0.10` 计划新增轻量素材提示：`authors`、`tags`、`has_materials`、`content_excerpt`
+- `v0.10` 已新增轻量素材提示：`authors`、`tags`、`has_materials`、`content_excerpt`
 
 候选统计字段：
 
@@ -90,17 +113,20 @@ PPT 状态：
 PPT 分析素材：
 
 - 当前项目包使用 `analysis/news_context.json` 作为 PPT 分析入口
-- `v0.10` 计划增强该文件，而不是新增默认 `materials.json`
+- `v0.10` 已增强该文件（tags/authors/content_excerpt/external_links/image_candidates）
 - 图片候选只做 URL 和元数据记录，不默认下载图片
 
 ## 当前推荐工作流
 
 1. `news-ai serve --date YYYY-MM-DD`
-2. 在工作台执行 `collect -> curate -> localize`
-3. 勾选新闻并保存 `selected.json`
-4. 生成 `ppt.html`、`script.md`、`script_parts.json`
-5. 如需音频，生成 `audio.mp3`
-6. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
+2. 在根工作台执行 `collect -> curate -> localize`
+3. 勾选新闻并保存 `selected.json`（自动进入 `/production` 制作页）
+4. 在 `/production` 页完成：翻译 → 生成播报稿 → 确认每条新闻
+5. 生成总播报稿（`script.md` + `script_parts.json`）
+6. 生成 PPT 大纲与图片提示词（`ppt_outline.json` + `image_prompts.json`）
+7. 生成 `ppt.html`
+8. 如需音频，生成 `audio.mp3`
+9. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
 
 ## 关键设计决策
 
@@ -110,9 +136,15 @@ PPT 分析素材：
 - 工作台所有写操作共享同一把写任务锁，避免文件竞争。
 - 自动流程允许部分完成，使用明确状态表达 `partial`、`failed`、`stale_*` 等情况。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
+- v0.14 根工作台与制作页职责拆分：根工作台只负责采集/整理/选题，制作能力统一归属 `/production`。
+- v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，`ppt_outline.json` 不含 outline_status 字段。
+- v0.14 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
 
 ## 当前已知风险
 
 - `v0.9.1` 真实链路尚未完全验收。
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。
 - README 与协作文档必须始终同步当前版本状态，避免入口信息滞后。
+- v0.14 PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
+- `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
+- `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长。

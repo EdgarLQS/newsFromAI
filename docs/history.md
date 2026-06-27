@@ -192,3 +192,45 @@
   - handler 导入 `NewsContextItem` 时用了不存在的 `news_from_ai.models.news_context` 路径，异常被捕获所以测试看起来正常但素材始终降级。
 - 遗留问题：
   - 缺少成功总稿、批量部分失败、reconcile 内容变化、真实 news_context 素材读取等回归测试。
+
+## v0.14 PPT 大纲与图片提示词（已实施 ✅）
+
+- 目标：把确认后的新闻和播报稿转换成可审查、可编辑、可交给 ppt-master 的 PPT 内容结构和视觉提示词。
+- 状态：已实施。545 项测试通过，ruff/mypy 零告警。新增 51 个测试。
+- 新增模块：
+  - `ppt_outline/models.py` — PptSlide/PptOutlineFile/ImagePromptItem/ImagePromptsFile/PptStyleFile 数据模型
+  - `ppt_outline/validators.py` — 三层校验（validate_ppt_outline/validate_image_prompts/validate_save_ppt_outline_request）
+  - `ppt_outline/outline_builder.py` — LLM 驱动的 PPT 大纲生成（cover/key_signals/news_event/outro）
+  - `ppt_outline/image_prompt_builder.py` — 逐 slide LLM 生成中英文视觉提示词
+  - `ppt_outline/style.py` — 默认风格配置（ai_news_editorial，蓝白灰 16:9）
+- 新增文件路径：
+  - `output/YYYY-MM-DD/ppt_outline.json`
+  - `output/YYYY-MM-DD/image_prompts.json`
+  - `output/YYYY-MM-DD/ppt_style.json`
+- 新增 API 端点：
+  - `POST /api/production/generate-ppt-outline` — 同步生成 PPT 大纲 + 图片提示词
+  - `POST /api/production/save-ppt-outline` — 保存人工编辑后的大纲，级联标记 prompts stale
+  - `POST /api/production/confirm-ppt-outline` — 确认大纲（校验 outline + prompts 完整性）
+  - `POST /api/production/regenerate-image-prompts` — 重新生成提示词，状态回 draft
+- 关键决策：
+  - `production_state.ppt_outline_status` 为唯一权威源，`ppt_outline.json` 不存储 outline_status。
+  - 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
+  - 制作能力统一归属 `/production`，根工作台移除旧生产按钮和 PPT Agent JS。
+  - stale 级联：items/add/disable/restore/reorder/save-script/generate-script/generate-final-script 自动触发 PPT 大纲 stale。
+  - v0.14 只接受 status=not_generated 的 prompt 参与确认，stale prompt 拒绝确认。
+  - 图片提示词只支持查看和重新生成，不提供逐条编辑保存接口。
+- 踩坑与修复（代码审查发现的 10 项 Bug 均已修复并附加回归测试）：
+  1. **script_parts 传入 list 类型崩溃**：`outline_builder._compute_source_hash` 能处理 list/dict 两种 script_parts 结构。
+  2. **save-outline 未覆盖 prompts 全部 status**：保存大纲时将所有 prompt（含 generated 和无 status 字段的）标记为 stale。
+  3. **confirm 缺失 production_state 时崩溃**：确认时校验 production_state 存在，缺失时返回具体错误。
+  4. **add-items 未触发 PPT stale 级联**：`_production_add_items` 末尾调用 `mark_ppt_outline_stale_if_needed`。
+  5. **style_name 参数未传递**：`get_style` 在未知风格名时正确回退默认风。
+  6. **regenerate-image-prompts 未更新状态为 draft**：regenerate 后在 handler 中调用 `set_ppt_outline_status("draft")`。
+  7. **损坏的 image_prompts.json 让 confirm 整个崩溃**：confirm 中读取 prompts 文件时用 try/except 包裹，损坏时返回清晰错误。
+  8. **save-outline 未更新 updated_at**：保存时始终覆盖 updated_at 为当前时间。
+  9. **save-outline 未通过模型校验**：保存前通过 `PptOutlineFile.from_dict` 校验数据完整性（含拒绝 outline_status 字段）。
+  10. **stale prompts 仍可通过 confirm**：`validate_image_prompts` 检查每个 news_event slide 的 prompt 状态，stale 则拒绝确认。
+- 遗留问题：
+  - PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
+  - `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值，v0.14 未实际写入。
+  - `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长，未实现批量并发。

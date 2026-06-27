@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.13` 生产制作流程已实施（制作编排 API、模型契约加固、总稿生成、stale 检测；7 项 P1/P2 缺陷已修复），494 项测试通过；下一步是 `v0.14` PPT 大纲图片提示词。
+- 当前状态：`v0.14` PPT 大纲与图片提示词已实施（新模块 ppt_outline、4 个新 API、stale 级联、阶段式三栏制作台、工作台职责拆分），545 项测试通过，ruff/mypy 零告警；下一步是 `v0.15` PPT 项目生成。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -18,6 +18,9 @@
   - `output/YYYY-MM-DD/production_state.json`
   - `output/YYYY-MM-DD/event_translations.json`
   - `output/YYYY-MM-DD/event_scripts.json`
+  - `output/YYYY-MM-DD/ppt_outline.json`
+  - `output/YYYY-MM-DD/image_prompts.json`
+  - `output/YYYY-MM-DD/ppt_style.json`
 
 ## 环境与常用命令
 
@@ -49,16 +52,15 @@ news-ai render-audio --date 2026-06-25
 整理层      -> data/YYYY-MM-DD/candidate.json
 本地化层    -> data/YYYY-MM-DD/localized_candidate.json
 展示层      -> output/YYYY-MM-DD/{selected.json,ppt.html,script.md,script_parts.json}
+制作层      -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json}
+PPT 大纲层  -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_style.json}
 ```
 
-工作台与制作详情页负责：
+工作台与制作详情页分工明确：
 
-- 运行 `collect -> curate -> localize`
-- 浏览候选池并保存 `selected.json`
-- 生成 PPT HTML、播报稿、音频
-- 导出 `ppt-master` 项目包
-- 驱动 Claude Runner 和 `ppt-master` 后处理命令
-- `/production` 页面展示已选新闻详情、素材、产物状态、时间线和任务进度
+- 根工作台 `/` 负责：采集、整理、本地化、选题、保存选择
+- 制作页 `/production` 负责：新闻确认、单条播报稿、总播报稿、PPT 大纲与图片提示词
+- 后续阶段（v0.15 PPT 项目、v0.16 音频、v0.17 视频）按独立阶段接入 `/production`
 
 ## 当前仍生效的关键决策
 
@@ -70,13 +72,17 @@ news-ai render-audio --date 2026-06-25
 - 音频产物由 `script_parts.json` 驱动，`audio_manifest.json` 用 `script_parts_hash` 防止输入变更后复用旧音频。
 - PPT 生成采用双仓分工：`newsFromAI` 负责内容、项目包和状态；`ppt-master` 负责真实 PPT 页面生成和导出。
 - 详情页素材数据采用三层回退：`news_context.json`（按 `item_id` 键）→ `selected.items` 自带 v0.10 字段 → 空。API 层聚合后通过 `materials_by_item_id` 一次返回。
+- `v0.14` ppt_outline_status 以 `production_state.json` 为唯一权威源，`ppt_outline.json` 不含 outline_status 字段。
+- `v0.14` 阶段式三栏原则：顶部显示全局状态和阶段导航，左侧导航当前阶段对象，中间展示当前对象内容，右侧只展示当前阶段可执行动作。
+- `v0.14` 制作能力统一归属 `/production`，根工作台不再承载生成播报、音频、PPT 项目、Agent 制作及后处理等生产控制按钮。
 
 ## 当前已知风险
 
 - 生产页的进度轮询采用 2s/5s 心跳，没有 WebSocket，轮询间隔在快速任务中可能不够平滑。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
 - 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。
-- PPT 大纲图片提示词的执行计划已经就绪，但尚未实现。
+- PPT 大纲图片提示词已实施但尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围），当前 image_prompts.json 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
+- `image_prompt_builder.py` 逐 slide 调用 LLM，新闻数量多时耗时可能较长，且当前未实现批量并发。
 
 ## 守则
 
@@ -89,3 +95,4 @@ news-ai render-audio --date 2026-06-25
 - 文档索引：`docs/README.md`
 - 当前计划：`docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md`
 - 上一计划：`docs/2026-06-27-v0.13-production-composer-plan.md`
+- 下一计划：待定（v0.15 PPT 项目生成）
