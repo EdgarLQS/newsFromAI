@@ -415,7 +415,7 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
         task_state_manager.update(message="正在生成总播报稿",
             progress_percent=10, current_step_index=1, total_steps=2,
             step_label="正在聚合稿件")
-        from news_from_ai.storage.json_io import write_json
+        from news_from_ai.storage.json_io import write_json_atomic
 
         # 加载 production_state
         state = load_production_state(paths)
@@ -551,7 +551,7 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
         paths.script_md.write_text(script_content, encoding="utf-8")
         logger.info(f"已生成总播报稿: {paths.script_md}")
 
-        write_json(paths.script_parts_json, script_parts)
+        write_json_atomic(paths.script_parts_json, script_parts)
         logger.info(f"已生成稿件分段: {paths.script_parts_json}")
 
         task_state_manager.update(progress_percent=90, current_step_index=2,
@@ -710,11 +710,11 @@ def export_ppt_project_task(
 def _run_collect(config: dict[str, Any], paths: Any) -> None:
     """执行采集步骤"""
     from news_from_ai.acquisition.rss_fetcher import collect_rss
-    from news_from_ai.storage.json_io import write_json
+    from news_from_ai.storage.json_io import write_json_atomic
 
     paths.ensure_data_dir()
     raw_items = collect_rss(config, paths.runtime_db)
-    write_json(paths.raw_json, [item.to_dict() for item in raw_items])
+    write_json_atomic(paths.raw_json, [item.to_dict() for item in raw_items])
     logger.info(f"采集完成: {paths.raw_json} ({len(raw_items)} 条)")
 
 
@@ -722,7 +722,7 @@ def _run_curate(config: dict[str, Any], paths: Any) -> None:
     """执行整理步骤"""
     from news_from_ai.curation.pipeline import curate_raw_items
     from news_from_ai.models.raw import RawItem
-    from news_from_ai.storage.json_io import read_json, write_json
+    from news_from_ai.storage.json_io import read_json, write_json_atomic
 
     raw_data = read_json(paths.raw_json)
     raw_items = [RawItem.from_dict(item) for item in raw_data]
@@ -733,7 +733,7 @@ def _run_curate(config: dict[str, Any], paths: Any) -> None:
         seen_db=paths.seen_titles_db,
         clusters_db=paths.story_clusters_db,
     )
-    write_json(paths.candidate_json, candidate.to_dict())
+    write_json_atomic(paths.candidate_json, candidate.to_dict())
     logger.info(f"整理完成: {paths.candidate_json} ({candidate.stats['selected_pool']} 条候选)")
 
 
@@ -741,7 +741,7 @@ def _run_localize(config: dict[str, Any], paths: Any) -> None:
     """执行本地化步骤"""
     from news_from_ai.localization import localize_candidate_file
     from news_from_ai.models.candidate import CandidateFile
-    from news_from_ai.storage.json_io import read_json, write_json
+    from news_from_ai.storage.json_io import read_json, write_json_atomic
 
     # 加载 candidate.json
     candidate_data = read_json(paths.candidate_json)
@@ -756,5 +756,5 @@ def _run_localize(config: dict[str, Any], paths: Any) -> None:
     localized_candidate.localization_stats = stats
 
     # 保存结果
-    write_json(paths.localized_candidate_json, localized_candidate.to_dict())
+    write_json_atomic(paths.localized_candidate_json, localized_candidate.to_dict())
     logger.info(f"本地化完成: {paths.localized_candidate_json}")

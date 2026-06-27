@@ -18,7 +18,7 @@ from news_from_ai.rendering.script import render_script
 from news_from_ai.rendering.selection_page import render_selection_page
 from news_from_ai.rendering.slides import render_slides
 from news_from_ai.scheduling import get_scheduler_backend
-from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.json_io import read_json, write_json_atomic
 from news_from_ai.storage.paths import date_paths
 
 
@@ -243,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
 def collect(config: dict[str, Any], paths: Any) -> None:
     paths.ensure_data_dir()
     raw_items = collect_rss(config, paths.runtime_db)
-    write_json(paths.raw_json, [item.to_dict() for item in raw_items])
+    write_json_atomic(paths.raw_json, [item.to_dict() for item in raw_items])
     print(f"采集完成: {paths.raw_json} ({len(raw_items)} 条)")
 
 
@@ -257,7 +257,7 @@ def curate(config: dict[str, Any], paths: Any) -> None:
         seen_db=paths.seen_titles_db,
         clusters_db=paths.story_clusters_db,
     )
-    write_json(paths.candidate_json, candidate.to_dict())
+    write_json_atomic(paths.candidate_json, candidate.to_dict())
     print(f"整理完成: {paths.candidate_json} ({candidate.stats['selected_pool']} 条候选)")
 
 
@@ -326,7 +326,7 @@ def localize(
     localized_candidate.localization_stats = stats
 
     # Save localized candidate
-    write_json(paths.localized_candidate_json, localized_candidate.to_dict())
+    write_json_atomic(paths.localized_candidate_json, localized_candidate.to_dict())
 
     # Print statistics
     print(f"本地化完成: {paths.localized_candidate_json}")
@@ -610,7 +610,7 @@ def auto_select(config: dict[str, Any], paths: Any, count: int = 8) -> None:
     # v0.3: Use localized candidate if available, with partial fallback
     candidate_data = _load_candidate_for_rendering(paths)
     selected = build_auto_selection(candidate_data, count=count, config=config)
-    write_json(paths.selected_json, selected.to_dict())
+    write_json_atomic(paths.selected_json, selected.to_dict())
     print(f"自动筛选完成: {paths.selected_json} ({len(selected.items)} 条)")
 
 

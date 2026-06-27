@@ -37,7 +37,7 @@ from news_from_ai.ppt.ppt_master import (
     resolve_ppt_master_root,
     status_display_name,
 )
-from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.json_io import read_json, write_json_atomic
 
 
 def _project_name(date_str: str) -> str:
@@ -259,7 +259,7 @@ def _write_news_context(
 
     # Convert NewsContextItem objects to dicts
     items_list = [ctx.to_dict() for ctx in context_dict.values()]
-    write_json(analysis_dir / "news_context.json", items_list)
+    write_json_atomic(analysis_dir / "news_context.json", items_list)
 
 
 def _write_handoff_md(
@@ -480,7 +480,7 @@ def _write_manifest(
         "project_hash": project_hash,
     }
 
-    write_json(target_dir / "ppt_master_manifest.json", manifest)
+    write_json_atomic(target_dir / "ppt_master_manifest.json", manifest)
 
 
 def _ensure_images_dir(target_dir: Path) -> None:

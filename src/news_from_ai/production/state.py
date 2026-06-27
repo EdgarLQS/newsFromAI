@@ -14,7 +14,7 @@ from news_from_ai.production.models import (
     TranslationFile,
     TranslationItem,
 )
-from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.json_io import read_json, write_json_atomic
 
 try:
     from datetime import UTC
@@ -79,7 +79,7 @@ def save_production_state(paths: Any, state: ProductionStateFile) -> None:
     """保存 production_state.json"""
     state.updated_at = _now_iso()
     paths.ensure_output_dir()
-    write_json(paths.production_state_json, state.to_dict())
+    write_json_atomic(paths.production_state_json, state.to_dict())
 
 
 def initialize_from_selected(paths: Any, selected_data: dict[str, Any]) -> ProductionStateFile:
@@ -496,7 +496,7 @@ def save_translation(
         ))
 
     paths.ensure_output_dir()
-    write_json(paths.event_translations_json, translations.to_dict())
+    write_json_atomic(paths.event_translations_json, translations.to_dict())
 
     # Update production_state
     state = load_production_state(paths)
@@ -547,7 +547,7 @@ def save_script(
         ))
 
     paths.ensure_output_dir()
-    write_json(paths.event_scripts_json, scripts.to_dict())
+    write_json_atomic(paths.event_scripts_json, scripts.to_dict())
 
     # Update production_state
     state = load_production_state(paths)

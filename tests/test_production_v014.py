@@ -378,6 +378,19 @@ class TestPptOutlineValidators:
         errors = validate_ppt_outline(outline, ["n1"])
         assert any("slide_id 不唯一" in e for e in errors)
 
+    def test_ppt_outline_rejects_unsafe_slide_id(self):
+        from news_from_ai.ppt_outline.models import PptSlide
+
+        with pytest.raises(ValueError, match="slide_id"):
+            PptSlide.from_dict(
+                {
+                    "slide_id": 'bad"id',
+                    "type": "cover",
+                    "order": 1,
+                    "title": "A",
+                }
+            )
+
     def test_ppt_outline_validate_order_continuous(self):
         from news_from_ai.ppt_outline.models import PptOutlineFile, PptSlide
         from news_from_ai.ppt_outline.validators import validate_ppt_outline
@@ -1936,3 +1949,322 @@ class TestPptBugFixes:
             "POST", "/api/production/save-ppt-outline", {"ppt_outline": valid_data}
         )
         assert status == HTTPStatus.OK
+
+    def test_bug9_save_rejects_unsafe_slide_id(self, handler, mock_paths):
+        """Bug 9: save 接口拒绝不安全的 slide_id"""
+        from news_from_ai.production.state import initialize_from_selected
+
+        initialize_from_selected(mock_paths, {
+            "date": "2026-06-27", "selected_at": "",
+            "items": [{
+                "id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                "url": "", "category": "llm", "cluster_id": "c1",
+                "published_at": "", "first_seen": "", "repeat_count": 1,
+                "multi_sources": [], "event_status": "new_event",
+                "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                "priority_label": "high", "lang": "en",
+            }],
+        })
+
+        bad_data = {
+            "date": "2026-06-27", "version": 1, "title": "Test", "subtitle": "",
+            "source_hash": "abc",
+            "slides": [
+                {"slide_id": 'bad"id', "type": "cover", "order": 1, "title": "Cover"},
+            ],
+            "created_at": "2026-06-27T10:00:00Z",
+            "updated_at": "2026-06-27T10:00:00Z",
+        }
+        status, resp = handler.handle_request(
+            "POST", "/api/production/save-ppt-outline", {"ppt_outline": bad_data}
+        )
+        assert status == HTTPStatus.BAD_REQUEST
+        assert "slide_id" in resp.get("error", "") or any(
+            "slide_id" in detail for detail in resp.get("details", [])
+        )
+
+
+# ═══════════════════════════════════════════════════════════════════
+# v0.14.5 补充测试：状态权威源与 stale 级联
+# ═══════════════════════════════════════════════════════════════════
+
+
+class TestProductionStateAuthority:
+    """测试 production_state.json 是状态权威源"""
+
+    def test_translation_status_reflected_in_production_state(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """翻译状态变化必须在 production_state 中反映"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import save_production_state
+
+        # 初始化 production_state
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            items=[
+                ProductionItemState(
+                    item_id="news_001",
+                    enabled=True,
+                    translation_status="unknown",
+                )
+            ],
+        )
+        save_production_state(mock_paths, state)
+
+        # 翻译完成后更新 production_state
+        state.items[0].translation_status = "done"
+        save_production_state(mock_paths, state)
+
+        # 验证 production_state 中反映了翻译状态
+        from news_from_ai.production.state import load_production_state
+        loaded = load_production_state(mock_paths)
+        assert loaded.items[0].translation_status == "done"
+
+    def test_script_status_reflected_in_production_state(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """稿件状态变化必须在 production_state 中反映"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import save_production_state
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            items=[
+                ProductionItemState(
+                    item_id="news_001",
+                    enabled=True,
+                    script_status="not_started",
+                )
+            ],
+        )
+        save_production_state(mock_paths, state)
+
+        # 生成稿件后更新 production_state
+        state.items[0].script_status = "draft"
+        save_production_state(mock_paths, state)
+
+        from news_from_ai.production.state import load_production_state
+        loaded = load_production_state(mock_paths)
+        assert loaded.items[0].script_status == "draft"
+
+
+class TestPptOutlineStatusFlow:
+    """测试 ppt_outline_status 完整流转路径"""
+
+    def test_ppt_outline_status_not_started_to_draft(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """ppt_outline_status 从 not_started 到 draft"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import (
+            load_production_state,
+            save_production_state,
+            set_ppt_outline_status,
+        )
+
+        # 初始化
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="not_started",
+            items=[ProductionItemState(item_id="news_001")],
+        )
+        save_production_state(mock_paths, state)
+
+        # 生成大纲后设置为 draft
+        set_ppt_outline_status(mock_paths, "draft")
+
+        loaded = load_production_state(mock_paths)
+        assert loaded.ppt_outline_status == "draft"
+
+    def test_ppt_outline_status_draft_to_ready(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """ppt_outline_status 从 draft 到 ready"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import (
+            load_production_state,
+            save_production_state,
+            set_ppt_outline_status,
+        )
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="draft",
+            items=[ProductionItemState(item_id="news_001")],
+        )
+        save_production_state(mock_paths, state)
+
+        # 确认大纲后设置为 ready
+        set_ppt_outline_status(mock_paths, "ready")
+
+        loaded = load_production_state(mock_paths)
+        assert loaded.ppt_outline_status == "ready"
+
+    def test_ppt_outline_status_ready_to_stale(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """ppt_outline_status 从 ready 到 stale（新闻修改触发）"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import (
+            load_production_state,
+            mark_ppt_outline_stale_if_needed,
+            save_production_state,
+        )
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="ready",
+            items=[ProductionItemState(item_id="news_001", enabled=True)],
+        )
+        save_production_state(mock_paths, state)
+
+        # 修改新闻顺序触发 stale
+        mark_ppt_outline_stale_if_needed(mock_paths)
+
+        loaded = load_production_state(mock_paths)
+        assert loaded.ppt_outline_status == "stale"
+
+
+class TestStaleCascadeV014:
+    """测试 v0.14 stale 级联规则"""
+
+    def test_disable_item_marks_ppt_outline_stale(
+        self, mock_config, mock_paths, tmp_path, handler
+    ):
+        """禁用新闻时通过 API 标记 ppt_outline 为 stale"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import (
+            load_production_state,
+            save_production_state,
+        )
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="ready",
+            items=[ProductionItemState(item_id="news_001", enabled=True)],
+        )
+        save_production_state(mock_paths, state)
+
+        # 通过 API 禁用新闻
+        status, response = handler.handle_request(
+            "POST",
+            "/api/production/items/disable",
+            {"item_id": "news_001"},
+        )
+
+        assert status == 200
+        assert "message" in response
+        assert "news_001" in response["message"]
+
+        # 验证 ppt_outline_status 变为 stale
+        loaded = load_production_state(mock_paths)
+        assert loaded.ppt_outline_status == "stale"
+
+    def test_restore_item_marks_ppt_outline_stale(
+        self, mock_config, mock_paths, tmp_path, handler
+    ):
+        """恢复新闻时通过 API 标记 ppt_outline 为 stale"""
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import (
+            load_production_state,
+            save_production_state,
+        )
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="ready",
+            items=[ProductionItemState(item_id="news_001", enabled=False)],
+        )
+        save_production_state(mock_paths, state)
+
+        # 通过 API 恢复新闻
+        status, response = handler.handle_request(
+            "POST",
+            "/api/production/items/restore",
+            {"item_id": "news_001"},
+        )
+
+        assert status == 200
+        assert "message" in response
+        assert "news_001" in response["message"]
+
+        # 验证 ppt_outline_status 变为 stale
+        loaded = load_production_state(mock_paths)
+        assert loaded.ppt_outline_status == "stale"
+
+    def test_save_ppt_outline_marks_image_prompts_stale(
+        self, mock_config, mock_paths, tmp_path
+    ):
+        """保存 PPT 大纲时标记所有图片提示词为 stale"""
+        handler = APIHandler(mock_config, mock_paths)
+
+        # 初始化 production_state
+        from news_from_ai.production.models import ProductionItemState, ProductionStateFile
+        from news_from_ai.production.state import save_production_state
+
+        state = ProductionStateFile(
+            date="2026-06-27",
+            created_at="2026-06-27T10:00:00Z",
+            updated_at="2026-06-27T10:00:00Z",
+            ppt_outline_status="not_started",
+            items=[ProductionItemState(item_id="news_001")],
+        )
+        save_production_state(mock_paths, state)
+
+        # 生成图片提示词
+        mock_paths.image_prompts_json.parent.mkdir(parents=True, exist_ok=True)
+        mock_paths.image_prompts_json.write_text(
+            json.dumps({
+                "date": "2026-06-27",
+                "version": 1,
+                "items": [
+                    {
+                        "prompt_id": "prompt_001",
+                        "slide_id": "slide_001",
+                        "prompt_text": "test prompt",
+                        "status": "selected",
+                    }
+                ],
+                "created_at": "2026-06-27T10:00:00Z",
+                "updated_at": "2026-06-27T10:00:00Z",
+            }),
+            encoding="utf-8",
+        )
+
+        # 保存 PPT 大纲
+        valid_data = {
+            "date": "2026-06-27",
+            "version": 1,
+            "title": "Test",
+            "subtitle": "",
+            "source_hash": "abc",
+            "slides": [
+                {"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"},
+            ],
+            "created_at": "2026-06-27T10:00:00Z",
+            "updated_at": "2026-06-27T10:00:00Z",
+        }
+        status, resp = handler.handle_request(
+            "POST", "/api/production/save-ppt-outline", {"ppt_outline": valid_data}
+        )
+        assert status == HTTPStatus.OK
+
+        # 验证图片提示词被标记为 stale
+        prompts_data = json.loads(mock_paths.image_prompts_json.read_text(encoding="utf-8"))
+        assert prompts_data["items"][0]["status"] == "stale"

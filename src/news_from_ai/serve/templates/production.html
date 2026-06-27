@@ -98,6 +98,31 @@
     .loading-state { text-align: center; padding: 40px; color: #888; }
     .error-state { text-align: center; padding: 40px; }
     .error-state h2 { font-size: 18px; color: #f44336; margin-bottom: 8px; }
+
+    /* ── Stage Navigation ─────────────────────────── */
+    .stage-nav { background: #fff; border-bottom: 2px solid #e0e0e0; padding: 0 20px; display: flex; gap: 0; flex-shrink: 0; }
+    .stage-tab { padding: 12px 24px; font-size: 14px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 3px solid transparent; transition: all 0.2s; position: relative; }
+    .stage-tab:hover:not(.disabled) { color: #1976D2; background: #f5f8ff; }
+    .stage-tab.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
+    .stage-tab.disabled { color: #bbb; cursor: not-allowed; opacity: 0.6; }
+    .stage-tab.disabled::after { content: " (v0.15)"; font-size: 11px; color: #999; }
+
+    /* Stage content areas */
+    .stage-content { display: none; flex: 1; overflow: hidden; }
+    .stage-content.active { display: flex; }
+
+    /* Badge color unification */
+    .badge-ready { background: #e8f5e9; color: #2e7d32; }
+    .badge-stale { background: #fff3e0; color: #e65100; }
+    .badge-failed { background: #ffebee; color: #c62828; }
+    .badge-disabled { background: #f5f5f5; color: #999; }
+
+    /* Technical field folding */
+    .debug-info { margin-top: 12px; }
+    .debug-info summary { cursor: pointer; font-size: 12px; color: #888; padding: 4px 0; }
+    .debug-info[open] summary { color: #1976D2; }
+    .debug-info-content { padding: 8px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 4px; margin-top: 4px; font-size: 11px; color: #666; font-family: monospace; }
+
     .refresh-btn { padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-top: 12px; }
 
     /* Task progress in top bar */
@@ -138,7 +163,15 @@
     </div>
 
     <!-- Main 3-Panel Layout -->
-    <div class="main-area">
+
+    <div class="stage-nav" id="stageNav">
+        <button class="stage-tab active" data-stage="news" onclick="switchStage('news')">📰 新闻制作</button>
+        <button class="stage-tab" data-stage="script" onclick="switchStage('script')">📝 总播报稿</button>
+        <button class="stage-tab" data-stage="ppt" onclick="switchStage('ppt')">📊 PPT 大纲</button>
+        <button class="stage-tab disabled" data-stage="ppt-project" title="v0.15 实现">📦 PPT 项目</button>
+    </div>
+
+    <div class="main-area stage-content active" data-stage="news">
         <!-- Left: News Queue -->
         <div class="left-panel">
             <div class="panel-title">
@@ -186,6 +219,65 @@
             </div>
         </div>
     </div>
+
+    <div class="main-area stage-content" data-stage="script">
+        <!-- Left: Script Parts List -->
+        <div class="left-panel">
+            <div class="panel-title">📝 稿件段落</div>
+            <div class="news-list" id="scriptPartsList">
+                <div class="empty-state"><p style="font-size:13px">暂无稿件</p></div>
+            </div>
+        </div>
+
+        <!-- Center: Script Preview -->
+        <div class="center-panel">
+            <div class="tab-bar">
+                <button class="tab-btn active" data-tab="script-preview">预览</button>
+                <button class="tab-btn" data-tab="script-parts">段落详情</button>
+            </div>
+            <div class="tab-content" id="scriptTabContent">
+                <div class="tab-pane active" id="tabScriptPreview">
+                    <div class="empty-state"><h2>📝 总播报稿</h2><p>请先生成总播报稿</p></div>
+                </div>
+                <div class="tab-pane" id="tabScriptParts">
+                    <div class="empty-state"><h2>📋 段落详情</h2><p>请选择一个段落</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Script Actions -->
+        <div class="right-panel">
+            <div class="action-header">🎯 总播报稿操作</div>
+            <div id="scriptActionContent">
+                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-area stage-content" data-stage="ppt">
+        <!-- Left: Slide List -->
+        <div class="left-panel">
+            <div class="panel-title">📊 幻灯片列表</div>
+            <div class="news-list" id="slideList">
+                <div class="empty-state"><p style="font-size:13px">暂无幻灯片</p></div>
+            </div>
+        </div>
+
+        <!-- Center: Slide Detail -->
+        <div class="center-panel">
+            <div class="tab-content" id="pptSlideDetail" style="padding:16px">
+                <div class="empty-state"><h2>📄 PPT 大纲</h2><p>请先生成 PPT 大纲</p></div>
+            </div>
+        </div>
+
+        <!-- Right: PPT Actions -->
+        <div class="right-panel">
+            <div class="action-header">🎬 PPT 大纲操作</div>
+            <div id="pptActionContent">
+                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Add Items Dialog -->
@@ -212,6 +304,162 @@
 // ═══════════════════════════════════════════════════════════════════
 // State
 // ═══════════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════════
+// Stage Navigation
+// ═══════════════════════════════════════════════════════════════════
+let currentStage = 'news';
+const VALID_STAGES = new Set(['news', 'script', 'ppt']);
+const TAB_TARGETS = {
+    overview: 'tabOverview',
+    materials: 'tabMaterials',
+    translation: 'tabTranslation',
+    script: 'tabScript',
+    ppt: 'tabPpt',
+    'script-preview': 'tabScriptPreview',
+    'script-parts': 'tabScriptParts',
+};
+
+function getStageFromHash() {
+    const stage = location.hash.replace('#', '') || 'news';
+    return VALID_STAGES.has(stage) ? stage : 'news';
+}
+
+function syncStageNavigation(stage) {
+    document.querySelectorAll('.stage-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.stage === stage);
+    });
+
+    document.querySelectorAll('.stage-content').forEach(content => {
+        content.classList.toggle('active', content.dataset.stage === stage);
+    });
+}
+
+function renderCurrentStage() {
+    if (currentStage === 'script') {
+        renderScriptStage();
+        renderScriptStageActions();
+    } else if (currentStage === 'ppt') {
+        renderPptStage();
+        renderPptStageActions();
+    } else {
+        convergeActionButtons('news');
+    }
+}
+
+function switchStage(stage, options = {}) {
+    const { updateHistory = true } = options;
+
+    // 验证 stage 参数
+    if (!VALID_STAGES.has(stage)) {
+        console.warn('Invalid stage:', stage);
+        return;
+    }
+
+    // 更新当前阶段
+    currentStage = stage;
+
+    syncStageNavigation(stage);
+    renderCurrentStage();
+
+    // 更新 URL hash（使用 pushState 以便后退按钮工作）
+    if (updateHistory && location.hash !== `#${stage}`) {
+        history.pushState(null, '', `#${stage}`);
+    }
+}
+
+function convergeActionButtons(stage) {
+    // 根据阶段渲染右侧操作面板
+    if (stage === 'news') {
+        // 新闻阶段：显示当前选中新闻的操作（已在 renderActionPanel 中实现）
+        // 如果当前有选中的新闻，保持显示；否则显示空状态
+        if (selectedItemId) {
+            const pit = getItemById(selectedItemId);
+            const selItem = getSelectedItem(selectedItemId);
+            if (pit && selItem) {
+                renderActionPanel(selectedItemId, pit, selItem);
+            }
+        } else {
+            document.getElementById('actionContent').innerHTML = '<div class="empty-state"><p style="font-size:13px">选择左侧新闻<br>查看可执行的操作</p></div>';
+        }
+    } else if (stage === 'script') {
+        renderScriptStageActions();
+    } else if (stage === 'ppt') {
+        renderPptStageActions();
+    }
+}
+
+function renderScriptStageActions() {
+    const container = document.getElementById('scriptActionContent');
+    const fss = state.production_state?.final_script_status || 'not_started';
+    const allConfirmed = state.progress?.all_enabled_confirmed;
+
+    let html = `<div class="action-status">
+        <div class="action-status-row">
+            <span class="action-status-label">总稿状态</span>
+            <span class="action-status-value">${statusLabel(fss)}</span>
+        </div>
+    </div>`;
+
+    if (fss === 'ready') {
+        html += `<button class="action-btn" onclick="generateFinalScript(true)">🔄 重新生成总播报稿</button>`;
+    } else if (allConfirmed) {
+        html += `<button class="action-btn primary" onclick="generateFinalScript()">🎯 生成总播报稿</button>`;
+    } else {
+        html += `<button class="action-btn" disabled>请先确认所有新闻</button>`;
+    }
+
+    container.innerHTML = html;
+}
+
+function renderPptStageActions() {
+    const container = document.getElementById('pptActionContent');
+    const pptStatus = state.ppt_outline_status || 'not_started';
+    const hasOutline = state.ppt_outline?.slides?.length > 0;
+    const allConfirmed = state.progress?.all_enabled_confirmed;
+    const fss = state.production_state?.final_script_status;
+
+    let html = `<div class="action-status">
+        <div class="action-status-row">
+            <span class="action-status-label">大纲状态</span>
+            <span class="action-status-value">${pptStatusLabel(pptStatus)}</span>
+        </div>
+    </div>`;
+
+    if (hasOutline) {
+        html += `
+            <button class="action-btn" onclick="generatePptOutline(true)">🔄 重新生成大纲</button>
+            <button class="action-btn" onclick="regenerateImagePrompts()">🖼 重新生成图片提示词</button>
+            ${pptStatus === 'draft' ? `<button class="action-btn warning" onclick="confirmPptOutline()">✅ 确认大纲</button>` : ''}
+        `;
+    } else if (allConfirmed && fss === 'ready') {
+        html += `<button class="action-btn primary" onclick="generatePptOutline()">🎬 生成 PPT 大纲</button>`;
+    } else {
+        html += `<button class="action-btn" disabled>请先完成总播报稿</button>`;
+    }
+
+    container.innerHTML = html;
+}
+
+// 监听浏览器后退/前进按钮
+window.addEventListener('popstate', () => {
+    switchStage(getStageFromHash(), { updateHistory: false });
+});
+
+// 页面加载时恢复阶段状态（直接执行，不等待 DOMContentLoaded）
+(function() {
+    const stage = getStageFromHash();
+    if (VALID_STAGES.has(stage)) {
+        // 延迟执行以确保 DOM 已加载
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => switchStage(stage, { updateHistory: false }));
+        } else {
+            switchStage(stage, { updateHistory: false });
+        }
+    }
+})();
+
+
 let state = {
     selected_exists: false,
     selected: null,
@@ -220,6 +468,7 @@ let state = {
     production_state: null,
     translations_by_item_id: {},
     scripts_by_item_id: {},
+    script_parts: [],
     progress: null,
 };
 
@@ -264,6 +513,8 @@ function render() {
             clearDetail();
         }
     }
+
+    renderCurrentStage();
 }
 
 function renderTopProgress() {
@@ -675,6 +926,147 @@ function renderPptTab(itemId, pit, selItem) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// Stage-Specific Render Functions
+// ═══════════════════════════════════════════════════════════════════
+
+let selectedScriptPartId = null;
+let selectedPptSlideId = null;
+
+function renderScriptStage() {
+    const container = document.getElementById('scriptPartsList');
+    const scriptParts = state.script_parts || [];
+
+    if (scriptParts.length === 0) {
+        container.innerHTML = '<div class="empty-state"><h2>📝 暂无稿件</h2><p>请先生成总播报稿</p></div>';
+        document.getElementById('tabScriptPreview').innerHTML = '<div class="empty-state"><h2>📝 总播报稿</h2><p>请先生成总播报稿</p></div>';
+        document.getElementById('tabScriptParts').innerHTML = '<div class="empty-state"><h2>📋 段落详情</h2><p>暂无段落</p></div>';
+        return;
+    }
+
+    // Render script parts list
+    let listHtml = '';
+    scriptParts.forEach((part, idx) => {
+        const activeClass = part.slide === selectedScriptPartId ? ' active' : '';
+        listHtml += `<div class="news-item${activeClass}" data-script-part-slide="${part.slide}">
+            <div class="news-content">
+                <div class="news-title">${escapeHtml(part.title)}</div>
+                <div class="news-meta">Slide ${part.slide} · 约 ${part.est_s} 秒</div>
+            </div>
+        </div>`;
+    });
+    container.innerHTML = listHtml;
+
+    // Render preview (simple markdown-like rendering)
+    let previewHtml = '<div style="padding:16px">';
+    previewHtml += `<h1 style="font-size:18px;margin-bottom:12px">AI 资讯速览</h1>`;
+    scriptParts.forEach(part => {
+        previewHtml += `<div style="margin-bottom:16px">`;
+        previewHtml += `<h2 style="font-size:15px;color:#1976D2;margin-bottom:6px">${escapeHtml(part.title)}</h2>`;
+        previewHtml += `<p style="font-size:13px;line-height:1.6;color:#333">${escapeHtml(part.text)}</p>`;
+        previewHtml += `<p style="font-size:11px;color:#999;margin-top:4px">[约 ${part.est_s} 秒]</p>`;
+        previewHtml += `</div>`;
+    });
+    previewHtml += '</div>';
+    document.getElementById('tabScriptPreview').innerHTML = previewHtml;
+
+    // Render selected part detail
+    if (selectedScriptPartId) {
+        const part = scriptParts.find(p => p.slide === selectedScriptPartId);
+        if (part) {
+            let detailHtml = '<div style="padding:16px">';
+            detailHtml += `<div class="detail-field"><div class="detail-label">标题</div><div class="detail-value" style="font-size:16px;font-weight:600">${escapeHtml(part.title)}</div></div>`;
+            detailHtml += `<div class="detail-field"><div class="detail-label">内容</div><div class="detail-value" style="font-size:13px;line-height:1.6">${escapeHtml(part.text)}</div></div>`;
+            detailHtml += `<div class="detail-field"><div class="detail-label">预计时长</div><div class="detail-value">${part.est_s} 秒</div></div>`;
+            detailHtml += `<div class="detail-field"><div class="detail-label">Slide 编号</div><div class="detail-value">${part.slide}</div></div>`;
+            detailHtml += '</div>';
+            document.getElementById('tabScriptParts').innerHTML = detailHtml;
+        } else {
+            document.getElementById('tabScriptParts').innerHTML = '<div class="empty-state"><h2>📋 段落详情</h2><p>请选择一个段落</p></div>';
+        }
+    } else {
+        document.getElementById('tabScriptParts').innerHTML = '<div class="empty-state"><h2>📋 段落详情</h2><p>请选择一个段落</p></div>';
+    }
+}
+
+function selectScriptPart(slideId) {
+    selectedScriptPartId = slideId;
+    renderScriptStage();
+}
+
+function renderPptStage() {
+    const slideListContainer = document.getElementById('slideList');
+    const slideDetailContainer = document.getElementById('pptSlideDetail');
+    const outline = state.ppt_outline;
+    const prompts = state.image_prompts_by_slide_id || {};
+
+    if (!outline || !outline.slides || outline.slides.length === 0) {
+        slideListContainer.innerHTML = '<div class="empty-state"><h2>📊 暂无幻灯片</h2><p>请先生成 PPT 大纲</p></div>';
+        slideDetailContainer.innerHTML = '<div class="empty-state"><h2>📄 PPT 大纲</h2><p>请先生成 PPT 大纲</p></div>';
+        return;
+    }
+
+    // Render slide list
+    let listHtml = '';
+    outline.slides.forEach(slide => {
+        const typeIcon = { 'cover': '🏠', 'key_signals': '🔑', 'news_event': '📰', 'section': '📂', 'summary': '📋', 'outro': '👋' };
+        const hasPrompt = prompts[slide.slide_id] ? '🖼' : '';
+        const activeClass = slide.slide_id === selectedPptSlideId ? ' active' : '';
+        listHtml += `<div class="news-item${activeClass}" data-slide-id="${encodeURIComponent(slide.slide_id)}">
+            <div class="news-content">
+                <div class="news-title">${typeIcon[slide.type] || '📄'} ${escapeHtml(slide.title || '')}</div>
+                <div class="news-meta">${slide.order} · ${slide.type}${hasPrompt ? ' · ' + hasPrompt : ''}</div>
+            </div>
+        </div>`;
+    });
+    slideListContainer.innerHTML = listHtml;
+
+    // Render selected slide detail
+    if (selectedPptSlideId) {
+        const slide = outline.slides.find(s => s.slide_id === selectedPptSlideId);
+        if (slide) {
+            const prompt = prompts[slide.slide_id] || null;
+            let html = '<div style="padding:16px">';
+            html += `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:600">📄 Slide</span><span style="font-size:12px;color:#888">#${slide.order} · ${slide.type}</span></div></div>`;
+            html += `<div class="detail-field"><div class="detail-label">标题</div><div class="detail-value" style="font-size:16px;font-weight:600">${escapeHtml(slide.title || '')}</div></div>`;
+            if (slide.message) {
+                html += `<div class="detail-field"><div class="detail-label">核心信息</div><div class="detail-value" style="font-size:13px;color:#555">${escapeHtml(slide.message)}</div></div>`;
+            }
+            if (slide.bullets && slide.bullets.length > 0) {
+                html += `<div class="detail-field"><div class="detail-label">要点</div><div class="detail-value" style="font-size:13px">${slide.bullets.map(b => `<div>• ${escapeHtml(b)}</div>`).join('')}</div></div>`;
+            }
+            if (slide.speaker_note_ref) {
+                html += `<div class="detail-field"><div class="detail-label">播报稿 ref</div><div class="detail-value" style="font-size:12px;color:#888">${escapeHtml(slide.speaker_note_ref)}</div></div>`;
+            }
+
+            // Image prompt
+            if (prompt) {
+                html += `<div style="margin-top:12px;padding:10px;background:#f8f9ff;border:1px solid #e0e0f0;border-radius:4px">`;
+                html += `<div style="font-size:13px;font-weight:600;margin-bottom:6px">🖼 图片提示词</div>`;
+                html += `<div class="detail-field"><div class="detail-label">中文</div><div class="detail-value" style="font-size:12px">${escapeHtml(prompt.prompt_zh || '')}</div></div>`;
+                html += `<div class="detail-field"><div class="detail-label">English</div><div class="detail-value" style="font-size:12px;color:#555">${escapeHtml(prompt.prompt_en || '')}</div></div>`;
+                if (prompt.negative_prompt) {
+                    html += `<div class="detail-field"><div class="detail-label">负面提示词</div><div class="detail-value" style="font-size:11px;color:#888">${escapeHtml(prompt.negative_prompt)}</div></div>`;
+                }
+                html += `<div class="detail-field"><div class="detail-label">状态</div><div class="detail-value" style="font-size:11px;color:#888">${prompt.status || 'not_generated'}</div></div>`;
+                html += `</div>`;
+            }
+
+            html += '</div>';
+            slideDetailContainer.innerHTML = html;
+        } else {
+            slideDetailContainer.innerHTML = '<div class="empty-state"><h2>📄 选择幻灯片</h2><p>点击左侧幻灯片查看详情</p></div>';
+        }
+    } else {
+        slideDetailContainer.innerHTML = '<div class="empty-state"><h2>📄 选择幻灯片</h2><p>点击左侧幻灯片查看详情</p></div>';
+    }
+}
+
+function selectSlide(slideId) {
+    selectedPptSlideId = slideId;
+    renderPptStage();
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // Action Panel (Right)
 // ═══════════════════════════════════════════════════════════════════
 function renderActionPanel(itemId, pit, selItem) {
@@ -704,30 +1096,6 @@ function renderActionPanel(itemId, pit, selItem) {
         ${pit.enabled ? `<button class="action-btn danger" onclick="disableItem('${itemId}')">⊘ 禁用该新闻</button>`
                       : `<button class="action-btn" onclick="restoreItem('${itemId}')">↩ 恢复该新闻</button>`}
     `;
-
-    // ── PPT 操作区 ──
-    const pptStatus = state.ppt_outline_status || 'not_started';
-    const hasOutline = state.ppt_outline && state.ppt_outline.slides && state.ppt_outline.slides.length > 0;
-    const allConfirmed = state.progress && state.progress.all_enabled_confirmed;
-    const fss = state.production_state && state.production_state.final_script_status;
-    const canGeneratePpt = allConfirmed && fss === 'ready';
-    const canRegeneratePrompts = hasOutline;
-    const canConfirmPpt = hasOutline && pptStatus === 'draft';
-    const canSavePpt = false; // v0.14 整包保存需要编辑功能，暂不启用自动保存按钮
-
-    container.innerHTML += `
-        <div style="margin-top:16px;padding-top:12px;border-top:2px solid #e3f2fd">
-            <div style="font-size:13px;font-weight:600;margin-bottom:8px">🎬 PPT 大纲</div>
-            <div class="action-status-row"><span class="action-status-label">大纲状态</span><span class="action-status-value">${pptStatusLabel(pptStatus)}</span></div>
-            ${hasOutline ? `
-                <button class="action-btn" onclick="generatePptOutline(true)" style="margin-top:6px">🔄 重新生成 PPT 大纲</button>
-                ${canRegeneratePrompts ? `<button class="action-btn" onclick="regenerateImagePrompts()">🖼 重新生成图片提示词</button>` : ''}
-                ${canConfirmPpt ? `<button class="action-btn warning" onclick="confirmPptOutline()">✅ 确认 PPT 大纲</button>` : ''}
-            ` : `
-                ${canGeneratePpt ? `<button class="action-btn primary" onclick="generatePptOutline()">🎬 生成 PPT 大纲</button>` : ''}
-            `}
-        </div>
-    `;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -735,11 +1103,34 @@ function renderActionPanel(itemId, pit, selItem) {
 // ═══════════════════════════════════════════════════════════════════
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', function() {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        const centerPanel = this.closest('.center-panel');
+        if (!centerPanel) return;
+        const tabContent = centerPanel.querySelector('.tab-content');
+        const targetId = TAB_TARGETS[this.dataset.tab];
+        if (!tabContent || !targetId) {
+            console.warn('Unknown tab target:', this.dataset.tab);
+            return;
+        }
+        centerPanel.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        tabContent.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
         this.classList.add('active');
-        document.getElementById('tab' + this.dataset.tab.charAt(0).toUpperCase() + this.dataset.tab.slice(1)).classList.add('active');
+        const targetPane = document.getElementById(targetId);
+        if (targetPane) {
+            targetPane.classList.add('active');
+        }
     });
+});
+
+document.getElementById('scriptPartsList').addEventListener('click', event => {
+    const item = event.target.closest('[data-script-part-slide]');
+    if (!item) return;
+    selectScriptPart(Number(item.dataset.scriptPartSlide));
+});
+
+document.getElementById('slideList').addEventListener('click', event => {
+    const item = event.target.closest('[data-slide-id]');
+    if (!item) return;
+    selectSlide(decodeURIComponent(item.dataset.slideId || ''));
 });
 
 // ═══════════════════════════════════════════════════════════════════

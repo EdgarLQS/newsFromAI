@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.json_io import read_json, write_json_atomic
 
 # Type aliases for status enums (using string literals for JSON compatibility)
 
@@ -119,7 +119,7 @@ class AudioManifest:
 
 def write_manifest(path: Path, manifest: AudioManifest) -> None:
     """Write manifest to JSON file. Segments are sorted by slide ascending."""
-    write_json(path, manifest.to_dict())
+    write_json_atomic(path, manifest.to_dict())
 
 
 def read_manifest(path: Path) -> AudioManifest:

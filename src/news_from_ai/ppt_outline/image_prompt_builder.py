@@ -11,7 +11,7 @@ from typing import Any
 import requests
 
 from news_from_ai.ppt_outline.models import ImagePromptItem, ImagePromptsFile
-from news_from_ai.storage.json_io import write_json
+from news_from_ai.storage.json_io import write_json_atomic
 
 try:
     from datetime import UTC
@@ -271,7 +271,7 @@ def build_image_prompts(
     )
 
     paths.ensure_output_dir()
-    write_json(paths.image_prompts_json, image_prompts.to_dict())
+    write_json_atomic(paths.image_prompts_json, image_prompts.to_dict())
 
     return {
         "status": "done",

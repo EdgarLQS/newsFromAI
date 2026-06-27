@@ -20,7 +20,7 @@ except ImportError:
 
 from news_from_ai.ppt_outline.models import PptOutlineFile, PptSlide
 from news_from_ai.ppt_outline.style import get_style
-from news_from_ai.storage.json_io import write_json
+from news_from_ai.storage.json_io import write_json_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -425,8 +425,8 @@ def build_ppt_outline(
 
     # 保存文件
     paths.ensure_output_dir()
-    write_json(paths.ppt_outline_json, outline.to_dict())
-    write_json(paths.ppt_style_json, style_raw)
+    write_json_atomic(paths.ppt_outline_json, outline.to_dict())
+    write_json_atomic(paths.ppt_style_json, style_raw)
 
     return {
         "status": "done",

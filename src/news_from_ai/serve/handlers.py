@@ -398,7 +398,7 @@ class APIHandler:
 
             # 写入 selected.json
             from news_from_ai.models.selected import SelectedFile
-            from news_from_ai.storage.json_io import write_json
+            from news_from_ai.storage.json_io import write_json_atomic
 
             self.paths.ensure_output_dir()
             selected_at = (
@@ -409,7 +409,7 @@ class APIHandler:
                 selected_at=selected_at,
                 items=selected_items,
             )
-            write_json(self.paths.selected_json, selected_file.to_dict())
+            write_json_atomic(self.paths.selected_json, selected_file.to_dict())
 
             logger.info(f"已保存选择: {self.paths.selected_json} ({len(selected_items)} 条)")
 
@@ -862,9 +862,9 @@ class APIHandler:
                 sync_ok = self._sync_added_items_to_selected(added, candidate_data)
                 if not sync_ok:
                     if original_state_data is not None:
-                        from news_from_ai.storage.json_io import write_json
+                        from news_from_ai.storage.json_io import write_json_atomic
 
-                        write_json(self.paths.production_state_json, original_state_data)
+                        write_json_atomic(self.paths.production_state_json, original_state_data)
                     return HTTPStatus.INTERNAL_SERVER_ERROR, {
                         "error": "同步 selected.json 失败",
                     }
@@ -900,7 +900,7 @@ class APIHandler:
 
         P1-1 fix: 返回 bool 表示成功/失败，调用方据此判断是否继续。
         """
-        from news_from_ai.storage.json_io import read_json, write_json
+        from news_from_ai.storage.json_io import read_json, write_json_atomic
 
         if not self.paths.selected_json.exists():
             return True
@@ -937,7 +937,7 @@ class APIHandler:
                 if "items" not in selected_data or not isinstance(selected_data["items"], list):
                     selected_data["items"] = []
                 selected_data["items"].extend(new_items)
-                write_json(self.paths.selected_json, selected_data)
+                write_json_atomic(self.paths.selected_json, selected_data)
                 logger.info(f"已同步 {len(new_items)} 条新增新闻到 selected.json")
             return True
         except Exception:
@@ -1618,10 +1618,10 @@ class APIHandler:
                     "error": f"PPT 大纲数据校验失败: {e}",
                 }
 
-            from news_from_ai.storage.json_io import write_json
+            from news_from_ai.storage.json_io import write_json_atomic
 
             self.paths.ensure_output_dir()
-            write_json(self.paths.ppt_outline_json, ppt_outline_data)
+            write_json_atomic(self.paths.ppt_outline_json, ppt_outline_data)
 
             from news_from_ai.production.state import set_ppt_outline_status
 
@@ -1642,7 +1642,7 @@ class APIHandler:
                                     item["status"] = "stale"
                                     changed = True
                             if changed:
-                                write_json(self.paths.image_prompts_json, prompts_data)
+                                write_json_atomic(self.paths.image_prompts_json, prompts_data)
                 except (FileNotFoundError, ValueError):
                     pass
 
@@ -2074,6 +2074,17 @@ class APIHandler:
                 }
 
         # 构建返回
+        # 加载 script_parts.json（如果存在）
+        script_parts = []
+        if artifacts.get("script_parts_json"):
+            try:
+                script_parts = read_json(self.paths.script_parts_json)
+                if not isinstance(script_parts, list):
+                    script_parts = []
+            except Exception as e:
+                logger.warning(f"读取 script_parts.json 失败: {e}")
+                script_parts = []
+
         response = {
             "selected_exists": selected_exists,
             "selected": selected_data,
@@ -2086,6 +2097,7 @@ class APIHandler:
             "progress": progress,
             "translations_by_item_id": translations_by_item_id,
             "scripts_by_item_id": scripts_by_item_id,
+            "script_parts": script_parts,
             # v0.14 PPT 字段
             "ppt_outline": ppt_outline,
             "image_prompts_by_slide_id": image_prompts_by_slide_id,

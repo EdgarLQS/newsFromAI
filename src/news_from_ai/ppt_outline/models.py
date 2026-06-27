@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+import re
 from typing import Any
 
 # --- 合法值枚举 ---
@@ -46,6 +47,7 @@ IMAGE_PROMPT_STATUSES = frozenset(
         "rejected",
     }
 )
+SLIDE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
 
 def _validate_enum(value: str, allowed: frozenset[str], field_name: str) -> str:
@@ -92,6 +94,15 @@ def _ensure_iso_datetime(value: Any, field_name: str) -> str:
     return value
 
 
+def _ensure_safe_slide_id(value: Any, field_name: str) -> str:
+    value = _ensure_nonempty_str(value, field_name)
+    if not SLIDE_ID_PATTERN.fullmatch(value):
+        raise ValueError(
+            f"{field_name}: must match {SLIDE_ID_PATTERN.pattern!r}, got {value!r}"
+        )
+    return value
+
+
 @dataclass
 class PptSlide:
     """PPT 中的一页"""
@@ -135,7 +146,7 @@ class PptSlide:
     def from_dict(cls, data: dict[str, Any]) -> PptSlide:
         if not isinstance(data, dict):
             raise TypeError(f"PptSlide.from_dict: expected dict, got {type(data).__name__}")
-        slide_id = _ensure_nonempty_str(data.get("slide_id", ""), "slide_id")
+        slide_id = _ensure_safe_slide_id(data.get("slide_id", ""), "slide_id")
         stype = _validate_enum(
             _ensure_nonempty_str(data.get("type", ""), "type"),
             SLIDE_TYPES,

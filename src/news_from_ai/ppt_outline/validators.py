@@ -8,6 +8,7 @@ from news_from_ai.ppt_outline.models import (
     SLIDE_TYPES,
     ImagePromptsFile,
     PptOutlineFile,
+    SLIDE_ID_PATTERN,
 )
 
 
@@ -177,6 +178,10 @@ def validate_save_ppt_outline_request(data: dict[str, Any]) -> list[str]:
         sid = slide.get("slide_id", "")
         if not sid:
             errors.append(f"slides[{i}] 缺少 slide_id")
+        elif not SLIDE_ID_PATTERN.fullmatch(sid):
+            errors.append(
+                f"slides[{i}].slide_id 非法: 必须匹配 {SLIDE_ID_PATTERN.pattern!r}"
+            )
         elif sid in slide_ids_seen:
             errors.append(f"slide_id {sid!r} 重复")
         else:

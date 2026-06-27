@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from news_from_ai.models.selected import ScriptPart
-from news_from_ai.storage.json_io import write_json
+from news_from_ai.storage.json_io import write_json_atomic
 
 
 def render_script(selected_data: dict[str, Any], script_path: Path, parts_path: Path) -> None:
@@ -15,7 +15,7 @@ def render_script(selected_data: dict[str, Any], script_path: Path, parts_path: 
     for part in parts:
         lines.extend([f"## {part.title}", part.text, f"[约 {part.est_s} 秒]", ""])
     script_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
-    write_json(parts_path, [part.to_dict() for part in parts])
+    write_json_atomic(parts_path, [part.to_dict() for part in parts])
 
 
 def estimate_duration(text: str) -> int:
