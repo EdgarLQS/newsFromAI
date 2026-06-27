@@ -16,6 +16,10 @@
   - 用途：产品化收口与稳定化计划。
   - 适用场景：理解 v0.14.6 的服务生命周期管理、诊断命令、配置合并、能力检查等功能。
 
+- [2026-06-27-v0.14.6-ppt-background-task-artifact-consistency-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-27-v0.14.6-ppt-background-task-artifact-consistency-plan.md)
+  - 用途：v0.14.6 批次 F 的详细实施计划。
+  - 适用场景：实施 PPT 大纲后台任务、逐页进度、任务恢复和多产物一致性保护。
+
 - [2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
   - 用途：PPT 大纲图片提示词计划。
   - 适用场景：在 PPT 生成阶段加入视觉设计指导，为每页大纲匹配图片提示词。
