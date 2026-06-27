@@ -1,17 +1,17 @@
 # AI 资讯日报播报系统
 
-每日 AI 资讯从采集、整理、本地化到播报与 PPT 制作的完整工作流。
+每日 AI 资讯从采集、整理、本地化到播报、PPT 大纲、图片提示词与 PPT 制作交接的完整工作流。
 
-> 当前状态：`v0.11` 制作详情页与进度可视化已落地，下一步计划是 `v0.12` 基础契约加固。
+> 当前状态：`v0.14` PPT 大纲与图片提示词已落地，下一步计划是 `v0.15` PPT 项目生成。
 
 ## 快速入口
 
-- 协作上下文：[CLAUDE.md](/Users/edgarlqs/Downloads/newsFromAI/CLAUDE.md)
-- 文档索引：[docs/README.md](/Users/edgarlqs/Downloads/newsFromAI/docs/README.md)
-- 当前架构：[docs/architecture.md](/Users/edgarlqs/Downloads/newsFromAI/docs/architecture.md)
-- 版本历史：[docs/history.md](/Users/edgarlqs/Downloads/newsFromAI/docs/history.md)
-- 当前计划：[docs/2026-06-26-v0.12-contract-foundation-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.12-contract-foundation-plan.md)
-- 上一计划：[docs/2026-06-26-v0.11-production-page-progress-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.11-production-page-progress-plan.md)
+- 协作上下文：[CLAUDE.md](CLAUDE.md)
+- 文档索引：[docs/README.md](docs/README.md)
+- 当前架构：[docs/architecture.md](docs/architecture.md)
+- 版本历史：[docs/history.md](docs/history.md)
+- 当前计划：[docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
+- 上一计划：[docs/2026-06-27-v0.13-production-composer-plan.md](docs/2026-06-27-v0.13-production-composer-plan.md)
 
 ## 数据流
 
@@ -24,6 +24,12 @@
             -> output/YYYY-MM-DD/script.md
             -> output/YYYY-MM-DD/script_parts.json
             -> output/YYYY-MM-DD/audio.mp3
+制作层      -> output/YYYY-MM-DD/production_state.json
+            -> output/YYYY-MM-DD/event_translations.json
+            -> output/YYYY-MM-DD/event_scripts.json
+PPT 大纲层  -> output/YYYY-MM-DD/ppt_outline.json
+            -> output/YYYY-MM-DD/image_prompts.json
+            -> output/YYYY-MM-DD/ppt_style.json
 ```
 
 ## 本地开发
@@ -42,20 +48,32 @@ pytest tests
 启动工作台：
 
 ```bash
-news-ai serve --date 2026-06-25
+./start.sh
+```
+
+指定日期启动：
+
+```bash
+./start.sh 2026-06-27
+```
+
+自定义地址与端口：
+
+```bash
+HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 ```
 
 自动日报：
 
 ```bash
-news-ai daily --date 2026-06-25 --mode auto --count 8
+news-ai daily --date 2026-06-27 --mode auto --count 8
 ```
 
 PPT 与音频相关：
 
 ```bash
-news-ai export-ppt-project --date 2026-06-25
-news-ai render-audio --date 2026-06-25
+news-ai export-ppt-project --date 2026-06-27
+news-ai render-audio --date 2026-06-27
 ```
 
 ## 说明
