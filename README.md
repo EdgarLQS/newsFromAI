@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化到播报、PPT 大纲、图片提示词与 PPT 制作交接的完整工作流。
 
-> 当前状态：`v0.14` PPT 大纲与图片提示词已落地，下一步计划是 `v0.15` PPT 项目生成。
+> 当前状态：`v0.14.6` 产品化收口与稳定化实施中，下一步计划是 `v0.15` PPT 项目生成。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
-- 上一计划：[docs/2026-06-27-v0.13-production-composer-plan.md](docs/2026-06-27-v0.13-production-composer-plan.md)
+- 当前计划：[docs/2026-06-27-v0.14.6-productization-stabilization-plan.md](docs/2026-06-27-v0.14.6-productization-stabilization-plan.md)
+- 上一计划：[docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
 
 ## 数据流
 
@@ -45,10 +45,16 @@ pytest tests
 
 ## 推荐工作流
 
-启动工作台：
+启动工作台（默认监听 127.0.0.1:8765，仅本机访问）：
 
 ```bash
 ./start.sh
+```
+
+查看帮助：
+
+```bash
+./start.sh --help
 ```
 
 指定日期启动：
@@ -61,6 +67,16 @@ pytest tests
 
 ```bash
 HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
+```
+
+**⚠️ 安全警告**：使用 `HOST=0.0.0.0` 会将无认证的服务接口暴露到局域网，仅在可信网络中使用。当前接口可写入文件并触发 LLM/TTS/Agent 操作。
+
+服务管理：
+
+```bash
+./status.sh              # 查看服务状态
+./stop.sh                # 停止服务
+./doctor.sh              # 诊断环境问题
 ```
 
 自动日报：

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import socket
 import sys
@@ -145,6 +146,12 @@ def run_server(
     # 创建服务器
     server = NewsServer((host, port), NewsRequestHandler, config, paths)
 
+    # 写入服务器状态文件（绑定成功后）
+    from news_from_ai.serve.server_status import remove_server_status, write_server_status
+
+    root = getattr(paths, "root", ".")
+    write_server_status(root, os.getpid(), host, port, paths.date)
+
     print("新闻播报工作台已启动")
     print(f"  服务地址: http://{host}:{port}")
     print(f"  日期: {paths.date}")
@@ -167,6 +174,8 @@ def run_server(
         print("服务已停止")
     finally:
         server.server_close()
+        # 清理状态文件
+        remove_server_status(root)
 
 
 def run_pipeline_task(

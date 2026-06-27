@@ -165,6 +165,20 @@ def main(argv: list[str] | None = None) -> int:
         help="日期，格式 YYYY-MM-DD",
     )
 
+    # v0.14.6: server status/stop commands
+    server_parser = subparsers.add_parser("server")
+    server_subparsers = server_parser.add_subparsers(
+        dest="server_command", required=True
+    )
+    server_subparsers.add_parser("status")
+    server_stop_parser = server_subparsers.add_parser("stop")
+    server_stop_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=10,
+        help="等待进程退出的超时时间（秒），默认 10",
+    )
+
     serve_parser = subparsers.add_parser("serve")
     serve_parser.add_argument(
         "--date",
@@ -183,7 +197,20 @@ def main(argv: list[str] | None = None) -> int:
         help="绑定端口，默认 8765",
     )
 
+    # v0.14.6: doctor command
+    subparsers.add_parser("doctor")
+
     args = parser.parse_args(argv)
+
+    # v0.14.6: server status/stop commands don't require config.yaml
+    # They can work even if config is broken, so user can stop the server
+    if args.command == "server":
+        # Only load .env, not config.yaml
+        from news_from_ai.config.env_loader import find_and_load_dotenv
+        find_and_load_dotenv(args.root)
+        if not handle_server_command(args):
+            return 1
+        return 0
 
     # v0.5.1: 加载 .env 文件（在 config 和 API key 访问之前）
     from news_from_ai.config.env_loader import find_and_load_dotenv
@@ -229,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "ppt-master":
         if not handle_ppt_master(args, config, paths):
             return 1
+    elif args.command == "doctor":
+        handle_doctor(args)
     elif args.command == "run":
         collect(config, paths)
         curate(config, paths)
@@ -709,6 +738,64 @@ def handle_ppt_master(
         return True
 
     return True
+
+
+def handle_server_command(args: argparse.Namespace) -> bool:
+    """处理 server 子命令。返回 True 表示成功。"""
+    from news_from_ai.serve.server_status import check_server_status, stop_server
+
+    root = getattr(args, "root", ".")
+
+    if args.server_command == "status":
+        status = check_server_status(root)
+
+        if not status["status_file_exists"]:
+            print("服务状态: 未运行 (无状态文件)")
+            return True
+
+        print("服务状态文件: 存在")
+        print(f"  PID: {status['pid']}")
+        print(f"  地址: {status['host']}:{status['port']}")
+        print(f"  日期: {status['date']}")
+        print(f"  启动时间: {status['started_at']}")
+        print(f"  进程存活: {'是' if status['process_alive'] else '否'}")
+        print(f"  进程归属: {'本项目' if status['process_ours'] else '其他'}")
+
+        if status["stale"]:
+            print(f"  ⚠️  状态过期: {status['error']}")
+        elif status["running"]:
+            print("  HTTP 健康检查: 通过")
+            print("  服务状态: 运行中")
+        else:
+            print(f"  HTTP 健康检查: 失败 ({status['error']})")
+
+        return True
+
+    elif args.server_command == "stop":
+        timeout = getattr(args, "timeout", 10)
+        result = stop_server(root, timeout=timeout)
+
+        if result["success"]:
+            print(f"✓ {result['action']}")
+            return True
+        else:
+            print(f"✗ {result['action']}")
+            if result["error"]:
+                print(f"  错误: {result['error']}")
+            return False
+
+    return True
+
+
+def handle_doctor(args: argparse.Namespace) -> None:
+    """处理 doctor 命令。"""
+    from news_from_ai.doctor import print_doctor_report, run_doctor
+
+    root = getattr(args, "root", ".")
+    config_path = getattr(args, "config", None)
+
+    checks = run_doctor(root, config_path)
+    print_doctor_report(checks)
 
 
 def handle_schedule(args: argparse.Namespace, config: dict[str, Any]) -> None:

@@ -12,13 +12,51 @@ class ConfigError(ValueError):
     """Raised when config.yaml is missing required fields or invalid values."""
 
 
-def load_config(path: str | Path = "config.yaml") -> dict[str, Any]:
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Deep merge two dictionaries.
+
+    Rules:
+    - Dicts are recursively merged
+    - Lists are replaced entirely (not merged by index)
+    - Override values take precedence
+    """
+    result = base.copy()
+
+    for key, value in override.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            # Recursively merge dicts
+            result[key] = deep_merge(result[key], value)
+        else:
+            # Override everything else (including lists)
+            result[key] = value
+
+    return result
+
+
+def load_config(path: str | Path = "config.yaml", *, merge_local: bool = True) -> dict[str, Any]:
+    """Load config from YAML file with optional local override.
+
+    Args:
+        path: Path to main config file
+        merge_local: If True, also load config.local.yaml if it exists
+
+    Returns:
+        Merged config dictionary
+    """
     config_path = Path(path)
     if not config_path.exists():
         raise ConfigError(f"配置文件不存在: {config_path}")
 
     with config_path.open("r", encoding="utf-8") as fh:
         config = yaml.safe_load(fh) or {}
+
+    # v0.14.6: Merge config.local.yaml if it exists
+    if merge_local:
+        local_config_path = config_path.parent / "config.local.yaml"
+        if local_config_path.exists():
+            with local_config_path.open("r", encoding="utf-8") as fh:
+                local_config = yaml.safe_load(fh) or {}
+            config = deep_merge(config, local_config)
 
     validate_config(config)
     return config

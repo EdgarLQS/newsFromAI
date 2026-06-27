@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from news_from_ai.ppt_outline.models import (
+    SLIDE_ID_PATTERN,
     SLIDE_TYPES,
     ImagePromptsFile,
     PptOutlineFile,
-    SLIDE_ID_PATTERN,
 )
 
 

@@ -168,7 +168,8 @@
         <button class="stage-tab active" data-stage="news" onclick="switchStage('news')">📰 新闻制作</button>
         <button class="stage-tab" data-stage="script" onclick="switchStage('script')">📝 总播报稿</button>
         <button class="stage-tab" data-stage="ppt" onclick="switchStage('ppt')">📊 PPT 大纲</button>
-        <button class="stage-tab disabled" data-stage="ppt-project" title="v0.15 实现">📦 PPT 项目</button>
+        <button class="stage-tab" data-stage="audio" onclick="switchStage('audio')">🔊 音频</button>
+        <button class="stage-tab" data-stage="ppt-project" onclick="switchStage('ppt-project')">📦 PPT 项目</button>
     </div>
 
     <div class="main-area stage-content active" data-stage="news">
@@ -278,6 +279,56 @@
             </div>
         </div>
     </div>
+
+    <div class="main-area stage-content" data-stage="audio">
+        <!-- Left: Audio Status -->
+        <div class="left-panel">
+            <div class="panel-title">🔊 音频状态</div>
+            <div class="news-list" id="audioStatusList">
+                <div class="empty-state"><p style="font-size:13px">暂无音频</p></div>
+            </div>
+        </div>
+
+        <!-- Center: Audio Player -->
+        <div class="center-panel">
+            <div class="tab-content" id="audioPlayerContent" style="padding:16px">
+                <div class="empty-state"><h2>🔊 音频播报</h2><p>请先生成音频</p></div>
+            </div>
+        </div>
+
+        <!-- Right: Audio Actions -->
+        <div class="right-panel">
+            <div class="action-header">🎙 音频操作</div>
+            <div id="audioActionContent">
+                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-area stage-content" data-stage="ppt-project">
+        <!-- Left: PPT Project Status -->
+        <div class="left-panel">
+            <div class="panel-title">📦 PPT 项目状态</div>
+            <div class="news-list" id="pptProjectStatusList">
+                <div class="empty-state"><p style="font-size:13px">暂无项目</p></div>
+            </div>
+        </div>
+
+        <!-- Center: PPT Project Detail -->
+        <div class="center-panel">
+            <div class="tab-content" id="pptProjectDetail" style="padding:16px">
+                <div class="empty-state"><h2>📦 PPT 项目</h2><p>请先导出 PPT 项目包</p></div>
+            </div>
+        </div>
+
+        <!-- Right: PPT Project Actions -->
+        <div class="right-panel">
+            <div class="action-header">📦 PPT 项目操作</div>
+            <div id="pptProjectActionContent">
+                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Add Items Dialog -->
@@ -309,7 +360,7 @@
 // Stage Navigation
 // ═══════════════════════════════════════════════════════════════════
 let currentStage = 'news';
-const VALID_STAGES = new Set(['news', 'script', 'ppt']);
+const VALID_STAGES = new Set(['news', 'script', 'ppt', 'audio', 'ppt-project']);
 const TAB_TARGETS = {
     overview: 'tabOverview',
     materials: 'tabMaterials',
@@ -582,8 +633,8 @@ function getItemById(id) {
 }
 
 function getSelectedItem(id) {
-    if (!state.items) return null;
-    return state.items.find(it => it.id === id) || null;
+    if (!state.selected || !state.selected.items) return null;
+    return state.selected.items.find(it => it.id === id) || null;
 }
 
 function renderNewsList() {

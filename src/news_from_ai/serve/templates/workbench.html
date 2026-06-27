@@ -550,6 +550,74 @@
             </div>
         </header>
 
+        <!-- 能力状态 -->
+        <div class="card" id="capabilitiesCard">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin: 0;">🔧 环境能力</h2>
+                <button class="btn btn-secondary btn-sm" id="btnRefreshCapabilities" style="padding: 4px 12px; font-size: 12px;">
+                    🔄 刷新检查
+                </button>
+            </div>
+            <div id="capabilitiesContent" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div class="capability-item" id="capability-llm">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🤖</span>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;">LLM</div>
+                            <div style="font-size: 12px; color: #666;" id="capability-llm-status">检查中...</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="capability-item" id="capability-tts">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🔊</span>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;">TTS</div>
+                            <div style="font-size: 12px; color: #666;" id="capability-tts-status">检查中...</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="capability-item" id="capability-ppt-master">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">📦</span>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;">ppt-master</div>
+                            <div style="font-size: 12px; color: #666;" id="capability-ppt-master-status">检查中...</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="capability-item" id="capability-claude-cli">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🤖</span>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;">Claude CLI</div>
+                            <div style="font-size: 12px; color: #666;" id="capability-claude-cli-status">检查中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <style>
+                .capability-item {
+                    padding: 12px;
+                    border: 1px solid #e0e0e0;
+                    border-radius: 6px;
+                    background: #f9f9f9;
+                }
+                .capability-item.ok {
+                    border-color: #4caf50;
+                    background: #e8f5e9;
+                }
+                .capability-item.warning {
+                    border-color: #ff9800;
+                    background: #fff3e0;
+                }
+                .capability-item.error {
+                    border-color: #f44336;
+                    background: #ffebee;
+                }
+            </style>
+        </div>
+
         <!-- 流程控制 -->
         <div class="card">
             <h2>📋 日报流程</h2>
@@ -633,162 +701,12 @@
                 <button class="btn btn-success" id="btnSaveSelection" disabled>
                     💾 保存选择
                 </button>
-                <button class="btn btn-primary" id="btnRenderOutput" disabled>
-                    🎬 生成播报
-                </button>
-                <button class="btn btn-secondary" id="btnOpenPpt" disabled>
-                    📊 打开 PPT
-                </button>
-                <button class="btn btn-success" id="btnRenderAudio" disabled>
-                    🔊 生成音频
-                </button>
-                <button class="btn btn-secondary" id="btnExportPptProject" disabled>
-                    📦 导出 PPT 项目
-                </button>
-                <button class="btn btn-secondary" id="btnCheckPptxStatus" disabled>
-                    🔍 检查 PPTX 状态
-                </button>
                 <a href="/production" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">
                     🎬 制作详情页 →
                 </a>
             </div>
 
-            <!-- v0.9: PPT 制作工作台 -->
-            <div class="card" id="pptProductionCard" style="display: none;">
-                <h2>🎨 PPT 制作</h2>
-
-                <!-- Agent 运行进度指示器 -->
-                <div id="agentProgressIndicator" class="progress-indicator hidden">
-                    <div id="agentProgressText"></div>
-                </div>
-
-                <!-- PPT 项目信息 -->
-                <div class="handoff-info" id="pptProjectInfo" style="display: none;">
-                    <strong>📦 PPT 项目信息</strong><br>
-                    <div id="pptProjectDetails"></div>
-                </div>
-
-                <!-- Agent 状态 -->
-                <div id="agentStatusCard" class="handoff-info" style="display: none; margin-top: 10px;">
-                    <strong>🤖 Agent 状态</strong><br>
-                    <div id="agentStatusDetails"></div>
-                </div>
-
-                <!-- 主按钮组 -->
-                <div class="btn-group" style="margin-top: 15px;">
-                    <button class="btn btn-secondary" id="btnExportPptProjectV09">
-                        📦 导出 PPT 项目包
-                    </button>
-                    <button class="btn btn-primary" id="btnAutoMakePpt">
-                        🤖 自动制作 PPT
-                    </button>
-                    <button class="btn btn-secondary" id="btnCancelAgent" disabled>
-                        ⏹️ 取消 Agent
-                    </button>
-                    <button class="btn btn-secondary" id="btnCopyPrompt">
-                        📋 复制 Agent 提示词
-                    </button>
-                    <button class="btn btn-secondary" id="btnCheckPptxStatusV09">
-                        🔍 检查 PPTX 状态
-                    </button>
-                </div>
-
-                <!-- 后处理按钮组 -->
-                <div class="btn-group" style="margin-top: 10px;">
-                    <button class="btn btn-success" id="btnRunPipeline">
-                        ⚡ 运行后处理并导出
-                    </button>
-                    <button class="btn btn-secondary" id="btnCancelCommand" disabled>
-                        ⏹️ 取消命令
-                    </button>
-                </div>
-
-                <!-- 高级命令区 -->
-                <div class="advanced-options">
-                    <div class="advanced-toggle" id="pptAdvancedToggle">
-                        ⚙️ 高级命令 ▼
-                    </div>
-                    <div class="advanced-content" id="pptAdvancedContent">
-                        <div class="btn-group">
-                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('validate')">
-                                validate
-                            </button>
-                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('notes')">
-                                notes
-                            </button>
-                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('finalize')">
-                                finalize
-                            </button>
-                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('export')">
-                                export
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Agent 日志面板 -->
-                <div id="agentLogPanel" style="display: none; margin-top: 15px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong>📜 Agent 日志</strong>
-                        <button class="btn btn-secondary btn-sm" onclick="toggleAgentLog()">
-                            <span id="agentLogToggleText">收起</span>
-                        </button>
-                    </div>
-                    <pre id="agentLogContent" style="
-                        height: 300px;
-                        overflow-y: auto;
-                        background: #1e1e1e;
-                        color: #d4d4d4;
-                        padding: 12px;
-                        border-radius: 6px;
-                        font-size: 0.85em;
-                        line-height: 1.4;
-                        white-space: pre-wrap;
-                        word-break: break-all;
-                    "></pre>
-                </div>
-
-                <!-- 命令日志面板 -->
-                <div id="commandLogPanel" style="display: none; margin-top: 15px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong>📜 命令日志</strong>
-                        <button class="btn btn-secondary btn-sm" onclick="toggleCommandLog()">
-                            <span id="commandLogToggleText">收起</span>
-                        </button>
-                    </div>
-                    <pre id="commandLogContent" style="
-                        height: 200px;
-                        overflow-y: auto;
-                        background: #1e1e1e;
-                        color: #d4d4d4;
-                        padding: 12px;
-                        border-radius: 6px;
-                        font-size: 0.85em;
-                        line-height: 1.4;
-                        white-space: pre-wrap;
-                        word-break: break-all;
-                    "></pre>
-                </div>
-
-                <!-- PPTX 状态信息 -->
-                <div id="pptxStatusInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
-
-                <!-- 消息区域 -->
-                <div id="pptMessage" class="message hidden" style="margin-top: 15px;"></div>
-            </div>
-
-            <!-- v0.8: PPT项目交接信息 -->
-            <div id="pptxHandoffInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
-
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
-
-            <div class="card audio-player-card" id="audioPlayerCard" style="display: none;">
-                <h2>🔊 音频播报</h2>
-                <audio id="audioPlayer" controls>
-                    <source src="/audio.mp3" type="audio/mpeg">
-                    您的浏览器不支持音频播放
-                </audio>
-            </div>
         </div>
     </div>
 
@@ -828,10 +746,87 @@
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
             initEventListeners();
-            initPptProductionListeners();
             loadStatus();
+            loadCapabilities();
             startPolling();
         });
+
+        // 加载能力状态
+        async function loadCapabilities() {
+            // 设置所有状态为检查中
+            ['llm', 'tts', 'ppt-master', 'claude-cli'].forEach(key => {
+                const statusElement = document.getElementById(`capability-${key}-status`);
+                if (statusElement) {
+                    statusElement.textContent = '检查中...';
+                }
+                const element = document.getElementById(`capability-${key}`);
+                if (element) {
+                    element.className = 'capability-item';
+                    element.title = '';
+                }
+            });
+
+            try {
+                const response = await fetch('/api/capabilities');
+                if (!response.ok) {
+                    console.warn('Failed to load capabilities:', response.status);
+                    ['llm', 'tts', 'ppt-master', 'claude-cli'].forEach(key => {
+                        const statusElement = document.getElementById(`capability-${key}-status`);
+                        if (statusElement) {
+                            statusElement.textContent = '检查失败';
+                        }
+                        const element = document.getElementById(`capability-${key}`);
+                        if (element) {
+                            element.className = 'capability-item error';
+                        }
+                    });
+                    return;
+                }
+                const data = await response.json();
+                updateCapabilitiesUI(data.capabilities);
+            } catch (error) {
+                console.error('Error loading capabilities:', error);
+                ['llm', 'tts', 'ppt-master', 'claude-cli'].forEach(key => {
+                    const statusElement = document.getElementById(`capability-${key}-status`);
+                    if (statusElement) {
+                        statusElement.textContent = '网络错误';
+                    }
+                    const element = document.getElementById(`capability-${key}`);
+                    if (element) {
+                        element.className = 'capability-item error';
+                    }
+                });
+            }
+        }
+
+        function updateCapabilitiesUI(capabilities) {
+            const statusMap = {
+                'configured': { text: '已配置', class: 'ok' },
+                'unconfigured': { text: '未配置', class: 'warning' },
+                'misconfigured': { text: '配置错误', class: 'error' },
+                'unavailable': { text: '不可用', class: 'warning' },
+            };
+
+            // 键名映射：API 返回下划线，HTML 用连字符
+            const keyMap = {
+                'llm': 'llm',
+                'tts': 'tts',
+                'ppt_master': 'ppt-master',
+                'claude_cli': 'claude-cli',
+            };
+
+            for (const [apiKey, cap] of Object.entries(capabilities)) {
+                const htmlKey = keyMap[apiKey] || apiKey;
+                const element = document.getElementById(`capability-${htmlKey}`);
+                const statusElement = document.getElementById(`capability-${htmlKey}-status`);
+                if (element && statusElement) {
+                    const status = statusMap[cap.status] || { text: '未知', class: '' };
+                    statusElement.textContent = status.text;
+                    element.className = `capability-item ${status.class}`;
+                    element.title = cap.description || '';
+                }
+            }
+        }
 
         // 事件监听
         function initEventListeners() {
@@ -840,6 +835,7 @@
             document.getElementById('btnRunCurate').addEventListener('click', () => runStep('curate'));
             document.getElementById('btnRunLocalize').addEventListener('click', () => runStep('localize'));
             document.getElementById('btnSaveSelection').addEventListener('click', saveSelection);
+            document.getElementById('btnRefreshCapabilities').addEventListener('click', loadCapabilities);
 
             document.getElementById('advancedToggle').addEventListener('click', () => {
                 const content = document.getElementById('advancedContent');
@@ -939,12 +935,14 @@
 
             // 根据产物存在状态启用/禁用按钮（仅在 idle 状态下）
             if (state.pipeline.status !== 'running') {
-                // audio_mp3 存在时，显示播放器
+                // audio_mp3 存在时，显示播放器（如果 DOM 元素存在）
                 const audioCard = document.getElementById('audioPlayerCard');
-                if (artifacts.audio_mp3) {
-                    audioCard.style.display = 'block';
-                } else {
-                    audioCard.style.display = 'none';
+                if (audioCard) {
+                    if (artifacts.audio_mp3) {
+                        audioCard.style.display = 'block';
+                    } else {
+                        audioCard.style.display = 'none';
+                    }
                 }
             }
         }
@@ -978,10 +976,15 @@
                     showMessage('saveMessage', 'success', '✅ 播报生成完成');
                 } else if (data.task_type === 'render-audio') {
                     showMessage('saveMessage', 'success', '✅ 音频生成完成');
-                    document.getElementById('audioPlayerCard').style.display = 'block';
+                    const audioCard = document.getElementById('audioPlayerCard');
+                    if (audioCard) {
+                        audioCard.style.display = 'block';
+                    }
                     // Reload audio player source
                     const player = document.getElementById('audioPlayer');
-                    player.load();
+                    if (player) {
+                        player.load();
+                    }
                 } else if (data.task_type === 'export-ppt-project') {
                     let msg = data.message || 'PPT 项目包导出完成';
                     showMessage('saveMessage', 'success', msg);

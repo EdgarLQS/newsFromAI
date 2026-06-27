@@ -6,11 +6,15 @@
 
 - [architecture.md](/Users/edgarlqs/Downloads/newsFromAI/docs/architecture.md)
   - 用途：看当前系统真实结构、数据流、关键 schema、长期生效的设计决策。
-  - 适用场景：第一次接手项目、需要确认“现在系统到底怎么工作”。
+  - 适用场景：第一次接手项目、需要确认”现在系统到底怎么工作”。
 
 - [history.md](/Users/edgarlqs/Downloads/newsFromAI/docs/history.md)
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
   - 适用场景：排查历史包袱、理解某个设计为什么存在、回忆某个阶段的坑。
+
+- [2026-06-27-v0.14.6-productization-stabilization-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-27-v0.14.6-productization-stabilization-plan.md)
+  - 用途：产品化收口与稳定化计划。
+  - 适用场景：理解 v0.14.6 的服务生命周期管理、诊断命令、配置合并、能力检查等功能。
 
 - [2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
   - 用途：PPT 大纲图片提示词计划。

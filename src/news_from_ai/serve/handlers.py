@@ -66,6 +66,8 @@ class APIHandler:
 
         if path_base == "/api/status":
             return self._get_status()
+        elif path_base == "/api/capabilities":
+            return self._get_capabilities()
         elif path_base == "/api/candidate":
             return self._get_candidate()
         elif path_base == "/api/ppt-master-status":
@@ -230,6 +232,162 @@ class APIHandler:
             "project_path": project_path,
             "latest_pptx": latest_pptx,
             "trailing_space_warning": trailing_space_warning,
+        }
+
+    def _get_capabilities(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/capabilities - 获取环境能力状态"""
+        import os
+
+        capabilities = {}
+        readiness = {}
+
+        # LLM capability
+        llm_config = self.config.get("llm", {})
+        api_key_env = llm_config.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY")
+        llm_key = os.environ.get(api_key_env)
+
+        if llm_key:
+            capabilities["llm"] = {
+                "status": "configured",
+                "credential_present": True,
+                "label": "LLM 已配置",
+                "description": "可以进行翻译、稿件生成、PPT 大纲生成",
+            }
+        else:
+            capabilities["llm"] = {
+                "status": "unconfigured",
+                "credential_present": False,
+                "label": "LLM 未配置",
+                "description": "缺少 API Key，本地化、稿件生成、PPT 大纲生成不可用",
+            }
+
+        # TTS capability (can reuse LLM key)
+        tts_config = self.config.get("tts", {})
+        tts_enabled = tts_config.get("enabled", True)  # Default to True for backward compatibility
+        tts_key_env = tts_config.get("api_key_env", "NEWS_FROM_AI_TTS_API_KEY")
+        tts_key = os.environ.get(tts_key_env)
+
+        if not tts_key:
+            # Try LLM key as fallback
+            tts_key = os.environ.get(api_key_env)
+
+        if not tts_enabled:
+            capabilities["tts"] = {
+                "status": "unconfigured",
+                "credential_present": False,
+                "label": "TTS 已禁用",
+                "description": "TTS 在配置中已禁用 (tts.enabled: false)",
+            }
+        elif tts_key:
+            capabilities["tts"] = {
+                "status": "configured",
+                "credential_present": True,
+                "label": "TTS 已配置",
+                "description": "可以生成音频播报",
+            }
+        else:
+            capabilities["tts"] = {
+                "status": "unconfigured",
+                "credential_present": False,
+                "label": "TTS 未配置",
+                "description": "缺少 API Key，音频生成不可用",
+            }
+
+        # ppt-master capability
+        ppt_master_config = self.config.get("ppt_master", {})
+        # Default to True for backward compatibility
+        ppt_master_enabled = ppt_master_config.get("enabled", True)
+        ppt_master_root = ppt_master_config.get("root")
+        if not ppt_master_enabled:
+            capabilities["ppt_master"] = {
+                "status": "unconfigured",
+                "path_exists": False,
+                "label": "ppt-master 已禁用",
+                "description": "ppt-master 在配置中已禁用 (ppt_master.enabled: false)",
+            }
+        elif ppt_master_root:
+            from pathlib import Path
+
+            root_path = Path(ppt_master_root)
+            if root_path.exists():
+                capabilities["ppt_master"] = {
+                    "status": "configured",
+                    "path_exists": True,
+                    "label": "ppt-master 已配置",
+                    "description": "可以导出 PPT 项目和使用 Agent",
+                }
+            else:
+                capabilities["ppt_master"] = {
+                    "status": "misconfigured",
+                    "path_exists": False,
+                    "label": "ppt-master 路径不存在",
+                    "description": "配置的路径不存在，请检查 ppt_master.root 设置",
+                }
+        else:
+            capabilities["ppt_master"] = {
+                "status": "unconfigured",
+                "path_exists": False,
+                "label": "ppt-master 未配置",
+                "description": "未配置 ppt-master 根目录，PPT 项目导出和 Agent 不可用",
+            }
+
+        # Claude CLI capability
+        import shutil
+
+        agent_config = self.config.get("agent_runner", {})
+        # Default to False - must be explicitly enabled
+        agent_enabled = agent_config.get("enabled", False)
+        claude_cmd = agent_config.get("command", "claude")
+
+        if not agent_enabled:
+            capabilities["claude_cli"] = {
+                "status": "unavailable",
+                "command_available": False,
+                "label": "Agent Runner 已禁用",
+                "description": "Agent Runner 在配置中已禁用 (agent_runner.enabled: false)",
+            }
+        elif shutil.which(claude_cmd):
+            capabilities["claude_cli"] = {
+                "status": "configured",
+                "command_available": True,
+                "label": "Claude CLI 可用",
+                "description": "可以运行 Agent 生成 PPT",
+            }
+        else:
+            capabilities["claude_cli"] = {
+                "status": "unavailable",
+                "command_available": False,
+                "label": "Claude CLI 不可用",
+                "description": "未找到命令，请检查 agent_runner.command 设置",
+            }
+
+        # Readiness: flow-level checks (not environment-level)
+        # These depend on the current date's data state
+        if self.paths.selected_json.exists():
+            readiness["has_selection"] = {
+                "status": "ready",
+                "label": "已选择新闻",
+            }
+        else:
+            readiness["has_selection"] = {
+                "status": "not_ready",
+                "label": "未选择新闻",
+            }
+
+        if self.paths.script_parts_json.exists():
+            readiness["has_script"] = {
+                "status": "ready",
+                "label": "已生成播报稿",
+            }
+        else:
+            readiness["has_script"] = {
+                "status": "not_ready",
+                "label": "未生成播报稿",
+            }
+
+        return HTTPStatus.OK, {
+            "capabilities": capabilities,
+            "readiness": readiness,
         }
 
     def _get_candidate(self) -> tuple[int, dict[str, Any]]:
