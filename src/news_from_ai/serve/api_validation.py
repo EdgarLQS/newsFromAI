@@ -133,6 +133,26 @@ def check_production_detail_response(
             "ppt_master_status", "dict", type(pms).__name__
         ))
 
+    # v0.13: production_state must be dict or None
+    ps = data.get("production_state")
+    if ps is not None and not isinstance(ps, dict):
+        violations.append(("production_state", "dict/None", type(ps).__name__))
+
+    # v0.13: progress must be dict
+    progress = data.get("progress")
+    if progress is not None and not isinstance(progress, dict):
+        violations.append(("progress", "dict/None", type(progress).__name__))
+
+    # v0.13: translations_by_item_id must be dict
+    trans = data.get("translations_by_item_id")
+    if trans is not None and not isinstance(trans, dict):
+        violations.append(("translations_by_item_id", "dict/None", type(trans).__name__))
+
+    # v0.13: scripts_by_item_id must be dict
+    scrs = data.get("scripts_by_item_id")
+    if scrs is not None and not isinstance(scrs, dict):
+        violations.append(("scripts_by_item_id", "dict/None", type(scrs).__name__))
+
     return violations
 
 

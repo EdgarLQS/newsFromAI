@@ -4,7 +4,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.11` 制作详情页与进度可视化已实施（独立生产页面、进度字段、新闻上下文素材合并），305 项测试通过；下一步是 `v0.12` 基础契约加固。
+- 当前状态：`v0.13` 生产制作流程已实施（制作编排 API、模型契约加固、总稿生成、stale 检测；7 项 P1/P2 缺陷已修复），494 项测试通过；下一步是 `v0.14` PPT 大纲图片提示词。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -15,6 +15,9 @@
   - `output/YYYY-MM-DD/script.md`
   - `output/YYYY-MM-DD/script_parts.json`
   - `output/YYYY-MM-DD/audio.mp3`
+  - `output/YYYY-MM-DD/production_state.json`
+  - `output/YYYY-MM-DD/event_translations.json`
+  - `output/YYYY-MM-DD/event_scripts.json`
 
 ## 环境与常用命令
 
@@ -72,12 +75,17 @@ news-ai render-audio --date 2026-06-25
 
 - 生产页的进度轮询采用 2s/5s 心跳，没有 WebSocket，轮询间隔在快速任务中可能不够平滑。
 - README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
-- `v0.12` 计划聚焦基础契约加固：入口校验、核心模型 from_dict/validate、TaskState 类型约束、API 返回结构断言。
+- 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。
+- PPT 大纲图片提示词的执行计划已经就绪，但尚未实现。
+
+## 守则
+
+- **修复 Bug 必须加测试**：任何 Bug 修复代码变更必须附带对应的回归测试，覆盖该 Bug 的核心场景（成功路径+失败路径），确保同类问题不再复现。
 
 ## 文档入口
 
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-26-v0.12-contract-foundation-plan.md`
-- 上一计划：`docs/2026-06-26-v0.11-production-page-progress-plan.md`
+- 当前计划：`docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md`
+- 上一计划：`docs/2026-06-27-v0.13-production-composer-plan.md`

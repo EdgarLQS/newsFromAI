@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from datetime import datetime
 
@@ -78,6 +79,10 @@ class APIHandler:
             return self._get_ppt_master_progress()
         elif path_base == "/api/production-detail":
             return self._get_production_detail()
+        elif path_base == "/api/production/state":
+            return self._get_production_state()
+        elif path_base == "/api/production/progress":
+            return self._get_production_progress()
         elif path_base == "/":
             return self._get_workbench()
         elif path_base == "/production":
@@ -109,6 +114,24 @@ class APIHandler:
             return self._ppt_master_command(body)
         elif path == "/api/ppt-master-cancel":
             return self._ppt_master_cancel()
+        elif path == "/api/production/items/add":
+            return self._production_add_items(body)
+        elif path == "/api/production/items/disable":
+            return self._production_disable_item(body)
+        elif path == "/api/production/items/restore":
+            return self._production_restore_item(body)
+        elif path == "/api/production/items/reorder":
+            return self._production_reorder(body)
+        elif path == "/api/production/items/translate":
+            return self._production_translate_item(body)
+        elif path == "/api/production/items/save-script":
+            return self._production_save_script(body)
+        elif path == "/api/production/items/generate-script":
+            return self._production_generate_script(body)
+        elif path == "/api/production/items/confirm":
+            return self._production_confirm_item(body)
+        elif path == "/api/production/generate-final-script":
+            return self._production_generate_final_script(body)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
@@ -381,9 +404,14 @@ class APIHandler:
 
             logger.info(f"已保存选择: {self.paths.selected_json} ({len(selected_items)} 条)")
 
+            # 自动从 selected.json 初始化 production_state.json
+            from news_from_ai.production.state import initialize_from_selected
+            initialize_from_selected(self.paths, selected_file.to_dict())
+
             return HTTPStatus.OK, {
                 "message": "选择已保存，可以点击生成播报",
                 "count": len(selected_items),
+                "redirect_url": "/production",
             }
         finally:
             task_state_manager.release_write_lock()
@@ -734,6 +762,626 @@ class APIHandler:
         progress = agent_runner_manager.get_command_progress()
         return HTTPStatus.OK, progress
 
+    # ── Production API Handlers ──────────────────────────────────────────────
+
+    def _get_production_state(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/production/state - 获取制作项目完整状态"""
+        from news_from_ai.production.state import (
+            load_production_state,
+            load_scripts,
+            load_translations,
+        )
+        state = load_production_state(self.paths)
+        if state is None:
+            return HTTPStatus.NOT_FOUND, {"error": "制作项目未初始化，请先保存选择"}
+        scripts = load_scripts(self.paths)
+        translations = load_translations(self.paths)
+        return HTTPStatus.OK, {
+            "production_state": state.to_dict(),
+            "scripts": scripts.to_dict() if scripts else None,
+            "translations": translations.to_dict() if translations else None,
+        }
+
+    def _get_production_progress(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/production/progress - 获取制作进度"""
+        from news_from_ai.production.state import build_progress, load_production_state
+        state = load_production_state(self.paths)
+        if state is None:
+            return HTTPStatus.NOT_FOUND, {"error": "制作项目未初始化"}
+        return HTTPStatus.OK, {
+            "progress": build_progress(state),
+            "final_script_status": state.final_script_status,
+        }
+
+    def _production_add_items(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/add - 从候选池加入新闻"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_ids = body.get("item_ids", [])
+            if not isinstance(item_ids, list):
+                return HTTPStatus.BAD_REQUEST, {"error": "item_ids 必须是列表"}
+            if not item_ids:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_ids 不能为空"}
+            if not all(isinstance(x, str) for x in item_ids):
+                return HTTPStatus.BAD_REQUEST, {"error": "item_ids 元素必须是字符串"}
+
+            # 获取候选数据
+            if self.paths.localized_candidate_json.exists():
+                from news_from_ai.storage.json_io import read_json
+                candidate_data = read_json(self.paths.localized_candidate_json)
+            elif self.paths.candidate_json.exists():
+                from news_from_ai.storage.json_io import read_json
+                candidate_data = read_json(self.paths.candidate_json)
+            else:
+                return HTTPStatus.BAD_REQUEST, {"error": "候选数据不存在"}
+
+            from news_from_ai.production.state import load_production_state
+            original_state = load_production_state(self.paths)
+            original_state_data = original_state.to_dict() if original_state else None
+
+            from news_from_ai.production.state import add_items
+            added, errors = add_items(self.paths, item_ids, candidate_data)
+
+            # 分类错误
+            no_state_errors = [e for e in errors if e.get("code") == "no_state"]
+            if no_state_errors:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": no_state_errors[0].get("message", "制作项目未初始化，请先保存选择"),
+                }
+
+            not_found_errors = [e for e in errors if e.get("code") == "not_found"]
+            if not_found_errors:
+                ids = ", ".join(e["item_id"] for e in not_found_errors)
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": f"{ids} 不在候选池中",
+                    "errors": errors,
+                }
+
+            # P1-1 fix: 先同步 selected.json（有新增时），再根据已有错误返回
+            if added:
+                sync_ok = self._sync_added_items_to_selected(added, candidate_data)
+                if not sync_ok:
+                    if original_state_data is not None:
+                        from news_from_ai.storage.json_io import write_json
+                        write_json(self.paths.production_state_json, original_state_data)
+                    return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                        "error": "同步 selected.json 失败",
+                    }
+
+            # 标记总稿为 stale
+            from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+            mark_stale_on_reorder_or_toggle(self.paths)
+
+            conflict_errors = [e for e in errors if e.get("code") == "already_exists"]
+            if conflict_errors:
+                ids = ", ".join(e["item_id"] for e in conflict_errors)
+                return HTTPStatus.OK, {
+                    "message": f"已加入 {len(added)} 条新闻（{ids} 已在项目中）",
+                    "added_count": len(added),
+                    "errors": errors,
+                }
+
+            return HTTPStatus.OK, {
+                "message": f"已加入 {len(added)} 条新闻",
+                "added_count": len(added),
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _sync_added_items_to_selected(
+        self, added: list, candidate_data: dict[str, Any]
+    ) -> bool:
+        """将新加入的条目同步写入 selected.json
+
+        P1-1 fix: 返回 bool 表示成功/失败，调用方据此判断是否继续。
+        """
+        from news_from_ai.storage.json_io import read_json, write_json
+
+        if not self.paths.selected_json.exists():
+            return True
+
+        try:
+            selected_data = read_json(self.paths.selected_json)
+            if not isinstance(selected_data, dict):
+                return False
+
+            existing_ids = {
+                it.get("id") for it in selected_data.get("items", []) if isinstance(it, dict)
+            }
+
+            candidate_items_map: dict[str, dict[str, Any]] = {}
+            categories = candidate_data.get("categories", {})
+            if isinstance(categories, dict):
+                for cat_data in categories.values():
+                    if not isinstance(cat_data, dict):
+                        continue
+                    for citem in cat_data.get("items", []):
+                        if isinstance(citem, dict) and citem.get("id"):
+                            candidate_items_map[citem["id"]] = citem
+
+            new_items: list[dict[str, Any]] = []
+            for item in added:
+                item_id = item.item_id if hasattr(item, "item_id") else str(item)
+                if item_id in existing_ids:
+                    continue
+                if item_id in candidate_items_map:
+                    new_items.append(candidate_items_map[item_id])
+                    existing_ids.add(item_id)
+
+            if new_items:
+                if "items" not in selected_data or not isinstance(selected_data["items"], list):
+                    selected_data["items"] = []
+                selected_data["items"].extend(new_items)
+                write_json(self.paths.selected_json, selected_data)
+                logger.info(f"已同步 {len(new_items)} 条新增新闻到 selected.json")
+            return True
+        except Exception:
+            logger.warning("同步 selected.json 失败", exc_info=True)
+            return False
+
+    def _production_disable_item(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/disable - 禁用新闻"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+
+            from news_from_ai.production.state import disable_item
+            success = disable_item(self.paths, item_id)
+            if not success:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
+
+            from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+            mark_stale_on_reorder_or_toggle(self.paths)
+
+            return HTTPStatus.OK, {"message": f"已禁用 {item_id}"}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_restore_item(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/restore - 恢复已禁用的新闻"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+
+            from news_from_ai.production.state import restore_item
+            success = restore_item(self.paths, item_id)
+            if not success:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
+
+            from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+            mark_stale_on_reorder_or_toggle(self.paths)
+
+            return HTTPStatus.OK, {"message": f"已恢复 {item_id}"}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_reorder(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/reorder - 调整新闻顺序"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            ordered_ids = body.get("ordered_item_ids", [])
+            if not isinstance(ordered_ids, list):
+                return HTTPStatus.BAD_REQUEST, {"error": "ordered_item_ids 必须是列表"}
+            if not ordered_ids:
+                return HTTPStatus.BAD_REQUEST, {"error": "ordered_item_ids 不能为空"}
+            if not all(isinstance(x, str) for x in ordered_ids):
+                return HTTPStatus.BAD_REQUEST, {"error": "ordered_item_ids 元素必须是字符串"}
+            if len(set(ordered_ids)) != len(ordered_ids):
+                return HTTPStatus.BAD_REQUEST, {"error": "ordered_item_ids 不能包含重复项"}
+
+            from news_from_ai.production.state import load_production_state, reorder_items
+            state = load_production_state(self.paths)
+            if state is None:
+                return HTTPStatus.BAD_REQUEST, {"error": "制作项目未初始化"}
+
+            current_ids = {it.item_id for it in state.items}
+            if set(ordered_ids) != current_ids:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "ordered_item_ids 必须包含全部 item_id（含已禁用的）",
+                    "current_ids": sorted(current_ids),
+                    "provided_ids": sorted(ordered_ids),
+                }
+
+            success = reorder_items(self.paths, ordered_ids)
+            if not success:
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "排序失败"}
+
+            from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+            mark_stale_on_reorder_or_toggle(self.paths)
+
+            return HTTPStatus.OK, {"message": "顺序已更新"}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_translate_item(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/translate - 单条新闻按需翻译"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+
+            if not self.paths.selected_json.exists():
+                return HTTPStatus.BAD_REQUEST, {"error": "selected.json 不存在"}
+
+            from news_from_ai.storage.json_io import read_json
+            try:
+                selected_data = read_json(self.paths.selected_json)
+            except (FileNotFoundError, ValueError):
+                return HTTPStatus.BAD_REQUEST, {"error": "读取 selected.json 失败"}
+
+            if not isinstance(selected_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "selected.json 结构异常"}
+
+            items_raw = selected_data.get("items", [])
+            target_item = None
+            for it in items_raw:
+                if isinstance(it, dict) and it.get("id") == item_id:
+                    target_item = it
+                    break
+
+            if target_item is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在选择集中"}
+
+            from news_from_ai.production.translation import translate_item
+            fields = body.get("fields", ["title", "summary", "content_excerpt"])
+            if not isinstance(fields, list):
+                return HTTPStatus.BAD_REQUEST, {"error": "fields 必须是列表"}
+            valid_fields = {"title", "summary", "content_excerpt"}
+            for f in fields:
+                if not isinstance(f, str) or f not in valid_fields:
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": f"fields 元素必须是 {valid_fields} 之一",
+                    }
+            result = translate_item(target_item, fields, self.config, self.paths)
+
+            if result["status"] == "done":
+                from news_from_ai.production.stale import mark_stale_on_translation_update
+                mark_stale_on_translation_update(self.paths, item_id)
+                return HTTPStatus.OK, {"message": result["message"]}
+            else:
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": result["message"]}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_save_script(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/save-script - 保存人工编辑的播报稿"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            script = body.get("script", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+            if not isinstance(script, str):
+                return HTTPStatus.BAD_REQUEST, {"error": "script 必须是字符串"}
+
+            from news_from_ai.production.state import get_item_state, save_script
+            item_state = get_item_state(self.paths, item_id)
+            if item_state is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
+
+            source_hash = item_state.source_hash
+            if not source_hash:
+                source_hash = self._compute_item_source_hash(item_id)
+            save_script(self.paths, item_id, script, source_hash)
+
+            from news_from_ai.production.stale import mark_stale_on_script_change
+            mark_stale_on_script_change(self.paths)
+
+            return HTTPStatus.OK, {"message": "稿件已保存"}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_generate_script(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/generate-script - 生成单条播报稿"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+
+            force = body.get("force", False)
+            if not isinstance(force, bool):
+                return HTTPStatus.BAD_REQUEST, {"error": "force 必须是布尔值"}
+            target_length = body.get("target_length", 200)
+            if isinstance(target_length, bool) or not isinstance(target_length, (int, float)):
+                return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是数字"}
+            if isinstance(target_length, float) and target_length != int(target_length):
+                return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是整数"}
+            target_length = int(target_length)
+
+            style = body.get("style", "news_anchor")
+            if not isinstance(style, str):
+                return HTTPStatus.BAD_REQUEST, {"error": "style 必须是字符串"}
+
+            if not self.paths.selected_json.exists():
+                return HTTPStatus.NOT_FOUND, {"error": "selected.json 不存在"}
+
+            from news_from_ai.storage.json_io import read_json
+            try:
+                selected_data = read_json(self.paths.selected_json)
+            except (FileNotFoundError, ValueError):
+                return HTTPStatus.BAD_REQUEST, {"error": "读取 selected.json 失败"}
+
+            if not isinstance(selected_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "selected.json 结构异常"}
+
+            from news_from_ai.models.selected import SelectedFile
+            try:
+                validated_selected = SelectedFile.from_dict(selected_data)
+            except (TypeError, ValueError) as e:
+                return HTTPStatus.BAD_REQUEST, {"error": f"selected.json 结构异常: {e}"}
+
+            selected_items = validated_selected.to_dict().get("items", [])
+            selected_item = None
+            for item in selected_items:
+                if isinstance(item, dict) and item.get("id") == item_id:
+                    selected_item = item
+                    break
+            if selected_item is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在选择集中"}
+
+            from news_from_ai.production.state import (
+                get_item_state,
+                load_scripts,
+                load_translations,
+            )
+            item_state = get_item_state(self.paths, item_id)
+            if item_state is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
+
+            scripts = load_scripts(self.paths)
+            if scripts and not force:
+                existing = next(
+                    (s for s in scripts.items if s.item_id == item_id and s.script.strip()),
+                    None,
+                )
+                if existing is not None:
+                    return HTTPStatus.CONFLICT, {
+                        "error": "已有稿件，使用重新生成覆盖",
+                        "script": existing.to_dict(),
+                    }
+
+            translation = None
+            translations = load_translations(self.paths)
+            if translations:
+                translation_item = next(
+                    (t for t in translations.items if t.item_id == item_id),
+                    None,
+                )
+                if translation_item is not None:
+                    translation = translation_item.to_dict()
+
+            materials = self._build_single_item_materials(item_id, selected_items)
+
+            from news_from_ai.production.script_builder import build_event_script
+            result = build_event_script(
+                selected_item,
+                translation,
+                materials,
+                self.config,
+                self.paths,
+                target_length=target_length,
+                style=style,
+            )
+            if result.get("status") != "done":
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                    "error": result.get("message", "播报稿生成失败"),
+                }
+
+            return HTTPStatus.OK, {
+                "message": result.get("message", "播报稿已生成"),
+                "script": result.get("script", ""),
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_confirm_item(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/items/confirm - 确认单条新闻"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+
+            from news_from_ai.production.state import confirm_item, load_scripts
+            scripts = load_scripts(self.paths)
+            success, message = confirm_item(self.paths, item_id, scripts)
+
+            if not success:
+                return HTTPStatus.BAD_REQUEST, {"error": message}
+
+            return HTTPStatus.OK, {"message": message}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _compute_item_source_hash(self, item_id: str) -> str:
+        """从 selected.json 中找到条目并计算其源内容哈希。"""
+        from news_from_ai.storage.json_io import read_json
+
+        if not self.paths.selected_json.exists():
+            return ""
+
+        try:
+            selected_data = read_json(self.paths.selected_json)
+        except (FileNotFoundError, ValueError):
+            return ""
+
+        if not isinstance(selected_data, dict):
+            return ""
+
+        items = selected_data.get("items", [])
+        if not isinstance(items, list):
+            return ""
+
+        for item in items:
+            if isinstance(item, dict) and item.get("id") == item_id:
+                raw = (
+                    f"{item.get('title', '')}|{item.get('summary', '')}|"
+                    f"{item.get('content_excerpt', '') or item.get('content_text', '')}"
+                )
+                return hashlib.md5(raw.encode("utf-8")).hexdigest()[:12]
+        return ""
+
+    def _build_single_item_materials(
+        self,
+        item_id: str,
+        selected_items: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """为单条新闻构建播报稿素材。"""
+        materials: dict[str, Any] = {
+            "id": item_id,
+            "title": "",
+            "summary": "",
+            "source_name": "",
+            "published_at": "",
+            "url": "",
+            "tags": [],
+            "authors": [],
+            "content_excerpt": None,
+            "external_links": [],
+            "image_candidates": [],
+            "has_materials": False,
+            "source": "selected_items",
+        }
+
+        selected_item = None
+        for item in selected_items:
+            if item.get("id") == item_id:
+                selected_item = item
+                break
+        if selected_item is None:
+            return materials
+
+        tags = selected_item.get("tags", [])
+        if not isinstance(tags, list):
+            tags = []
+        authors = selected_item.get("authors", [])
+        if not isinstance(authors, list):
+            authors = []
+        external_links = selected_item.get("external_links", [])
+        if not isinstance(external_links, list):
+            external_links = []
+        image_candidates = selected_item.get("image_candidates", [])
+        if not isinstance(image_candidates, list):
+            image_candidates = []
+
+        materials.update(
+            {
+                "title": selected_item.get("title", ""),
+                "summary": selected_item.get("summary", ""),
+                "source_name": selected_item.get("source_name", ""),
+                "published_at": selected_item.get("published_at", ""),
+                "url": selected_item.get("url", ""),
+                "tags": tags,
+                "authors": authors,
+                "content_excerpt": selected_item.get("content_excerpt"),
+                "external_links": external_links,
+                "image_candidates": image_candidates,
+                "has_materials": bool(selected_item.get("has_materials")),
+            }
+        )
+
+        news_context_path = self.paths.ppt_project_dir / "analysis" / "news_context.json"
+        if not news_context_path.exists():
+            return materials
+
+        try:
+            from news_from_ai.storage.json_io import read_json
+            context_items = read_json(news_context_path)
+        except (FileNotFoundError, ValueError):
+            return materials
+
+        if not isinstance(context_items, list):
+            return materials
+
+        for ctx_item in context_items:
+            if not isinstance(ctx_item, dict):
+                continue
+            if ctx_item.get("item_id") != item_id and ctx_item.get("id") != item_id:
+                continue
+            try:
+                validated_ctx = NewsContextItem.from_dict(ctx_item)
+            except (TypeError, ValueError):
+                return materials
+            materials.update({
+                "tags": validated_ctx.tags,
+                "authors": validated_ctx.authors,
+                "content_excerpt": validated_ctx.content_excerpt,
+                "external_links": validated_ctx.external_links,
+                "image_candidates": validated_ctx.image_candidates,
+                "has_materials": bool(
+                    validated_ctx.tags
+                    or validated_ctx.authors
+                    or validated_ctx.content_excerpt
+                ),
+                "source": "news_context",
+            })
+            break
+
+        return materials
+
+    def _production_generate_final_script(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/generate-final-script - 生成总播报稿"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            from news_from_ai.production.state import build_progress, load_production_state
+            state = load_production_state(self.paths)
+            if state is None:
+                return HTTPStatus.BAD_REQUEST, {"error": "制作项目未初始化"}
+
+            progress = build_progress(state)
+            if not progress["all_enabled_confirmed"]:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "请先确认所有已启用的新闻",
+                    "progress": progress,
+                }
+        finally:
+            task_state_manager.release_write_lock()
+
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
+        task_state_manager.reset_should_stop()
+
+        try:
+            import threading
+
+            from news_from_ai.serve.server import render_final_script_task
+
+            task_state_manager.update(
+                status="running",
+                task_type="render-final-script",
+                step="generate-final-script",
+                message="开始生成总播报稿",
+            )
+
+            thread = threading.Thread(
+                target=render_final_script_task,
+                args=(self.config, self.paths),
+                daemon=True,
+            )
+            task_state_manager.set_background_thread(thread)
+            thread.start()
+        except Exception:
+            task_state_manager.release_write_lock()
+            raise
+
+        return HTTPStatus.OK, task_state_manager.get_status()
+
     def _get_production_detail(self) -> tuple[int, dict[str, Any]]:
         """GET /api/production-detail - 获取制作详情"""
         from news_from_ai.storage.json_io import read_json
@@ -910,6 +1558,29 @@ class APIHandler:
         # ppt_master 状态
         ppt_master_status = self._get_ppt_master_status()[1]
 
+        # build_progress 计算
+        from news_from_ai.production.state import (
+            build_progress,
+            load_production_state,
+            load_scripts,
+            load_translations,
+        )
+        production_state = load_production_state(self.paths)
+        progress = build_progress(production_state) if production_state else None
+        translations = load_translations(self.paths)
+        scripts = load_scripts(self.paths)
+
+        # 构造 translations_by_item_id / scripts_by_item_id
+        translations_by_item_id: dict[str, dict[str, Any]] = {}
+        if translations:
+            for t in translations.items:
+                translations_by_item_id[t.item_id] = t.to_dict()
+
+        scripts_by_item_id: dict[str, dict[str, Any]] = {}
+        if scripts:
+            for s in scripts.items:
+                scripts_by_item_id[s.item_id] = s.to_dict()
+
         # 构建返回
         response = {
             "selected_exists": selected_exists,
@@ -919,6 +1590,10 @@ class APIHandler:
             "artifacts": artifacts,
             "timestamps": timestamps,
             "ppt_master_status": ppt_master_status,
+            "production_state": production_state.to_dict() if production_state else None,
+            "progress": progress,
+            "translations_by_item_id": translations_by_item_id,
+            "scripts_by_item_id": scripts_by_item_id,
         }
 
         violations = check_production_detail_response(response)

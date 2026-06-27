@@ -3,480 +3,924 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>制作详情页 - AI 资讯日报</title>
+<title>AI 资讯日报制作台</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
+    .container { height: 100vh; display: flex; flex-direction: column; }
 
-    /* Header */
-    .header { background: #fff; border-radius: 8px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
-    .header h1 { font-size: 22px; }
-    .header .date { font-size: 14px; color: #666; }
-    .header .back-link { text-decoration: none; color: #2196F3; font-size: 14px; }
-    .header .back-link:hover { text-decoration: underline; }
+    /* ── Top Header ───────────────────────────────── */
+    .top-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .top-header h1 { font-size: 18px; }
+    .top-header .date { font-size: 13px; color: #666; }
+    .top-header .back-link { text-decoration: none; color: #1976D2; font-size: 13px; margin-left: 16px; }
+    .top-header .back-link:hover { text-decoration: underline; }
 
-    /* Card */
-    .card { background: #fff; border-radius: 8px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .card h2 { font-size: 17px; margin-bottom: 16px; color: #1976D2; border-bottom: 2px solid #e3f2fd; padding-bottom: 8px; }
-    .card h3 { font-size: 14px; margin-bottom: 8px; color: #555; }
+    /* ── Top Progress Bar ─────────────────────────── */
+    .top-progress { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 8px 20px; display: flex; align-items: center; gap: 20px; font-size: 13px; flex-shrink: 0; flex-wrap: wrap; }
+    .stat-item { display: flex; align-items: center; gap: 4px; }
+    .stat-value { font-weight: 600; color: #1976D2; }
+    .stat-label { color: #666; }
+    .final-script-btn { margin-left: auto; padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .final-script-btn:disabled { background: #b0bec5; cursor: not-allowed; }
+    .final-script-btn:hover:not(:disabled) { background: #1565C0; }
 
-    /* Artifact Status */
-    .artifact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-    .artifact-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fafafa; border-radius: 6px; border: 1px solid #eee; }
-    .artifact-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .artifact-dot.exists { background: #4CAF50; }
-    .artifact-dot.missing { background: #e0e0e0; }
-    .artifact-name { font-size: 13px; color: #333; }
-    .artifact-time { font-size: 11px; color: #999; margin-left: auto; }
+    /* ── Main 3-Column Layout ────────────────────── */
+    .main-area { flex: 1; display: flex; overflow: hidden; }
 
-    /* Timeline */
-    .timeline { position: relative; padding-left: 32px; }
-    .timeline::before { content: ''; position: absolute; left: 14px; top: 8px; bottom: 8px; width: 2px; background: #e0e0e0; }
-    .timeline-item { position: relative; margin-bottom: 20px; }
-    .timeline-item:last-child { margin-bottom: 0; }
-    .timeline-dot { position: absolute; left: -24px; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1976D2; background: #fff; }
-    .timeline-dot.completed { background: #4CAF50; border-color: #4CAF50; }
-    .timeline-dot.current { background: #FF9800; border-color: #FF9800; animation: pulse 1.5s infinite; }
-    .timeline-title { font-size: 14px; font-weight: 600; }
-    .timeline-desc { font-size: 12px; color: #888; margin-top: 2px; }
-    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,152,0,0.4); } 50% { box-shadow: 0 0 0 6px rgba(255,152,0,0); } }
+    /* Left: News Queue */
+    .left-panel { width: 300px; min-width: 260px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-title { padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fafafa; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+    .news-list { flex: 1; overflow-y: auto; }
+    .news-item { display: flex; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; gap: 8px; transition: background 0.15s; }
+    .news-item:hover { background: #f5f8ff; }
+    .news-item.active { background: #e3f2fd; }
+    .news-item.disabled { opacity: 0.5; }
+    .news-checkbox { margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+    .news-content { flex: 1; min-width: 0; }
+    .news-title { font-size: 13px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .news-meta { font-size: 11px; color: #888; margin-top: 4px; }
+    .news-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; }
+    .badge-pending { background: #fff3e0; color: #e65100; }
+    .badge-confirmed { background: #e8f5e9; color: #2e7d32; }
+    .badge-draft { background: #e8eaf6; color: #283593; }
+    .badge-translate { background: #fce4ec; color: #c62828; }
+    .badge-not-needed { background: #f1f8e9; color: #558b2f; }
+    .news-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+    .news-action-btn { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 2px 4px; color: #555; }
+    .news-action-btn:hover { background: #e3f2fd; border-color: #90caf9; }
 
-    /* Items table */
-    .item-list { width: 100%; border-collapse: collapse; }
-    .item-list th { text-align: left; padding: 8px 12px; background: #f5f5f5; font-size: 12px; color: #666; border-bottom: 2px solid #e0e0e0; }
-    .item-list td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; vertical-align: top; }
-    .item-list tr:hover td { background: #fafafa; }
-    .item-title { font-weight: 500; }
-    .item-source { font-size: 11px; color: #888; }
-    .item-score { font-size: 12px; }
+    /* Center: Detail Panel */
+    .center-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f5f5; }
+    .tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; }
+    .tab-btn { padding: 10px 18px; font-size: 13px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 2px solid transparent; }
+    .tab-btn:hover { color: #1976D2; background: #f5f8ff; }
+    .tab-btn.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
+    .tab-content { flex: 1; overflow-y: auto; padding: 16px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .detail-field { margin-bottom: 12px; }
+    .detail-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
+    .detail-value { font-size: 14px; }
+    .detail-textarea { width: 100%; min-height: 160px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; line-height: 1.6; font-family: inherit; resize: vertical; }
+    .detail-textarea:focus { outline: none; border-color: #1976D2; }
     .tag { display: inline-block; padding: 2px 6px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 11px; margin: 1px 2px; }
-    .material-btn { font-size: 12px; color: #2196F3; cursor: pointer; text-decoration: underline; }
 
-    /* Material popup */
-    .material-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; justify-content: center; align-items: center; }
-    .material-popup.active { display: flex; }
-    .material-content { background: #fff; border-radius: 8px; padding: 24px; max-width: 700px; max-height: 80vh; overflow-y: auto; width: 90%; }
-    .material-content h3 { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
-    .material-content .close-btn { float: right; background: none; border: none; font-size: 22px; cursor: pointer; color: #999; }
-    .material-content .label { font-size: 12px; color: #888; margin-top: 10px; }
-    .material-content .value { font-size: 14px; }
-    .material-content .section { margin-bottom: 12px; }
-    .material-content a { color: #2196F3; }
+    /* Translation tab: original/translated toggle */
+    .lang-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+    .lang-btn { padding: 4px 12px; border: 1px solid #ddd; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .lang-btn.active { background: #1976D2; color: #fff; border-color: #1976D2; }
 
-    /* Status message */
-    .empty-state { text-align: center; padding: 60px 20px; }
-    .empty-state h2 { font-size: 20px; color: #999; margin-bottom: 10px; border: none !important; }
+    /* Right: Action Panel */
+    .right-panel { width: 260px; min-width: 220px; background: #fff; border-left: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow-y: auto; padding: 16px; }
+    .action-header { font-size: 14px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e3f2fd; }
+    .action-status { margin-bottom: 16px; }
+    .action-status-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+    .action-status-label { color: #888; }
+    .action-status-value { font-weight: 500; }
+    .action-btn { display: block; width: 100%; padding: 8px 12px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 13px; text-align: center; }
+    .action-btn:hover { background: #e3f2fd; border-color: #90caf9; }
+    .action-btn.primary { background: #1976D2; color: #fff; border-color: #1976D2; }
+    .action-btn.primary:hover { background: #1565C0; }
+    .action-btn.warning { background: #ff9800; color: #fff; border-color: #ff9800; }
+    .action-btn.warning:hover { background: #f57c00; }
+    .action-btn.danger { background: #f44336; color: #fff; border-color: #f44336; }
+    .action-btn.danger:hover { background: #d32f2f; }
+    .action-btn:disabled { background: #e0e0e0; color: #999; border-color: #ddd; cursor: not-allowed; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 40px 20px; }
+    .empty-state h2 { font-size: 18px; color: #999; margin-bottom: 8px; }
     .empty-state p { font-size: 14px; color: #aaa; }
-    .loading { text-align: center; padding: 60px; color: #888; }
 
-    /* Task progress */
-    .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 12px; }
-    .progress-fill { height: 100%; background: #4CAF50; border-radius: 3px; transition: width 0.5s ease; }
-    .progress-fill.running { background: #FF9800; }
+    /* Loading / Error */
+    .loading-state { text-align: center; padding: 40px; color: #888; }
+    .error-state { text-align: center; padding: 40px; }
+    .error-state h2 { font-size: 18px; color: #f44336; margin-bottom: 8px; }
+    .refresh-btn { padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-top: 12px; }
 
-    /* Info row */
-    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .info-item { }
-    .info-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
-    .info-value { font-size: 14px; }
+    /* Task progress in top bar */
+    .task-msg { font-size: 12px; color: #ff9800; }
+    .progress-bar { height: 4px; background: #e0e0e0; border-radius: 2px; flex: 1; max-width: 200px; }
+    .progress-fill { height: 100%; background: #4CAF50; border-radius: 2px; transition: width 0.5s ease; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; border-radius: 6px; color: #fff; font-size: 13px; z-index: 2000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .toast.success { background: #4CAF50; }
+    .toast.error { background: #f44336; }
+    .toast.info { background: #1976D2; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #aaa; }
 </style>
 </head>
 <body>
+
 <div class="container">
-    <div class="header">
-        <div>
-            <h1>📋 制作详情页</h1>
-            <div class="date" id="pageDate">加载中...</div>
-        </div>
-        <div>
+    <!-- Top Header -->
+    <div class="top-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <h1>🎙️ AI 资讯日报制作台</h1>
+            <span class="date" id="pageDate">—</span>
             <a href="/" class="back-link">← 返回工作台</a>
         </div>
+        <div id="taskIndicator"></div>
     </div>
 
-    <div id="loadingState" class="loading">
-        <p>⏳ 加载制作详情中...</p>
+    <!-- Top Progress -->
+    <div class="top-progress" id="topProgress">
+        <span>加载中...</span>
     </div>
 
-    <div id="errorState" class="empty-state" style="display:none">
-        <h2>❌ 加载失败</h2>
-        <p id="errorMessage">请稍后重试</p>
-    </div>
-
-    <div id="emptyState" class="empty-state" style="display:none">
-        <h2>📭 暂无制作数据</h2>
-        <p>请先在工作台中采集新闻并保存选择。</p>
-        <p style="margin-top:12px"><a href="/" class="back-link">← 返回工作台</a></p>
-    </div>
-
-    <div id="detailContent" style="display:none">
-
-        <!-- 产物状态 -->
-        <div class="card">
-            <h2>📦 产物状态</h2>
-            <div class="artifact-grid" id="artifactGrid"></div>
-        </div>
-
-        <!-- 流程时间线 -->
-        <div class="card">
-            <h2>📅 制作流程时间线</h2>
-            <div class="timeline" id="timelineContainer"></div>
-        </div>
-
-        <!-- 任务进度 -->
-        <div class="card" id="taskProgressCard">
-            <h2>⚙️ 当前任务进度</h2>
-            <div id="taskProgressContainer">
-                <p style="color:#888;font-size:14px">⏹ 当前无进行中的任务</p>
+    <!-- Main 3-Panel Layout -->
+    <div class="main-area">
+        <!-- Left: News Queue -->
+        <div class="left-panel">
+            <div class="panel-title">
+                <span>📰 新闻队列</span>
+                <button class="news-action-btn" onclick="openAddDialog()" title="从候选池加入新闻">+ 加入</button>
+            </div>
+            <div class="news-list" id="newsList">
+                <div class="loading-state">加载中...</div>
             </div>
         </div>
 
-        <!-- 已选新闻列表 -->
-        <div class="card">
-            <h2>📰 已选新闻 <span id="itemCount" style="font-size:13px;color:#888"></span></h2>
-            <table class="item-list">
-                <thead>
-                    <tr>
-                        <th style="width:40%">标题</th>
-                        <th style="width:15%">来源</th>
-                        <th style="width:8%">分数</th>
-                        <th style="width:12%">分类</th>
-                        <th style="width:10%">标签</th>
-                        <th style="width:15%">素材</th>
-                    </tr>
-                </thead>
-                <tbody id="itemTableBody"></tbody>
-            </table>
+        <!-- Center: Detail Tabs -->
+        <div class="center-panel" id="centerPanel">
+            <div class="tab-bar">
+                <button class="tab-btn active" data-tab="overview">概览</button>
+                <button class="tab-btn" data-tab="materials">素材</button>
+                <button class="tab-btn" data-tab="translation">翻译</button>
+                <button class="tab-btn" data-tab="script">播报稿</button>
+                <button class="tab-btn" data-tab="ppt">PPT 素材</button>
+            </div>
+            <div class="tab-content" id="tabContent">
+                <div class="tab-pane active" id="tabOverview">
+                    <div class="empty-state"><h2>📋 选择一条新闻</h2><p>点击左侧新闻查看详情</p></div>
+                </div>
+                <div class="tab-pane" id="tabMaterials">
+                    <div class="empty-state"><h2>📂 素材</h2><p>请选择一条新闻</p></div>
+                </div>
+                <div class="tab-pane" id="tabTranslation">
+                    <div class="empty-state"><h2>🌐 翻译</h2><p>请选择一条新闻</p></div>
+                </div>
+                <div class="tab-pane" id="tabScript">
+                    <div class="empty-state"><h2>📝 播报稿</h2><p>请选择一条新闻</p></div>
+                </div>
+                <div class="tab-pane" id="tabPpt">
+                    <div class="empty-state"><h2>🖼 PPT 素材</h2><p>v0.14 启用</p></div>
+                </div>
+            </div>
         </div>
 
+        <!-- Right: Action Panel -->
+        <div class="right-panel" id="rightPanel">
+            <div class="action-header">⚙️ 动作面板</div>
+            <div id="actionContent">
+                <div class="empty-state"><p style="font-size:13px">选择左侧新闻<br>查看可执行的操作</p></div>
+            </div>
+        </div>
     </div>
 </div>
 
-<!-- 素材弹窗 -->
-<div class="material-popup" id="materialPopup">
-    <div class="material-content">
-        <button class="close-btn" onclick="closeMaterial()">&times;</button>
-        <h3 id="materialTitle">素材详情</h3>
-        <div id="materialBody"></div>
+<!-- Add Items Dialog -->
+<div id="addDialog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1000;justify-content:center;align-items:center" onclick="if(event.target===this)closeAddDialog()">
+    <div style="background:#fff;border-radius:8px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="font-size:16px">从候选池加入新闻</h3>
+            <button onclick="closeAddDialog()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">&times;</button>
+        </div>
+        <div id="addDialogList">
+            <p style="color:#888;font-size:13px">加载候选数据...</p>
+        </div>
+        <div style="margin-top:12px;text-align:right">
+            <button onclick="closeAddDialog()" style="padding:6px 16px;background:#f5f5f5;border:1px solid #ddd;border-radius:4px;margin-right:8px;cursor:pointer">取消</button>
+            <button onclick="confirmAddItems()" style="padding:6px 16px;background:#1976D2;color:#fff;border:none;border-radius:4px;cursor:pointer">确认加入</button>
+        </div>
     </div>
 </div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
 
 <script>
-// ====== 状态 ======
+// ═══════════════════════════════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════════════════════════════
 let state = {
     selected_exists: false,
     selected: null,
     items: [],
     materials_by_item_id: {},
-    artifacts: {},
-    timestamps: {},
-    ppt_master_status: {},
+    production_state: null,
+    translations_by_item_id: {},
+    scripts_by_item_id: {},
+    progress: null,
 };
 
-// ====== 获取制作详情 ======
+let selectedItemId = null;
+let candidateData = null;
+let taskPollingId = null;
+
+// ═══════════════════════════════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════════════════════════════
 async function loadProductionDetail() {
     try {
-        const response = await fetch('/api/production-detail');
-        if (!response.ok) {
-            throw new Error('API 返回 ' + response.status);
-        }
-        const data = await response.json();
+        const resp = await fetch('/api/production-detail');
+        if (!resp.ok) throw new Error('API 返回 ' + resp.status);
+        const data = await resp.json();
         state = data;
+        render();
+        startTaskPolling();
+    } catch (e) {
+        document.getElementById('newsList').innerHTML =
+            `<div class="error-state"><h2>❌ 加载失败</h2><p>${e.message}</p>
+             <button class="refresh-btn" onclick="loadProductionDetail()">重试</button></div>`;
+    }
+}
 
-        document.getElementById('loadingState').style.display = 'none';
+// ═══════════════════════════════════════════════════════════════════
+// Render
+// ═══════════════════════════════════════════════════════════════════
+function render() {
+    renderTopProgress();
+    renderNewsList();
+    // If selected item still exists, keep it selected; otherwise pick first enabled
+    if (selectedItemId && state.production_state && state.production_state.items.some(it => it.item_id === selectedItemId)) {
+        renderDetail(selectedItemId);
+    } else {
+        const first = getSortedEnabledItems();
+        if (first.length > 0) {
+            selectedItemId = first[0].item_id;
+            renderDetail(selectedItemId);
+        } else {
+            selectedItemId = null;
+            clearDetail();
+        }
+    }
+}
 
-        if (!data.selected_exists || data.items.length === 0) {
-            document.getElementById('emptyState').style.display = 'block';
+function renderTopProgress() {
+    const p = state.progress;
+    if (!p) {
+        document.getElementById('topProgress').innerHTML = '<span style="color:#999">未进入制作编排</span>';
+        return;
+    }
+    document.getElementById('pageDate').textContent = state.selected ? state.selected.date : '—';
+
+    const allConfirmed = p.all_enabled_confirmed;
+    const btnDisabled = !allConfirmed ? 'disabled' : '';
+    // final_script_status 来自 production_state（唯一状态权威源），而非 progress
+    const fss = (state.production_state && state.production_state.final_script_status) || 'not_started';
+    const btnLabel = fss === 'ready' ? '🔄 重新生成总播报稿' : '🎯 生成总播报稿';
+
+    document.getElementById('topProgress').innerHTML =
+        `<span class="stat-item"><span class="stat-value">${p.total}</span><span class="stat-label">已选</span></span>` +
+        `<span class="stat-item"><span class="stat-value">${p.enabled}</span><span class="stat-label">启用</span></span>` +
+        `<span class="stat-item"><span class="stat-value">${p.confirmed}</span><span class="stat-label">已确认</span></span>` +
+        `<span class="stat-item"><span class="stat-value">${p.script_done}</span><span class="stat-label">已生成稿件</span></span>` +
+        `<span class="stat-item"><span class="stat-value">${p.translated}</span><span class="stat-label">已翻译</span></span>` +
+        `<span class="stat-item" style="font-size:12px;color:#888">总稿: ${statusLabel(fss)}</span>` +
+        `<button class="final-script-btn" ${btnDisabled} onclick="generateFinalScript()">${btnLabel}</button>`;
+}
+
+function statusLabel(s) {
+    const map = { 'not_started': '未生成', 'ready': '已就绪 ✅', 'stale': '已过期 ⚠️', 'failed': '失败 ❌' };
+    return map[s] || s;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// News List (Left Panel)
+// ═══════════════════════════════════════════════════════════════════
+function getSortedEnabledItems() {
+    const pstate = state.production_state;
+    if (!pstate || !pstate.items) return [];
+    const items = pstate.items.filter(it => it.enabled);
+    items.sort((a, b) => a.order - b.order);
+    return items;
+}
+
+function getAllSortedItems() {
+    const pstate = state.production_state;
+    if (!pstate || !pstate.items) return [];
+    const items = [...pstate.items];
+    items.sort((a, b) => a.order - b.order);
+    return items;
+}
+
+function getItemById(id) {
+    if (!state.production_state) return null;
+    return state.production_state.items.find(it => it.item_id === id) || null;
+}
+
+function getSelectedItem(id) {
+    if (!state.items) return null;
+    return state.items.find(it => it.id === id) || null;
+}
+
+function renderNewsList() {
+    const container = document.getElementById('newsList');
+    if (!state.selected_exists || !state.production_state) {
+        container.innerHTML = '<div class="empty-state"><h2>📭 暂无数据</h2><p>请先在工作台保存选择</p></div>';
+        return;
+    }
+
+    const allItems = getAllSortedItems();
+    if (allItems.length === 0) {
+        container.innerHTML = '<div class="empty-state"><h2>📭 空队列</h2><p>从候选池加入新闻</p></div>';
+        return;
+    }
+
+    let html = '';
+    for (const pit of allItems) {
+        const selItem = state.items.find(it => it.id === pit.item_id);
+        const title = selItem ? (selItem.title || pit.item_id) : pit.item_id;
+        const source = selItem ? (selItem.source_name || '') : '';
+        const statusBadge = getStatusBadge(pit);
+        const disabledClass = pit.enabled ? '' : ' disabled';
+        const activeClass = pit.item_id === selectedItemId ? ' active' : '';
+
+        html += `<div class="news-item${disabledClass}${activeClass}" onclick="selectItem('${pit.item_id}')">
+            <input type="checkbox" class="news-checkbox" ${pit.enabled ? 'checked' : ''}
+                   onclick="event.stopPropagation(); toggleEnabled('${pit.item_id}', ${!pit.enabled})">
+            <div class="news-content">
+                <div class="news-title">${escapeHtml(title)}</div>
+                <div class="news-meta">${escapeHtml(source)} · ${pit.order}</div>
+                <div class="news-badges">${statusBadge}</div>
+            </div>
+            <div class="news-actions">
+                <button class="news-action-btn" onclick="event.stopPropagation(); moveItem('${pit.item_id}', -1)" title="上移">↑</button>
+                <button class="news-action-btn" onclick="event.stopPropagation(); moveItem('${pit.item_id}', 1)" title="下移">↓</button>
+                <button class="news-action-btn" onclick="event.stopPropagation(); toggleEnabled('${pit.item_id}', ${!pit.enabled})" title="${pit.enabled ? '禁用' : '恢复'}">${pit.enabled ? '⊘' : '↩'}</button>
+            </div>
+        </div>`;
+    }
+    container.innerHTML = html;
+}
+
+function getStatusBadge(pit) {
+    let badges = '';
+    if (pit.review_status === 'confirmed' && pit.script_status === 'confirmed') {
+        badges += '<span class="badge badge-confirmed">已确认</span>';
+    } else if (pit.review_status === 'pending') {
+        badges += '<span class="badge badge-pending">待确认</span>';
+    }
+    if (pit.script_status === 'draft') {
+        badges += '<span class="badge badge-draft">已生成</span>';
+    } else if (pit.script_status === 'not_started') {
+        badges += '<span class="badge badge-pending">待生成</span>';
+    } else if (pit.script_status === 'stale') {
+        badges += '<span class="badge badge-pending">已过期</span>';
+    }
+    if (pit.translation_status === 'not_requested') {
+        badges += '<span class="badge badge-translate">待翻译</span>';
+    } else if (pit.translation_status === 'not_needed') {
+        badges += '<span class="badge badge-not-needed">中文</span>';
+    } else if (pit.translation_status === 'done') {
+        badges += '<span class="badge badge-not-needed">已翻译</span>';
+    }
+    return badges || '<span class="badge badge-pending">待处理</span>';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Select Item & Detail Tabs
+// ═══════════════════════════════════════════════════════════════════
+function selectItem(itemId) {
+    if (itemId === selectedItemId) return;
+    selectedItemId = itemId;
+    renderDetail(itemId);
+    renderNewsList(); // re-render for highlight
+}
+
+function clearDetail() {
+    ['tabOverview','tabMaterials','tabTranslation','tabScript','tabPpt'].forEach(id => {
+        document.getElementById(id).innerHTML = '<div class="empty-state"><h2>📋 选择一条新闻</h2><p>点击左侧新闻查看详情</p></div>';
+    });
+    document.getElementById('actionContent').innerHTML = '<div class="empty-state"><p style="font-size:13px">选择左侧新闻<br>查看可执行的操作</p></div>';
+}
+
+function renderDetail(itemId) {
+    const pit = getItemById(itemId);
+    const selItem = getSelectedItem(itemId);
+    if (!pit || !selItem) return;
+
+    // ── Overview Tab ──
+    const trans = state.translations_by_item_id[itemId];
+    const displayTitle = (trans && trans.translated_title) || selItem.title || '';
+    const displaySummary = (trans && trans.translated_summary) || selItem.summary || '';
+    document.getElementById('tabOverview').innerHTML = `
+        <div class="detail-field"><div class="detail-label">标题</div><div class="detail-value" style="font-size:16px;font-weight:600">${escapeHtml(displayTitle)}</div></div>
+        <div class="detail-field"><div class="detail-label">来源</div><div class="detail-value">${escapeHtml(selItem.source_name || '')} ${selItem.published_at ? '· '+new Date(selItem.published_at).toLocaleString('zh-CN') : ''}</div></div>
+        <div class="detail-field"><div class="detail-label">分类</div><div class="detail-value">${escapeHtml(selItem.category || '')} · 分数: ${selItem.score || '-'}</div></div>
+        <div class="detail-field"><div class="detail-label">摘要</div><div class="detail-value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(displaySummary)}</div></div>
+        ${selItem.url ? `<div class="detail-field"><div class="detail-label">原文链接</div><div class="detail-value"><a href="${safeUrl(selItem.url)}" target="_blank" rel="noopener">${escapeHtml(selItem.url)}</a></div></div>` : ''}
+    `;
+
+    // ── Materials Tab ──
+    const mat = state.materials_by_item_id[itemId];
+    let matHtml = '';
+    if (mat) {
+        if (mat.tags && mat.tags.length > 0) {
+            matHtml += `<div class="detail-field"><div class="detail-label">🏷 标签</div><div class="detail-value">${mat.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' ')}</div></div>`;
+        }
+        if (mat.authors && mat.authors.length > 0) {
+            matHtml += `<div class="detail-field"><div class="detail-label">✍️ 作者</div><div class="detail-value">${mat.authors.map(a => escapeHtml(a)).join(', ')}</div></div>`;
+        }
+        if (mat.external_links && mat.external_links.length > 0) {
+            matHtml += `<div class="detail-field"><div class="detail-label">🔗 相关外链</div><div class="detail-value">${mat.external_links.slice(0, 5).map(l => `<div><a href="${safeUrl(l)}" target="_blank" rel="noopener">${escapeHtml(l)}</a></div>`).join('')}</div></div>`;
+        }
+        if (mat.content_excerpt) {
+            matHtml += `<div class="detail-field"><div class="detail-label">📝 正文摘录</div><div class="detail-value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(mat.content_excerpt)}</div></div>`;
+        }
+        if (mat.image_candidates && mat.image_candidates.length > 0) {
+            matHtml += `<div class="detail-field"><div class="detail-label">🖼 图片候选 (${mat.image_candidates.length})</div><div class="detail-value" style="font-size:12px;color:#888">${mat.image_candidates.map((img, i) => `${i+1}. ${escapeHtml(img.url||img.src||'')}`).join('<br>')}</div></div>`;
+        }
+    }
+    if (!matHtml) matHtml = '<div class="empty-state"><p>暂无详细素材</p></div>';
+    document.getElementById('tabMaterials').innerHTML = matHtml;
+
+    // ── Translation Tab ──
+    renderTranslationTab(itemId, pit, selItem, trans);
+
+    // ── Script Tab ──
+    renderScriptTab(itemId, pit, selItem);
+
+    // ── Action Panel ──
+    renderActionPanel(itemId, pit, selItem);
+}
+
+function renderTranslationTab(itemId, pit, selItem, trans) {
+    const lang = (selItem.lang || '').toLowerCase();
+    const container = document.getElementById('tabTranslation');
+
+    if (lang === 'zh' || lang === 'zh-cn' || lang === 'cn') {
+        container.innerHTML = `<div class="empty-state"><h2>✅ 无需翻译</h2><p>此新闻为中文内容</p></div>`;
+        return;
+    }
+
+    if (pit.translation_status === 'not_requested') {
+        container.innerHTML =
+            `<div class="empty-state"><h2>🌐 英文内容</h2>
+             <button class="action-btn primary" onclick="translateItem('${itemId}')" style="display:inline-block;width:auto;margin-top:12px">翻译标题和摘要</button></div>`;
+        return;
+    }
+
+    if (pit.translation_status === 'done' && trans) {
+        const showTrans = window._showTrans || false;
+        // 安全地存储数据，避免在 onclick 中内嵌 JSON（防止 XSS 和属性转义问题）
+        window._transTabData = { itemId, pit, selItem, trans };
+        container.innerHTML = `
+            <div class="lang-toggle">
+                <button class="lang-btn ${!showTrans ? 'active' : ''}" onclick="window._showTrans=false;renderTranslationTabFromStore()">原文</button>
+                <button class="lang-btn ${showTrans ? 'active' : ''}" onclick="window._showTrans=true;renderTranslationTabFromStore()">中文</button>
+                <button class="action-btn" onclick="translateItem('${itemId}')" style="display:inline-block;width:auto;margin-left:auto;padding:4px 12px;font-size:12px">🔄 重新翻译</button>
+            </div>
+            <div class="detail-field">
+                <div class="detail-label">标题</div>
+                <div class="detail-value" style="font-size:16px;font-weight:600">${escapeHtml(showTrans ? trans.translated_title : selItem.title)}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-label">摘要</div>
+                <div class="detail-value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(showTrans ? trans.translated_summary : selItem.summary)}</div>
+            </div>
+            ${trans.translated_excerpt ? `<div class="detail-field"><div class="detail-label">正文摘录</div><div class="detail-value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(trans.translated_excerpt)}</div></div>` : ''}
+        `;
+        return;
+    }
+
+    if (pit.translation_status === 'failed') {
+        container.innerHTML = `<div class="empty-state"><h2>❌ 翻译失败</h2><button class="action-btn primary" onclick="translateItem('${itemId}')" style="display:inline-block;width:auto;margin-top:12px">重试</button></div>`;
+        return;
+    }
+
+    if (pit.translation_status === 'unknown') {
+        container.innerHTML =
+            `<div class="empty-state"><h2>🌐 语言未知</h2>
+             <p style="color:#888;font-size:13px;margin-bottom:8px">无法自动识别此新闻的语言，可尝试翻译</p>
+             <button class="action-btn primary" onclick="translateItem('${itemId}')" style="display:inline-block;width:auto;margin-top:4px">尝试翻译</button></div>`;
+        return;
+    }
+
+    if (pit.translation_status === 'stale') {
+        container.innerHTML =
+            `<div class="empty-state"><h2>⚠️ 译文可能过期</h2>
+             <p style="color:#888;font-size:13px;margin-bottom:8px">源内容已变更，建议重新翻译</p>
+             <button class="action-btn primary" onclick="translateItem('${itemId}')" style="display:inline-block;width:auto;margin-top:4px">重新翻译</button></div>`;
+        return;
+    }
+
+    container.innerHTML = `<div class="loading-state"><p>⏳ 翻译状态: ${pit.translation_status}</p></div>`;
+}
+
+// 从 window._transTabData 读取数据重新渲染翻译 Tab（避免 onclick 内嵌 JSON）
+function renderTranslationTabFromStore() {
+    const d = window._transTabData;
+    if (!d) return;
+    renderTranslationTab(d.itemId, d.pit, d.selItem, d.trans);
+}
+
+function renderScriptTab(itemId, pit, selItem) {
+    const container = document.getElementById('tabScript');
+    const script = state.scripts_by_item_id[itemId];
+
+    if (pit.script_status === 'not_started') {
+        container.innerHTML =
+            `<div class="empty-state"><h2>📝 播报稿未生成</h2>
+             <button class="action-btn primary" onclick="generateScript('${itemId}')" style="display:inline-block;width:auto;margin-top:12px">生成 200 字播报稿</button></div>`;
+        return;
+    }
+
+    if (pit.script_status === 'failed') {
+        container.innerHTML = `<div class="empty-state"><h2>❌ 生成失败</h2><button class="action-btn warning" onclick="generateScript('${itemId}', true)" style="display:inline-block;width:auto;margin-top:12px">重新生成</button></div>`;
+        return;
+    }
+
+    if (script) {
+        const isStale = pit.script_status === 'stale';
+        const isConfirmed = pit.script_status === 'confirmed';
+        // stale 时不允许直接确认，必须先保存或重新生成
+        let confirmBtn;
+        if (isConfirmed) {
+            confirmBtn = `<button class="action-btn" disabled style="flex:1">✅ 已确认</button>`;
+        } else if (isStale) {
+            confirmBtn = `<button class="action-btn" disabled style="flex:1" title="稿件已过期，请先保存修改或重新生成后再确认">✅ 需先保存或重新生成</button>`;
+        } else {
+            confirmBtn = `<button class="action-btn warning" onclick="confirmScript('${itemId}')" style="flex:1">✅ 确认稿件</button>`;
+        }
+        const staleBanner = isStale
+            ? `<div style="padding:6px 10px;background:#fff3e0;border:1px solid #ffe0b2;border-radius:4px;font-size:12px;color:#e65100;margin-bottom:8px">⚠️ 稿件已过期（源内容已变更），请先保存修改或重新生成后再确认</div>`
+            : '';
+        container.innerHTML = `
+            ${staleBanner}
+            <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:12px;color:#888">字数: ${script.word_count || 0} · 状态: ${statusLabel(pit.script_status)}</span>
+                <div>
+                    <button class="action-btn" onclick="generateScript('${itemId}', true)" style="display:inline-block;width:auto;padding:4px 12px;font-size:12px">重新生成</button>
+                </div>
+            </div>
+            <textarea class="detail-textarea" id="scriptTextarea">${escapeHtml(script.script || '')}</textarea>
+            <div style="margin-top:8px;display:flex;gap:8px">
+                <button class="action-btn primary" onclick="saveScript('${itemId}')" style="flex:1">💾 保存修改</button>
+                ${confirmBtn}
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `<div class="loading-state"><p>⏳ 加载播报稿...</p></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Action Panel (Right)
+// ═══════════════════════════════════════════════════════════════════
+function renderActionPanel(itemId, pit, selItem) {
+    const container = document.getElementById('actionContent');
+    const trans = state.translations_by_item_id[itemId];
+    const script = state.scripts_by_item_id[itemId];
+
+    const transLabel = { 'not_needed': '无需翻译 ✅', 'not_requested': '未翻译', 'done': '已翻译 ✅', 'failed': '失败 ❌', 'stale': '已过期 ⚠️', 'unknown': '未知' };
+    const scriptLabel = { 'not_started': '未生成', 'draft': '草稿', 'confirmed': '已确认 ✅', 'stale': '已过期 ⚠️', 'failed': '失败 ❌' };
+    const reviewLabel = { 'pending': '待确认', 'confirmed': '已确认 ✅', 'rejected': '已拒绝' };
+
+    const canConfirm = pit.enabled && script && script.script && script.script.trim()
+        && (pit.script_status === 'draft');
+    const canTranslate = pit.translation_status === 'not_requested' || pit.translation_status === 'unknown' || pit.translation_status === 'stale';
+    const canGenerateScript = pit.script_status === 'not_started' || pit.script_status === 'failed' || pit.script_status === 'stale';
+
+    container.innerHTML = `
+        <div class="action-status">
+            <div class="action-status-row"><span class="action-status-label">翻译</span><span class="action-status-value">${transLabel[pit.translation_status] || pit.translation_status}</span></div>
+            <div class="action-status-row"><span class="action-status-label">播报稿</span><span class="action-status-value">${scriptLabel[pit.script_status] || pit.script_status}</span></div>
+            <div class="action-status-row"><span class="action-status-label">确认</span><span class="action-status-value">${reviewLabel[pit.review_status] || pit.review_status}</span></div>
+            <div class="action-status-row"><span class="action-status-label">启用</span><span class="action-status-value">${pit.enabled ? '✅ 是' : '❌ 否'}</span></div>
+        </div>
+        ${canTranslate ? `<button class="action-btn primary" onclick="translateItem('${itemId}')">🌐 翻译此条</button>` : ''}
+        ${canGenerateScript ? `<button class="action-btn primary" onclick="generateScript('${itemId}')">📝 生成播报稿</button>` : `<button class="action-btn" onclick="generateScript('${itemId}', true)">🔄 重新生成播报稿</button>`}
+        ${canConfirm ? `<button class="action-btn warning" onclick="confirmScript('${itemId}')">✅ 确认该新闻</button>` : ''}
+        ${pit.enabled ? `<button class="action-btn danger" onclick="disableItem('${itemId}')">⊘ 禁用该新闻</button>`
+                      : `<button class="action-btn" onclick="restoreItem('${itemId}')">↩ 恢复该新闻</button>`}
+    `;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Tab Switching
+// ═══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById('tab' + this.dataset.tab.charAt(0).toUpperCase() + this.dataset.tab.slice(1)).classList.add('active');
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// API Actions
+// ═══════════════════════════════════════════════════════════════════
+
+// ── Toggle Enabled ──
+async function toggleEnabled(itemId, newState) {
+    try {
+        const endpoint = newState ? '/api/production/items/restore' : '/api/production/items/disable';
+        const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_id: itemId}),
+        });
+        if (!resp.ok) {
+            const err = await resp.json();
+            showToast(err.error || '操作失败', 'error');
+            return;
+        }
+        showToast(newState ? '已恢复' : '已禁用', 'success');
+        await loadProductionDetail();
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Disable ──
+async function disableItem(itemId) {
+    return toggleEnabled(itemId, false);
+}
+
+// ── Restore ──
+async function restoreItem(itemId) {
+    return toggleEnabled(itemId, true);
+}
+
+// ── Move Item (Reorder) ──
+async function moveItem(itemId, direction) {
+    const all = getAllSortedItems();
+    const idx = all.findIndex(it => it.item_id === itemId);
+    if (idx === -1) return;
+    const swapIdx = idx + direction;
+    if (swapIdx < 0 || swapIdx >= all.length) return;
+
+    const ids = all.map(it => it.item_id);
+    [ids[idx], ids[swapIdx]] = [ids[swapIdx], ids[idx]];
+
+    try {
+        const resp = await fetch('/api/production/items/reorder', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ordered_item_ids: ids}),
+        });
+        if (!resp.ok) {
+            const err = await resp.json();
+            showToast(err.error || '排序失败', 'error');
+            return;
+        }
+        await loadProductionDetail();
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Translate ──
+async function translateItem(itemId) {
+    showToast('⏳ 正在翻译...', 'info');
+    try {
+        const resp = await fetch('/api/production/items/translate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_id: itemId, fields: ['title', 'summary', 'content_excerpt']}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '翻译失败', 'error');
+        } else {
+            showToast('✅ 翻译完成', 'success');
+            await loadProductionDetail();
+            selectItem(itemId);
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Generate Script ──
+async function generateScript(itemId, force) {
+    const label = force ? '重新生成' : '生成';
+    showToast(`⏳ 正在${label}播报稿...`, 'info');
+    try {
+        const resp = await fetch('/api/production/items/generate-script', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_id: itemId, force: !!force, target_length: 200}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            if (resp.status === 409) {
+                showToast('已有播报稿，使用"重新生成"覆盖', 'info');
+            } else {
+                showToast(data.error || `${label}失败`, 'error');
+            }
+        } else {
+            showToast(`✅ 播报稿已${label}`, 'success');
+            await loadProductionDetail();
+            selectItem(itemId);
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Save Script ──
+async function saveScript(itemId) {
+    const script = document.getElementById('scriptTextarea').value;
+    if (!script.trim()) {
+        showToast('播报稿不能为空', 'error');
+        return;
+    }
+    // 若稿件已确认，警告用户保存会撤销确认状态
+    const pit = getItemById(itemId);
+    if (pit && pit.script_status === 'confirmed') {
+        if (!confirm('此稿件已确认。保存修改会将状态重置为"草稿"，需要重新确认后才能生成总播报稿。是否继续？')) {
+            return;
+        }
+    }
+    try {
+        const resp = await fetch('/api/production/items/save-script', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_id: itemId, script: script}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '保存失败', 'error');
+        } else {
+            showToast('✅ 播报稿已保存', 'success');
+            await loadProductionDetail();
+            selectItem(itemId);
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Confirm Script ──
+async function confirmScript(itemId) {
+    try {
+        const resp = await fetch('/api/production/items/confirm', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_id: itemId}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '确认失败', 'error');
+        } else {
+            showToast('✅ 已确认', 'success');
+            await loadProductionDetail();
+            selectItem(itemId);
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ── Generate Final Script ──
+async function generateFinalScript() {
+    showToast('⏳ 正在生成总播报稿...', 'info');
+    try {
+        const resp = await fetch('/api/production/generate-final-script', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '生成失败', 'error');
+        } else {
+            showToast('✅ 总播报稿已开始生成', 'success');
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Add Items Dialog
+// ═══════════════════════════════════════════════════════════════════
+async function openAddDialog() {
+    document.getElementById('addDialog').style.display = 'flex';
+    const listContainer = document.getElementById('addDialogList');
+
+    try {
+        const resp = await fetch('/api/candidate');
+        if (!resp.ok) {
+            listContainer.innerHTML = '<p style="color:#f44336">加载候选数据失败</p>';
+            return;
+        }
+        candidateData = await resp.json();
+        if (!candidateData.categories) {
+            listContainer.innerHTML = '<p style="color:#888">暂无候选数据</p>';
             return;
         }
 
-        document.getElementById('detailContent').style.display = 'block';
+        // Get current item ids from production state
+        const currentIds = new Set((state.production_state?.items || []).map(it => it.item_id));
 
-        // 设置日期
-        if (data.selected && data.selected.date) {
-            document.getElementById('pageDate').textContent = data.selected.date;
+        let html = '';
+        for (const [catKey, catVal] of Object.entries(candidateData.categories)) {
+            if (!catVal.items || catVal.items.length === 0) continue;
+            const items = catVal.items.filter(it => !currentIds.has(it.id));
+            if (items.length === 0) continue;
+            html += `<div style="margin-bottom:12px"><strong>${escapeHtml(catVal.name || catKey)}</strong></div>`;
+            for (const item of items) {
+                html += `<label style="display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-bottom:1px solid #f0f0f0;cursor:pointer">
+                    <input type="checkbox" class="add-checkbox" value="${item.id}" style="margin-top:2px">
+                    <div style="font-size:13px">${escapeHtml(item.title || item.id)}<br><span style="font-size:11px;color:#888">${escapeHtml(item.source_name || '')}</span></div>
+                </label>`;
+            }
         }
-
-        renderArtifacts(data.artifacts, data.timestamps);
-        renderTimeline(data);
-        renderItems(data.items, data.materials_by_item_id);
-        document.getElementById('itemCount').textContent = `(${data.items.length} 条)`;
-
-        // 启动任务进度轮询
-        startTaskPolling();
-
-    } catch (error) {
-        document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('errorState').style.display = 'block';
-        document.getElementById('errorMessage').textContent = error.message;
-    }
-}
-
-// ====== 渲染产物状态 ======
-function renderArtifacts(artifacts, timestamps) {
-    const grid = document.getElementById('artifactGrid');
-    const labels = {
-        selected_json: '已选新闻 (selected.json)',
-        ppt_html: 'PPT 预览 (ppt.html)',
-        script_parts_json: '播报文稿',
-        audio_manifest_json: '音频清单',
-        audio_mp3: '音频 (audio.mp3)',
-        ppt_project_dir: 'PPT 项目包',
-    };
-    const order = ['selected_json', 'ppt_html', 'script_parts_json',
-                   'audio_manifest_json', 'audio_mp3', 'ppt_project_dir'];
-
-    grid.innerHTML = '';
-    for (const key of order) {
-        const exists = artifacts[key];
-        const ts = timestamps[key] || '';
-        const timeStr = ts ? new Date(ts).toLocaleString('zh-CN') : '';
-        const item = document.createElement('div');
-        item.className = 'artifact-item';
-        item.innerHTML = `
-            <div class="artifact-dot ${exists ? 'exists' : 'missing'}"></div>
-            <div class="artifact-name">${labels[key] || key}</div>
-            <div class="artifact-time">${timeStr || '—'}</div>
-        `;
-        grid.appendChild(item);
-    }
-}
-
-// ====== 渲染时间线 ======
-function renderTimeline(data) {
-    const container = document.getElementById('timelineContainer');
-
-    const stages = [
-        { key: 'collect', label: '采集', desc: '从 RSS 源获取原始新闻' },
-        { key: 'curate', label: '整理', desc: '过滤、去重、评分、分类' },
-        { key: 'localize', label: '本地化', desc: '翻译为中文' },
-        { key: 'select', label: '选择', desc: '人工/自动选择新闻条目' },
-        { key: 'render', label: '播报生成', desc: '生成 PPT HTML 和文稿' },
-        { key: 'audio', label: '音频生成', desc: 'TTS 合成音频播报' },
-        { key: 'export_ppt', label: 'PPT 项目包', desc: '导出 pp-master 项目包' },
-        { key: 'claude_agent', label: 'Claude Runner', desc: 'AI 驱动 PPT 页面生成' },
-        { key: 'ppt_master', label: 'ppt-master', desc: '后处理与 PPTX 导出' },
-    ];
-
-    const artifacts = data.artifacts || {};
-
-    container.innerHTML = '';
-    let syncedTimelineDone = false;  // flag: have we marked the "current" stage?
-
-    for (const stage of stages) {
-        let completed = false;
-
-        switch (stage.key) {
-            case 'collect':
-            case 'curate':
-            case 'localize':
-                completed = data.selected_exists;
-                break;
-            case 'select':
-                completed = artifacts.selected_json;
-                break;
-            case 'render':
-                completed = artifacts.ppt_html;
-                break;
-            case 'audio':
-                completed = artifacts.audio_mp3;
-                break;
-            case 'export_ppt':
-                completed = artifacts.ppt_project_dir;
-                break;
-            case 'claude_agent':
-                completed = data.ppt_master_status &&
-                    ['svg_ready', 'postprocess_ready', 'pptx_ready'].includes(data.ppt_master_status.status);
-                break;
-            case 'ppt_master':
-                completed = data.ppt_master_status &&
-                    data.ppt_master_status.status === 'pptx_ready';
-                break;
+        if (!html) {
+            html = '<p style="color:#888">所有候选新闻已在制作项目中</p>';
         }
-
-        const isCurrent = !completed && !syncedTimelineDone;
-        if (isCurrent) syncedTimelineDone = true;
-
-        const item = document.createElement('div');
-        item.className = 'timeline-item';
-        item.innerHTML = `
-            <div class="timeline-dot ${completed ? 'completed' : ''} ${isCurrent ? 'current' : ''}"></div>
-            <div class="timeline-title">${stage.label}</div>
-            <div class="timeline-desc">${stage.desc}</div>
-        `;
-        container.appendChild(item);
+        listContainer.innerHTML = html;
+    } catch (e) {
+        listContainer.innerHTML = '<p style="color:#f44336">加载失败: ' + e.message + '</p>';
     }
 }
 
-// ====== 渲染新闻列表 ======
-function renderItems(items, materials) {
-    const tbody = document.getElementById('itemTableBody');
-    tbody.innerHTML = '';
-    for (const item of items) {
-        const mat = materials[item.id];
-        const hasMat = mat && (mat.has_materials ||
-            (mat.tags && mat.tags.length > 0) ||
-            (mat.authors && mat.authors.length > 0) ||
-            mat.content_excerpt ||
-            (mat.external_links && mat.external_links.length > 0));
+function closeAddDialog() {
+    document.getElementById('addDialog').style.display = 'none';
+}
 
-        const tags = item.tags || [];
-        const tagHtml = tags.slice(0, 2).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('') +
-            (tags.length > 2 ? `<span class="tag">+${tags.length - 2}</span>` : '');
+async function confirmAddItems() {
+    const checked = document.querySelectorAll('.add-checkbox:checked');
+    const itemIds = Array.from(checked).map(cb => cb.value);
+    if (itemIds.length === 0) {
+        showToast('请选择至少一条新闻', 'error');
+        return;
+    }
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>
-                <div class="item-title">${escapeHtml(item.title || '')}</div>
-            </td>
-            <td><span class="item-source">${escapeHtml(item.source_name || '')}</span></td>
-            <td><span class="item-score">${item.score || '-'}</span></td>
-            <td><span class="tag">${escapeHtml(item.category || '')}</span></td>
-            <td>${tagHtml || '<span style="color:#ccc">—</span>'}</td>
-            <td>
-                ${hasMat
-                    ? `<span class="material-btn" onclick="showMaterial('${escapeHtml(item.id)}')">📎 查看素材</span>`
-                    : '<span style="color:#ccc">—</span>'}
-            </td>
-        `;
-        tbody.appendChild(tr);
+    try {
+        const resp = await fetch('/api/production/items/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_ids: itemIds}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '加入失败', 'error');
+            return;
+        }
+        showToast(`✅ 已加入 ${data.added_count || itemIds.length} 条新闻`, 'success');
+        closeAddDialog();
+        await loadProductionDetail();
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
     }
 }
 
-// ====== 素材弹窗 ======
-function showMaterial(itemId) {
-    const mat = state.materials_by_item_id[itemId];
-    if (!mat) return;
-
-    let body = '';
-
-    // 标签
-    if (mat.tags && mat.tags.length > 0) {
-        body += `<div class="section">
-            <div class="label">🏷 标签</div>
-            <div class="value">${mat.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' ')}</div>
-        </div>`;
-    }
-
-    // 作者
-    if (mat.authors && mat.authors.length > 0) {
-        body += `<div class="section">
-            <div class="label">✍️ 作者</div>
-            <div class="value">${mat.authors.map(a => escapeHtml(a)).join(', ')}</div>
-        </div>`;
-    }
-
-    // 来源、时间
-    body += `<div class="section">
-        <div class="label">📰 来源</div>
-        <div class="value">${escapeHtml(mat.source_name || '')} ${mat.published_at ? '· ' + new Date(mat.published_at).toLocaleString('zh-CN') : ''}</div>
-    </div>`;
-
-    // 外链
-    if (mat.url) {
-        body += `<div class="section">
-            <div class="label">🔗 原文链接</div>
-            <div class="value"><a href="${safeUrl(mat.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mat.url)}</a></div>
-        </div>`;
-    }
-
-    if (mat.external_links && mat.external_links.length > 0) {
-        body += `<div class="section">
-            <div class="label">🔗 相关外链</div>
-            <div class="value">${mat.external_links.slice(0, 5).map(l => `<div><a href="${safeUrl(l)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l)}</a></div>`).join('')}</div>
-        </div>`;
-    }
-
-    // 正文摘录
-    if (mat.content_excerpt) {
-        body += `<div class="section">
-            <div class="label">📝 正文摘录</div>
-            <div class="value" style="font-size:13px;line-height:1.6;color:#555">${escapeHtml(mat.content_excerpt)}</div>
-        </div>`;
-    }
-
-    // 图片候选
-    if (mat.image_candidates && mat.image_candidates.length > 0) {
-        body += `<div class="section">
-            <div class="label">🖼 图片候选 (${mat.image_candidates.length})</div>
-            <div class="value" style="font-size:12px;color:#888">${mat.image_candidates.map((img, i) => `${i + 1}. ${escapeHtml(img.url || img.src || '')} (${img.alt || '无描述'})`).join('<br>')}</div>
-        </div>`;
-    }
-
-    if (!body) {
-        body = '<p style="color:#999">暂无详细素材信息</p>';
-    }
-
-    document.getElementById('materialTitle').textContent = escapeHtml(mat.title || '素材详情');
-    document.getElementById('materialBody').innerHTML = body;
-    document.getElementById('materialPopup').classList.add('active');
-}
-
-function closeMaterial() {
-    document.getElementById('materialPopup').classList.remove('active');
-}
-
-// 点击背景关闭
-document.getElementById('materialPopup').addEventListener('click', function(e) {
-    if (e.target === this) closeMaterial();
-});
-
-// ====== 任务进度轮询 ======
-let taskPollingId = null;
-
+// ═══════════════════════════════════════════════════════════════════
+// Task Polling
+// ═══════════════════════════════════════════════════════════════════
 async function startTaskPolling() {
     if (taskPollingId) return;
 
     async function poll() {
         try {
-            const response = await fetch('/api/status');
-            const data = await response.json();
+            const resp = await fetch('/api/status');
+            const data = await resp.json();
+            const indicator = document.getElementById('taskIndicator');
 
-            const container = document.getElementById('taskProgressContainer');
             if (data.status === 'running') {
                 const pct = data.progress_percent || 0;
                 const label = data.step_label || data.step || data.message || '执行中...';
-                container.innerHTML = `
-                    <div style="display:flex;justify-content:space-between;align-items:center">
-                        <span style="font-size:14px">${escapeHtml(label)}</span>
-                        <span style="font-size:13px;color:#888">${pct}%</span>
-                    </div>
-                    <div class="progress-bar">
-                        <div class="progress-fill running" style="width:${pct}%"></div>
-                    </div>
-                `;
-                // running 状态：快速轮询更新进度
+                indicator.innerHTML = `
+                    <span class="task-msg">⏳ ${escapeHtml(label)}</span>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>`;
                 taskPollingId = setTimeout(poll, 2000);
             } else if (data.status === 'success') {
-                container.innerHTML = `
-                    <p style="font-size:14px;color:#4CAF50">✅ ${escapeHtml(data.message || '任务完成')}</p>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width:100%"></div>
-                    </div>
-                `;
-                // 停止轮询，短暂延迟后刷新详情页
+                indicator.innerHTML = `<span style="font-size:12px;color:#4CAF50">✅ ${escapeHtml(data.message || '完成')}</span>`;
                 if (taskPollingId) { clearTimeout(taskPollingId); taskPollingId = null; }
-                setTimeout(() => loadProductionDetail(), 2000);
-            } else if (data.status === 'failed' || data.status === 'partial') {
-                const icon = data.status === 'failed' ? '❌' : '⚠️';
-                container.innerHTML = `
-                    <p style="font-size:14px;color:${data.status === 'failed' ? '#f44336' : '#FF9800'}">${icon} ${escapeHtml(data.error || data.message || data.status)}</p>
-                `;
-                // 停止轮询（终端状态）
+                setTimeout(() => { loadProductionDetail(); }, 2000);
+            } else if (data.status === 'failed') {
+                indicator.innerHTML = `<span style="font-size:12px;color:#f44336">❌ ${escapeHtml(data.error || '失败')}</span>`;
                 if (taskPollingId) { clearTimeout(taskPollingId); taskPollingId = null; }
             } else {
-                container.innerHTML = `<p style="color:#888;font-size:14px">⏹ 当前无进行中的任务</p>`;
-                // idle 状态：减慢心跳，以便捕捉后续启动的任务
+                indicator.innerHTML = '';
                 taskPollingId = setTimeout(poll, 5000);
             }
         } catch (e) {
-            // ignore
+            taskPollingId = setTimeout(poll, 5000);
         }
     }
     poll();
 }
 
-// ====== 工具函数 ======
+// ═══════════════════════════════════════════════════════════════════
+// Utility Functions
+// ═══════════════════════════════════════════════════════════════════
 function escapeHtml(str) {
     if (typeof str !== 'string') return String(str || '');
     const div = document.createElement('div');
@@ -484,7 +928,6 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-// URL scheme 白名单：只允许 http: 和 https:，阻止 javascript: 等危险 scheme
 function safeUrl(url) {
     if (typeof url !== 'string' || !url) return '';
     try {
@@ -492,13 +935,20 @@ function safeUrl(url) {
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
             return escapeHtml(url);
         }
-    } catch (_) {
-        // URL 解析失败（如相对路径或不合法格式），不输出
-    }
+    } catch (_) {}
     return '';
 }
 
-// ====== 启动 ======
+function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type + ' show';
+    setTimeout(() => { t.classList.remove('show'); }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════════════════════════════
 loadProductionDetail();
 </script>
 </body>

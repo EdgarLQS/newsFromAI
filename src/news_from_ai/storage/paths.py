@@ -65,6 +65,19 @@ class DatePaths:
     def ppt_project_dir(self) -> Path:
         return self.output_dir / "ppt-project"
 
+    # v0.13 production composer paths
+    @property
+    def production_state_json(self) -> Path:
+        return self.output_dir / "production_state.json"
+
+    @property
+    def event_translations_json(self) -> Path:
+        return self.output_dir / "event_translations.json"
+
+    @property
+    def event_scripts_json(self) -> Path:
+        return self.output_dir / "event_scripts.json"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import socket
 import sys
 from http import HTTPStatus
@@ -364,11 +365,13 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
         task_state_manager.update(progress_percent=99, current_step_index=2,
             step_label="文稿生成完成")
 
-        # 完成后再次检查 should_stop
+        # 检查 should_stop
         if task_state_manager.get_should_stop():
             task_state_manager.update(status="failed", error="用户中断",
                 progress_percent=0, step_label="已中断")
         else:
+            # P2-6 fix: 旧 render 接口不再标记 final_script_status
+            # final_script_status 只应由专门的总稿生成任务标记
             task_state_manager.update(
                 status="success",
                 message="生成完成",
@@ -378,6 +381,198 @@ def render_output_task(config: dict[str, Any], paths: Any) -> None:
 
     except Exception as e:
         logger.exception(f"生成失败: {e}")
+        task_state_manager.update(
+            status="failed",
+            error=str(e),
+            progress_percent=0,
+            step_label="生成失败",
+        )
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
+    """后台执行总播报稿生成任务（写任务锁已由调用方获取）
+
+    P1-2: 基于 event_scripts.json 聚合 enabled 且 confirmed 的稿件，
+    按 production_state 的 order 排序生成最终总稿。
+    """
+    from news_from_ai.production.state import (
+        load_production_state,
+        load_scripts,
+        set_final_script_status,
+    )
+
+    try:
+        task_state_manager.update(result=None)
+
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
+            set_final_script_status(paths, "failed")
+            return
+
+        task_state_manager.update(message="正在生成总播报稿",
+            progress_percent=10, current_step_index=1, total_steps=2,
+            step_label="正在聚合稿件")
+        from news_from_ai.storage.json_io import write_json
+
+        # 加载 production_state
+        state = load_production_state(paths)
+        if state is None:
+            task_state_manager.update(status="failed", error="制作项目未初始化",
+                progress_percent=0, step_label="状态缺失")
+            set_final_script_status(paths, "failed")
+            return
+
+        # 加载 event_scripts
+        scripts_file = load_scripts(paths)
+        scripts_map: dict[str, str] = {}
+        if scripts_file:
+            for s in scripts_file.items:
+                scripts_map[s.item_id] = s.script
+
+        # 获取 enabled 且已确认的条目，按 order 排序
+        enabled_items = [it for it in state.items if it.enabled]
+        enabled_items.sort(key=lambda x: x.order)
+
+        # P1-2 fix: 重新验证"全部 enabled 均 confirmed"，任一缺失/为空则整体失败
+        all_confirmed = all(
+            it.review_status == "confirmed" and it.script_status == "confirmed"
+            for it in enabled_items
+        )
+        if not all_confirmed:
+            unconfirmed = [
+                it.item_id for it in enabled_items
+                if it.review_status != "confirmed" or it.script_status != "confirmed"
+            ]
+            task_state_manager.update(status="failed",
+                error=f"以下新闻尚未确认，请先确认所有启用的新闻: {', '.join(unconfirmed)}",
+                progress_percent=0, step_label="未确认条目")
+            set_final_script_status(paths, "failed")
+            return
+
+        confirmed_items = [
+            it for it in enabled_items
+            if it.review_status == "confirmed" and it.script_status == "confirmed"
+        ]
+        if not confirmed_items:
+            task_state_manager.update(status="failed",
+                error="没有已确认的稿件，请先确认所有启用的新闻",
+                progress_percent=0, step_label="无已确认稿件")
+            set_final_script_status(paths, "failed")
+            return
+
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
+            set_final_script_status(paths, "failed")
+            return
+
+        # 聚合稿件内容
+        script_parts: list[dict[str, Any]] = []
+        aggregated_text_parts: list[str] = []
+
+        # 开场白
+        date_str = state.date or paths.date
+        aggregated_text_parts.append(f"# AI 资讯速览 · {date_str} · 文字稿")
+        aggregated_text_parts.append("")
+        opening = (
+                f"大家好，欢迎收听今日 AI 资讯速览。今天是 {date_str}。"
+                f"今日精选 {len(confirmed_items)} 条 AI 资讯带给大家。"
+            )
+        aggregated_text_parts.append(opening)
+        aggregated_text_parts.append("")
+
+        script_parts.append({
+            "slide": 1,
+            "title": "开场",
+            "text": opening,
+            "est_s": 10,
+        })
+
+        # P1-2 fix: 逐条新闻稿件，任一为空则整体失败
+        item_index = 2  # 从 slide 2 开始
+        for item in confirmed_items:
+            item_script = scripts_map.get(item.item_id, "")
+            if not item_script.strip():
+                task_state_manager.update(status="failed",
+                    error=f"新闻 {item.item_id} 稿件内容为空，请先生成或保存稿件",
+                    progress_percent=0, step_label="稿件为空")
+                set_final_script_status(paths, "failed")
+                return
+
+            # 从脚本中提取标题（取前 20 字或第一句）
+            title = item_script[:20].split("。")[0] if len(item_script) > 20 else item_script
+            if not title:
+                title = f"第 {item_index - 1} 条新闻"
+
+            aggregated_text_parts.append(f"## {title}")
+            aggregated_text_parts.append(item_script)
+
+            # 估算时长
+            chinese_chars = len(re.findall(r"[一-鿿]", item_script))
+            english_words = len(re.findall(r"[a-zA-Z]+", item_script))
+            est_s = max(12, min(45, round(chinese_chars / 4.5 + english_words / 2.8)))
+
+            aggregated_text_parts.append(f"[约 {est_s} 秒]")
+            aggregated_text_parts.append("")
+
+            script_parts.append({
+                "slide": item_index,
+                "title": title,
+                "text": item_script,
+                "est_s": est_s,
+            })
+            item_index += 1
+
+        # 结束语
+        closing = "以上就是今日 AI 资讯速览的全部内容，感谢收听，我们明天见。"
+        aggregated_text_parts.append(closing)
+        script_parts.append({
+            "slide": len(script_parts) + 1,
+            "title": "结束语",
+            "text": closing,
+            "est_s": 8,
+        })
+
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
+            set_final_script_status(paths, "failed")
+            return
+
+        # 写入文件
+        paths.ensure_output_dir()
+        script_content = "\n".join(aggregated_text_parts).rstrip() + "\n"
+        paths.script_md.write_text(script_content, encoding="utf-8")
+        logger.info(f"已生成总播报稿: {paths.script_md}")
+
+        write_json(paths.script_parts_json, script_parts)
+        logger.info(f"已生成稿件分段: {paths.script_parts_json}")
+
+        task_state_manager.update(progress_percent=90, current_step_index=2,
+            step_label="稿件生成完成")
+
+        # P2-5 fix: 在标记 ready 之前检查用户中断，避免"总稿 ready、任务失败"的矛盾
+        if task_state_manager.get_should_stop():
+            task_state_manager.update(status="failed", error="用户中断",
+                progress_percent=0, step_label="已中断")
+            return
+
+        # 标记 final_script_status 为 ready
+        set_final_script_status(paths, "ready")
+
+        task_state_manager.update(
+            status="success",
+            message=f"总播报稿生成完成，共 {len(confirmed_items)} 条新闻",
+            progress_percent=100,
+            step_label="总稿生成完成",
+        )
+
+    except Exception as e:
+        logger.exception(f"总播报稿生成失败: {e}")
+        set_final_script_status(paths, "failed")
         task_state_manager.update(
             status="failed",
             error=str(e),

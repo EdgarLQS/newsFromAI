@@ -133,14 +133,62 @@
   - 详情页进度轮询在 idle 时完全停掉，页面先打开后任务启动无法捕捉进度（修正为 idle 阶段 5s 慢速心跳）。
 - 素材弹窗的 href 嵌入原始 URL，无 scheme 白名单，加入 `safeUrl()` 函数放行仅 `http:`/`https:`，同时增加 `rel=”noopener noreferrer”`。
 
-## v0.12 基础契约加固（计划）
+## v0.12 基础契约加固（已实施 ✅）
 
 - 目标：收紧 `raw -> candidate -> selected -> news_context -> task_state -> API` 的结构约定，减少字段漂移和类型错配。
-- 计划方向：优先加固 `CandidateItem.from_dict`、`SelectedFile.from_dict`、`NewsContextItem.from_dict`、`TaskState` 和 API 返回结构。
+- 已完成：494 项测试通过，ruff 零告警，mypy 通过。
 - 关键决策：采用显式 schema / validate 思路，但继续沿用 dataclass 体系，不引入 `pydantic` / `jsonschema`。
-- 具体取向：
+- 具体成果：
   - `RawItem` 增加 `validate()` classmethod，作为采集入口校验。
-  - `CandidateItem.from_dict` 只做有限标准化，能安全转换的值就转，不能安全转换的直接抛 `TypeError`。
+  - `CandidateItem.from_dict`、`SelectedFile.from_dict` 增加类型检查和有限标准化。
   - `selected.json` 保持旧格式兼容，不拒绝历史文件。
-  - API 返回结构校验走独立 helper，不把验证逻辑散在各个 handler 里。
-- 遗留问题：这轮还没开始实现，重点是先把契约收口，再进入代码改造。
+  - API 返回结构校验走独立 helper（`api_validation.py`），不把验证逻辑散在各个 handler 里。
+  - `TaskState` 增加进度字段（`progress_percent`、`current_step_index`、`total_steps`、`step_label`）。
+  - `CandidateFile.from_dict` 深度校验嵌套的 items 类型。
+- 踩坑与修复：`api_validation.py` 中 `check_status_response` 和 `check_production_detail_response` 需要随 API 变化同步更新；部分模型 from_dict 的 `int()` 强转会把 None 变成 0 而无法检测缺失值，改成 `_ensure_positive_int` 后能正确拦截。
+
+## v0.13 生产制作编排（已实施 ✅）
+
+- 目标：把"选择新闻"之后的制作过程编排成完整的制作工作流：翻译、生成单条播报稿、确认、聚合总稿。
+- 状态：已实施。494 项测试通过，ruff 零告警，mypy 通过。7 项 P1/P2 缺陷在代码审查中修复。
+- 新增文件：
+  - `production/state.py` — `production_state.json` 的读写与操作（initialize/reconcile/add_items/disable/restore/reorder/confirm）
+  - `production/models.py` — `ProductionState`, `TranslationItem`, `EventScript` 数据模型及严格类型校验
+  - `production/translation.py` — 单条新闻按需翻译
+  - `production/script_builder.py` — 单条 200 字中文播报稿生成
+  - `production/stale.py` — 下游产物过期检测（`check_script_stale`、`mark_stale_on_*`）
+  - `production/__init__.py`
+  - `test_production_v013.py` — 40 项制作编排测试
+- 新增 API 端点：
+  - `GET /api/production/state` — 获取制作项目完整状态
+  - `GET /api/production/progress` — 获取制作进度
+  - `POST /api/production/items/add` — 从候选池加入新闻
+  - `POST /api/production/items/disable` — 禁用新闻
+  - `POST /api/production/items/restore` — 恢复已禁用的新闻
+  - `POST /api/production/items/reorder` — 调整新闻顺序
+  - `POST /api/production/items/translate` — 单条新闻按需翻译
+  - `POST /api/production/items/save-script` — 保存人工编辑的播报稿
+  - `POST /api/production/items/confirm` — 确认单条新闻
+  - `POST /api/production/generate-final-script` — 生成总播报稿
+- 关键决策：
+  - 制作状态以 `production_state.json` 为权威状态源，`selected.json` 只作内容来源。
+  - reconciled：重新保存 selected 时保留已有制作进度，只同步新增/移除的条目。
+  - 翻译和稿件分文件存储（`event_translations.json`、`event_scripts.json`），不混入 `production_state.json`。
+  - 总稿基于 `event_scripts.json` 中 `confirmed` 的条目聚合，不依赖单独的脚本生成步骤。
+  - 总稿和单条脚本都带 `source_hash` 用于 stale 检测。
+  - `final_script_status` 由总稿生成任务管理，不在旧 render 接口中设置。
+- P1/P2 缺陷修复（7 项）：
+  1. **批量加入双源分裂**：`add_items` 改为两阶段（先全量校验→再原子化写入），`_sync_added_items_to_selected` 返回 bool 失败不吞掉。
+  2. **总稿缺失新闻标记 ready**：验证全部 enabled 均 confirmed + 稿件非空，不满足则 `final_script_status=failed`。
+  3. **reconcile 只比较 ID**：`ProductionItemState` 新增 `source_hash`，reconcile 比较 hash 变化时重置 review/script 状态。
+  4. **production 模型契约**：添加 5 个严格校验函数 + 4 组状态枚举 frozenset。
+  5. **stale 检测 + hash 不一致**：hash 统一使用原始内容（非翻译后），stale 函数全部接入 handler 流程调用。
+  6. **总稿失败未写入权威源**：所有中断/异常路径添加 `set_final_script_status("failed")`，cancel 检查提前到 ready 之前。
+  7. **news_context 导入和字段**：已使用正确导入路径和 `content_excerpt`。
+- 踩坑与修复：
+  - `production_state.json` 和 `selected.json` 可能因编辑顺序不同而不同步，需要 reconcile 时智能合并。
+  - `add_items` 如果边处理边保存，部分失败时状态已写但 selected 未同步→改为全量校验后再保存。
+  - `source_hash` 使用译文标题会在英文条目接入后被永久判定为 stale→改为使用原始 content 字段。
+  - handler 导入 `NewsContextItem` 时用了不存在的 `news_from_ai.models.news_context` 路径，异常被捕获所以测试看起来正常但素材始终降级。
+- 遗留问题：
+  - 缺少成功总稿、批量部分失败、reconcile 内容变化、真实 news_context 素材读取等回归测试。

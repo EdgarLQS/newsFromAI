@@ -12,6 +12,14 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
   - 适用场景：排查历史包袱、理解某个设计为什么存在、回忆某个阶段的坑。
 
+- [2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
+  - 用途：PPT 大纲图片提示词计划。
+  - 适用场景：在 PPT 生成阶段加入视觉设计指导，为每页大纲匹配图片提示词。
+
+- [2026-06-27-v0.13-production-composer-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-27-v0.13-production-composer-plan.md)
+  - 用途：制作编排页的计划与实现参考。
+  - 适用场景：理解 `/production` 制作工作流（翻译→稿件→确认→总稿）、production API 设计、P1/P2 缺陷修复历程。
+
 - [2026-06-26-v0.12-contract-foundation-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-26-v0.12-contract-foundation-plan.md)
   - 用途：基础契约加固计划。
   - 适用场景：准备开始 v0.12 实现，或需要收紧 `raw -> candidate -> selected -> news_context -> task_state -> API` 的结构约定。

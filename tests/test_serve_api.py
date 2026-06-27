@@ -37,6 +37,11 @@ def mock_paths(tmp_path):
     paths.audio_manifest_json = paths.output_dir / "audio_manifest.json"
     paths.audio_mp3 = paths.output_dir / "audio.mp3"
     paths.ppt_project_dir = paths.output_dir / "ppt-project"
+    # v0.13 production composer paths
+    paths.production_state_json = paths.output_dir / "production_state.json"
+    paths.event_translations_json = paths.output_dir / "event_translations.json"
+    paths.event_scripts_json = paths.output_dir / "event_scripts.json"
+    paths.ensure_output_dir = lambda: paths.output_dir.mkdir(parents=True, exist_ok=True)
 
     # 创建目录
     paths.data_dir.mkdir(parents=True, exist_ok=True)
@@ -595,7 +600,7 @@ class TestProductionDetail:
 
         assert status_code == HTTPStatus.OK
         assert isinstance(response, str)
-        assert "制作详情页" in response
+        assert "制作台" in response
         assert "loadProductionDetail" in response
 
     def test_detail_materials_from_news_context_json(self, handler, mock_paths):
