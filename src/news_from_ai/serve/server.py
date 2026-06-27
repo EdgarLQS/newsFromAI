@@ -486,6 +486,7 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
 
         script_parts.append({
             "slide": 1,
+            "part_id": "intro",
             "title": "开场",
             "text": opening,
             "est_s": 10,
@@ -520,6 +521,7 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
 
             script_parts.append({
                 "slide": item_index,
+                "part_id": item.item_id,
                 "title": title,
                 "text": item_script,
                 "est_s": est_s,
@@ -531,6 +533,7 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
         aggregated_text_parts.append(closing)
         script_parts.append({
             "slide": len(script_parts) + 1,
+            "part_id": "outro",
             "title": "结束语",
             "text": closing,
             "est_s": 8,
@@ -562,6 +565,10 @@ def render_final_script_task(config: dict[str, Any], paths: Any) -> None:
 
         # 标记 final_script_status 为 ready
         set_final_script_status(paths, "ready")
+
+        # v0.14: PPT 大纲 stale 级联
+        from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+        mark_ppt_outline_stale_if_needed(paths)
 
         task_state_manager.update(
             status="success",

@@ -153,6 +153,31 @@ def check_production_detail_response(
     if scrs is not None and not isinstance(scrs, dict):
         violations.append(("scripts_by_item_id", "dict/None", type(scrs).__name__))
 
+    # v0.14: ppt_outline must be dict or None
+    outline = data.get("ppt_outline")
+    if outline is not None and not isinstance(outline, dict):
+        violations.append(("ppt_outline", "dict/None", type(outline).__name__))
+
+    # v0.14: image_prompts_by_slide_id must be dict or None
+    img = data.get("image_prompts_by_slide_id")
+    if img is not None and not isinstance(img, dict):
+        violations.append(("image_prompts_by_slide_id", "dict/None", type(img).__name__))
+
+    # v0.14: ppt_style must be dict or None
+    style = data.get("ppt_style")
+    if style is not None and not isinstance(style, dict):
+        violations.append(("ppt_style", "dict/None", type(style).__name__))
+
+    # v0.14: ppt_outline_status must be str or None
+    pos = data.get("ppt_outline_status")
+    if pos is not None and not isinstance(pos, str):
+        violations.append(("ppt_outline_status", "str/None", type(pos).__name__))
+
+    # v0.14: ppt_progress must be dict or None
+    pp = data.get("ppt_progress")
+    if pp is not None and not isinstance(pp, dict):
+        violations.append(("ppt_progress", "dict/None", type(pp).__name__))
+
     return violations
 
 

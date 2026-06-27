@@ -10,6 +10,7 @@ try:
     from datetime import UTC
 except ImportError:
     from datetime import timezone
+
     UTC = timezone.utc  # noqa: UP017
 from http import HTTPStatus
 from pathlib import Path
@@ -132,6 +133,14 @@ class APIHandler:
             return self._production_confirm_item(body)
         elif path == "/api/production/generate-final-script":
             return self._production_generate_final_script(body)
+        elif path == "/api/production/generate-ppt-outline":
+            return self._production_generate_ppt_outline(body)
+        elif path == "/api/production/save-ppt-outline":
+            return self._production_save_ppt_outline(body)
+        elif path == "/api/production/confirm-ppt-outline":
+            return self._production_confirm_ppt_outline(body)
+        elif path == "/api/production/regenerate-image-prompts":
+            return self._production_regenerate_image_prompts(body)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
@@ -160,9 +169,7 @@ class APIHandler:
 
         violations = check_status_response(response)
         if violations:
-            logger.error(
-                "/api/status response structure violation: %s", violations
-            )
+            logger.error("/api/status response structure violation: %s", violations)
             return HTTPStatus.INTERNAL_SERVER_ERROR, {
                 "error": f"response structure violation: {violations}",
             }
@@ -178,8 +185,8 @@ class APIHandler:
         )
 
         try:
-            ppt_master_root, root_exists, trailing_space_warning = (
-                resolve_ppt_master_root(self.config)
+            ppt_master_root, root_exists, trailing_space_warning = resolve_ppt_master_root(
+                self.config
             )
         except FileNotFoundError:
             ppt_master_root = None
@@ -189,6 +196,7 @@ class APIHandler:
         # Use date from selected.json if available, so status check looks in the
         # same projects dir that export_ppt_project uses (P1 consistency fix).
         from news_from_ai.storage.json_io import read_json
+
         try:
             sel = read_json(self.paths.selected_json)
             if not isinstance(sel, dict):
@@ -210,9 +218,7 @@ class APIHandler:
         else:
             status_code = "missing_ppt_master"
             label = (
-                "未配置 ppt-master 根目录"
-                if ppt_master_root is None
-                else "ppt-master 根目录不存在"
+                "未配置 ppt-master 根目录" if ppt_master_root is None else "ppt-master 根目录不存在"
             )
             latest_pptx = None
 
@@ -231,18 +237,18 @@ class APIHandler:
         # 优先读取 localized_candidate.json
         if self.paths.localized_candidate_json.exists():
             from news_from_ai.storage.json_io import read_json
+
             data = read_json(self.paths.localized_candidate_json)
         elif self.paths.candidate_json.exists():
             from news_from_ai.storage.json_io import read_json
+
             data = read_json(self.paths.candidate_json)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "候选数据不存在，请先运行采集和整理流程"}
 
         violations = check_candidate_response(data)
         if violations:
-            logger.error(
-                "/api/candidate response structure violation: %s", violations
-            )
+            logger.error("/api/candidate response structure violation: %s", violations)
             return HTTPStatus.INTERNAL_SERVER_ERROR, {
                 "error": f"response structure violation: {violations}",
             }
@@ -361,15 +367,18 @@ class APIHandler:
             # 获取当前候选数据
             if self.paths.localized_candidate_json.exists():
                 from news_from_ai.storage.json_io import read_json
+
                 candidate_data = read_json(self.paths.localized_candidate_json)
             elif self.paths.candidate_json.exists():
                 from news_from_ai.storage.json_io import read_json
+
                 candidate_data = read_json(self.paths.candidate_json)
             else:
                 return HTTPStatus.BAD_REQUEST, {"error": "候选数据不存在"}
 
             # 构建 item id 到 item 的映射
             from news_from_ai.models.candidate import CandidateFile
+
             candidate = CandidateFile.from_dict(candidate_data)
 
             id_to_item = {}
@@ -406,6 +415,7 @@ class APIHandler:
 
             # 自动从 selected.json 初始化 production_state.json
             from news_from_ai.production.state import initialize_from_selected
+
             initialize_from_selected(self.paths, selected_file.to_dict())
 
             return HTTPStatus.OK, {
@@ -561,6 +571,7 @@ class APIHandler:
 
         # 解析 ppt-master root
         from news_from_ai.ppt.ppt_master import get_project_path, resolve_ppt_master_root
+
         try:
             ppt_master_root, root_exists, _warning = resolve_ppt_master_root(self.config)
         except FileNotFoundError as e:
@@ -573,6 +584,7 @@ class APIHandler:
 
         # 获取项目路径
         from news_from_ai.storage.json_io import read_json
+
         try:
             sel = read_json(self.paths.selected_json)
             date_str = sel.get("date", self.paths.date)
@@ -663,8 +675,7 @@ class APIHandler:
         if not is_allowed_command(command):
             return HTTPStatus.BAD_REQUEST, {
                 "error": (
-                    f"不允许的命令: {command}。"
-                    "白名单: validate, notes, finalize, export, pipeline"
+                    f"不允许的命令: {command}。白名单: validate, notes, finalize, export, pipeline"
                 ),
             }
 
@@ -679,6 +690,7 @@ class APIHandler:
 
         # 解析路径
         from news_from_ai.ppt.ppt_master import get_project_path, resolve_ppt_master_root
+
         try:
             ppt_master_root, root_exists, _warning = resolve_ppt_master_root(self.config)
         except FileNotFoundError as e:
@@ -690,6 +702,7 @@ class APIHandler:
             return HTTPStatus.BAD_REQUEST, {"error": "ppt-master 根目录不存在"}
 
         from news_from_ai.storage.json_io import read_json
+
         try:
             sel = read_json(self.paths.selected_json)
             date_str = sel.get("date", self.paths.date)
@@ -771,6 +784,7 @@ class APIHandler:
             load_scripts,
             load_translations,
         )
+
         state = load_production_state(self.paths)
         if state is None:
             return HTTPStatus.NOT_FOUND, {"error": "制作项目未初始化，请先保存选择"}
@@ -785,6 +799,7 @@ class APIHandler:
     def _get_production_progress(self) -> tuple[int, dict[str, Any]]:
         """GET /api/production/progress - 获取制作进度"""
         from news_from_ai.production.state import build_progress, load_production_state
+
         state = load_production_state(self.paths)
         if state is None:
             return HTTPStatus.NOT_FOUND, {"error": "制作项目未初始化"}
@@ -809,18 +824,22 @@ class APIHandler:
             # 获取候选数据
             if self.paths.localized_candidate_json.exists():
                 from news_from_ai.storage.json_io import read_json
+
                 candidate_data = read_json(self.paths.localized_candidate_json)
             elif self.paths.candidate_json.exists():
                 from news_from_ai.storage.json_io import read_json
+
                 candidate_data = read_json(self.paths.candidate_json)
             else:
                 return HTTPStatus.BAD_REQUEST, {"error": "候选数据不存在"}
 
             from news_from_ai.production.state import load_production_state
+
             original_state = load_production_state(self.paths)
             original_state_data = original_state.to_dict() if original_state else None
 
             from news_from_ai.production.state import add_items
+
             added, errors = add_items(self.paths, item_ids, candidate_data)
 
             # 分类错误
@@ -844,6 +863,7 @@ class APIHandler:
                 if not sync_ok:
                     if original_state_data is not None:
                         from news_from_ai.storage.json_io import write_json
+
                         write_json(self.paths.production_state_json, original_state_data)
                     return HTTPStatus.INTERNAL_SERVER_ERROR, {
                         "error": "同步 selected.json 失败",
@@ -851,7 +871,13 @@ class APIHandler:
 
             # 标记总稿为 stale
             from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+
             mark_stale_on_reorder_or_toggle(self.paths)
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             conflict_errors = [e for e in errors if e.get("code") == "already_exists"]
             if conflict_errors:
@@ -869,9 +895,7 @@ class APIHandler:
         finally:
             task_state_manager.release_write_lock()
 
-    def _sync_added_items_to_selected(
-        self, added: list, candidate_data: dict[str, Any]
-    ) -> bool:
+    def _sync_added_items_to_selected(self, added: list, candidate_data: dict[str, Any]) -> bool:
         """将新加入的条目同步写入 selected.json
 
         P1-1 fix: 返回 bool 表示成功/失败，调用方据此判断是否继续。
@@ -930,12 +954,19 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
 
             from news_from_ai.production.state import disable_item
+
             success = disable_item(self.paths, item_id)
             if not success:
                 return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
 
             from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+
             mark_stale_on_reorder_or_toggle(self.paths)
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             return HTTPStatus.OK, {"message": f"已禁用 {item_id}"}
         finally:
@@ -951,12 +982,19 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
 
             from news_from_ai.production.state import restore_item
+
             success = restore_item(self.paths, item_id)
             if not success:
                 return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
 
             from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+
             mark_stale_on_reorder_or_toggle(self.paths)
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             return HTTPStatus.OK, {"message": f"已恢复 {item_id}"}
         finally:
@@ -978,6 +1016,7 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "ordered_item_ids 不能包含重复项"}
 
             from news_from_ai.production.state import load_production_state, reorder_items
+
             state = load_production_state(self.paths)
             if state is None:
                 return HTTPStatus.BAD_REQUEST, {"error": "制作项目未初始化"}
@@ -995,7 +1034,13 @@ class APIHandler:
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "排序失败"}
 
             from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+
             mark_stale_on_reorder_or_toggle(self.paths)
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             return HTTPStatus.OK, {"message": "顺序已更新"}
         finally:
@@ -1014,6 +1059,7 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "selected.json 不存在"}
 
             from news_from_ai.storage.json_io import read_json
+
             try:
                 selected_data = read_json(self.paths.selected_json)
             except (FileNotFoundError, ValueError):
@@ -1033,6 +1079,7 @@ class APIHandler:
                 return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在选择集中"}
 
             from news_from_ai.production.translation import translate_item
+
             fields = body.get("fields", ["title", "summary", "content_excerpt"])
             if not isinstance(fields, list):
                 return HTTPStatus.BAD_REQUEST, {"error": "fields 必须是列表"}
@@ -1046,6 +1093,7 @@ class APIHandler:
 
             if result["status"] == "done":
                 from news_from_ai.production.stale import mark_stale_on_translation_update
+
                 mark_stale_on_translation_update(self.paths, item_id)
                 return HTTPStatus.OK, {"message": result["message"]}
             else:
@@ -1066,6 +1114,7 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "script 必须是字符串"}
 
             from news_from_ai.production.state import get_item_state, save_script
+
             item_state = get_item_state(self.paths, item_id)
             if item_state is None:
                 return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
@@ -1076,7 +1125,13 @@ class APIHandler:
             save_script(self.paths, item_id, script, source_hash)
 
             from news_from_ai.production.stale import mark_stale_on_script_change
+
             mark_stale_on_script_change(self.paths)
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             return HTTPStatus.OK, {"message": "稿件已保存"}
         finally:
@@ -1109,6 +1164,7 @@ class APIHandler:
                 return HTTPStatus.NOT_FOUND, {"error": "selected.json 不存在"}
 
             from news_from_ai.storage.json_io import read_json
+
             try:
                 selected_data = read_json(self.paths.selected_json)
             except (FileNotFoundError, ValueError):
@@ -1118,6 +1174,7 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "selected.json 结构异常"}
 
             from news_from_ai.models.selected import SelectedFile
+
             try:
                 validated_selected = SelectedFile.from_dict(selected_data)
             except (TypeError, ValueError) as e:
@@ -1137,6 +1194,7 @@ class APIHandler:
                 load_scripts,
                 load_translations,
             )
+
             item_state = get_item_state(self.paths, item_id)
             if item_state is None:
                 return HTTPStatus.NOT_FOUND, {"error": f"新闻 {item_id} 不在制作项目中"}
@@ -1166,6 +1224,7 @@ class APIHandler:
             materials = self._build_single_item_materials(item_id, selected_items)
 
             from news_from_ai.production.script_builder import build_event_script
+
             result = build_event_script(
                 selected_item,
                 translation,
@@ -1179,6 +1238,11 @@ class APIHandler:
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {
                     "error": result.get("message", "播报稿生成失败"),
                 }
+
+            # v0.14: PPT 大纲 stale 级联
+            from news_from_ai.production.state import mark_ppt_outline_stale_if_needed
+
+            mark_ppt_outline_stale_if_needed(self.paths)
 
             return HTTPStatus.OK, {
                 "message": result.get("message", "播报稿已生成"),
@@ -1197,6 +1261,7 @@ class APIHandler:
                 return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
 
             from news_from_ai.production.state import confirm_item, load_scripts
+
             scripts = load_scripts(self.paths)
             success, message = confirm_item(self.paths, item_id, scripts)
 
@@ -1300,6 +1365,7 @@ class APIHandler:
 
         try:
             from news_from_ai.storage.json_io import read_json
+
             context_items = read_json(news_context_path)
         except (FileNotFoundError, ValueError):
             return materials
@@ -1316,19 +1382,19 @@ class APIHandler:
                 validated_ctx = NewsContextItem.from_dict(ctx_item)
             except (TypeError, ValueError):
                 return materials
-            materials.update({
-                "tags": validated_ctx.tags,
-                "authors": validated_ctx.authors,
-                "content_excerpt": validated_ctx.content_excerpt,
-                "external_links": validated_ctx.external_links,
-                "image_candidates": validated_ctx.image_candidates,
-                "has_materials": bool(
-                    validated_ctx.tags
-                    or validated_ctx.authors
-                    or validated_ctx.content_excerpt
-                ),
-                "source": "news_context",
-            })
+            materials.update(
+                {
+                    "tags": validated_ctx.tags,
+                    "authors": validated_ctx.authors,
+                    "content_excerpt": validated_ctx.content_excerpt,
+                    "external_links": validated_ctx.external_links,
+                    "image_candidates": validated_ctx.image_candidates,
+                    "has_materials": bool(
+                        validated_ctx.tags or validated_ctx.authors or validated_ctx.content_excerpt
+                    ),
+                    "source": "news_context",
+                }
+            )
             break
 
         return materials
@@ -1339,6 +1405,7 @@ class APIHandler:
             return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
         try:
             from news_from_ai.production.state import build_progress, load_production_state
+
             state = load_production_state(self.paths)
             if state is None:
                 return HTTPStatus.BAD_REQUEST, {"error": "制作项目未初始化"}
@@ -1382,6 +1449,361 @@ class APIHandler:
 
         return HTTPStatus.OK, task_state_manager.get_status()
 
+    # ── v0.14 PPT Outline API Handlers ────────────────────────────────────
+
+    def _production_generate_ppt_outline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/generate-ppt-outline - 生成 PPT 大纲
+
+        v0.14 MVP: 同步执行，使用 TaskState 写锁。
+        """
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            force = body.get("force", False)
+            slide_mode = body.get("slide_mode", "standard")
+            style_name = body.get("style_name", "ai_news_editorial")
+
+            from news_from_ai.production.state import (
+                build_progress,
+                load_production_state,
+            )
+
+            state = load_production_state(self.paths)
+            if state is None:
+                return HTTPStatus.BAD_REQUEST, {"error": "制作项目未初始化"}
+
+            if state.final_script_status != "ready":
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "请先生成总播报稿后再生成 PPT 大纲",
+                    "final_script_status": state.final_script_status,
+                }
+
+            progress = build_progress(state)
+            if not progress["all_enabled_confirmed"]:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "请先确认所有已启用的新闻",
+                    "progress": progress,
+                }
+
+            if not force and state.ppt_outline_status in ("draft", "ready"):
+                return HTTPStatus.OK, {
+                    "message": "PPT 大纲已存在，无需重复生成",
+                    "ppt_outline_status": state.ppt_outline_status,
+                    "slide_count": 0,
+                    "image_prompt_count": 0,
+                }
+
+            from news_from_ai.storage.json_io import read_json
+
+            selected_data = None
+            if self.paths.selected_json.exists():
+                try:
+                    selected_data = read_json(self.paths.selected_json)
+                except (FileNotFoundError, ValueError):
+                    pass
+
+            materials_by_item_id: dict[str, Any] = {}
+            if selected_data:
+                detail_resp = self._get_production_detail()
+                if detail_resp[0] == HTTPStatus.OK:
+                    detail_data = detail_resp[1]
+                    if isinstance(detail_data, dict):
+                        materials_by_item_id = detail_data.get("materials_by_item_id", {})
+
+            script_parts = None
+            if self.paths.script_parts_json.exists():
+                try:
+                    script_parts = read_json(self.paths.script_parts_json)
+                except (FileNotFoundError, ValueError):
+                    pass
+
+            event_scripts = None
+            if self.paths.event_scripts_json.exists():
+                try:
+                    event_scripts = read_json(self.paths.event_scripts_json)
+                except (FileNotFoundError, ValueError):
+                    pass
+
+            from news_from_ai.ppt_outline.outline_builder import build_ppt_outline
+
+            result = build_ppt_outline(
+                production_state=state.to_dict() if state else None,
+                event_scripts=event_scripts,
+                script_parts=script_parts,
+                materials_by_item_id=materials_by_item_id,
+                selected_data=selected_data,
+                config=self.config,
+                paths=self.paths,
+                slide_mode=slide_mode,
+                style_name=style_name,
+            )
+
+            if result.get("status") != "done":
+                from news_from_ai.production.state import set_ppt_outline_status
+
+                set_ppt_outline_status(self.paths, "failed")
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                    "error": result.get("message", "PPT 大纲生成失败"),
+                }
+
+            from news_from_ai.ppt_outline.image_prompt_builder import build_image_prompts
+
+            style_raw = result.get("style", {})
+            outline_raw = result.get("outline", {})
+
+            prompts_result = build_image_prompts(
+                ppt_outline=outline_raw,
+                materials_by_item_id=materials_by_item_id,
+                ppt_style=style_raw if isinstance(style_raw, dict) else None,
+                config=self.config,
+                paths=self.paths,
+            )
+
+            from news_from_ai.production.state import set_ppt_outline_status
+
+            set_ppt_outline_status(self.paths, "draft")
+
+            return HTTPStatus.OK, {
+                "message": "PPT 大纲已生成",
+                "ppt_outline_status": "draft",
+                "slide_count": result.get("slide_count", 0),
+                "image_prompt_count": prompts_result.get("image_prompt_count", 0),
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_save_ppt_outline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/save-ppt-outline - 保存人工编辑后的 PPT 大纲"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            ppt_outline_data = body.get("ppt_outline")
+            if not isinstance(ppt_outline_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "ppt_outline 必须是对象"}
+
+            from news_from_ai.ppt_outline.validators import (
+                validate_save_ppt_outline_request,
+            )
+
+            errors = validate_save_ppt_outline_request(body)
+            if errors:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "PPT 大纲校验失败",
+                    "details": errors,
+                }
+
+            if "date" not in ppt_outline_data:
+                ppt_outline_data["date"] = self.paths.date
+            if "version" not in ppt_outline_data:
+                ppt_outline_data["version"] = 1
+            from datetime import datetime
+
+            try:
+                utc = UTC
+            except NameError:
+                from datetime import timezone
+
+                utc = timezone.utc  # noqa: UP017
+            now_str = datetime.now(utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+            if "created_at" not in ppt_outline_data:
+                ppt_outline_data["created_at"] = now_str
+            ppt_outline_data["updated_at"] = now_str
+
+            from news_from_ai.ppt_outline.models import PptOutlineFile
+
+            try:
+                PptOutlineFile.from_dict(ppt_outline_data)
+            except (TypeError, ValueError) as e:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": f"PPT 大纲数据校验失败: {e}",
+                }
+
+            from news_from_ai.storage.json_io import write_json
+
+            self.paths.ensure_output_dir()
+            write_json(self.paths.ppt_outline_json, ppt_outline_data)
+
+            from news_from_ai.production.state import set_ppt_outline_status
+
+            set_ppt_outline_status(self.paths, "draft")
+
+            # 标记所有 image prompt 为 stale
+            if self.paths.image_prompts_json.exists():
+                try:
+                    from news_from_ai.storage.json_io import read_json
+
+                    prompts_data = read_json(self.paths.image_prompts_json)
+                    if isinstance(prompts_data, dict):
+                        items = prompts_data.get("items", [])
+                        if isinstance(items, list):
+                            changed = False
+                            for item in items:
+                                if isinstance(item, dict):
+                                    item["status"] = "stale"
+                                    changed = True
+                            if changed:
+                                write_json(self.paths.image_prompts_json, prompts_data)
+                except (FileNotFoundError, ValueError):
+                    pass
+
+            return HTTPStatus.OK, {
+                "message": "PPT 大纲已保存，图片提示词已标记为 stale，建议重新生成",
+                "ppt_outline_status": "draft",
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_confirm_ppt_outline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/confirm-ppt-outline - 确认 PPT 大纲"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            from news_from_ai.production.state import load_production_state
+
+            state = load_production_state(self.paths)
+            if state is None:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "制作项目未初始化，无法确认 PPT 大纲",
+                }
+
+            if state.ppt_outline_status == "stale":
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "PPT 大纲已过期，请先重新生成",
+                }
+
+            if state.ppt_outline_status != "draft":
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "请先生成 PPT 大纲后再确认",
+                    "ppt_outline_status": state.ppt_outline_status,
+                }
+
+            if not self.paths.ppt_outline_json.exists():
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "ppt_outline.json 不存在，请先生成 PPT 大纲"
+                }
+
+            from news_from_ai.storage.json_io import read_json
+
+            outline_data = read_json(self.paths.ppt_outline_json)
+            if not isinstance(outline_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "ppt_outline.json 结构异常"}
+
+            from news_from_ai.ppt_outline.models import ImagePromptsFile, PptOutlineFile
+            from news_from_ai.ppt_outline.validators import (
+                validate_image_prompts,
+                validate_ppt_outline,
+            )
+
+            try:
+                outline = PptOutlineFile.from_dict(outline_data)
+            except (TypeError, ValueError) as e:
+                return HTTPStatus.BAD_REQUEST, {"error": f"PPT 大纲数据校验失败: {e}"}
+
+            if state is not None:
+                enabled_ids = [it.item_id for it in state.items if it.enabled]
+                outline_errors = validate_ppt_outline(outline, enabled_ids)
+                if outline_errors:
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "PPT 大纲校验失败",
+                        "details": outline_errors,
+                    }
+
+            if not self.paths.image_prompts_json.exists():
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "image_prompts.json 不存在，请先生成图片提示词",
+                }
+
+            try:
+                prompts_data = read_json(self.paths.image_prompts_json)
+            except (FileNotFoundError, ValueError):
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "image_prompts.json 结构异常",
+                }
+            if not isinstance(prompts_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "image_prompts.json 结构异常"}
+
+            try:
+                prompts = ImagePromptsFile.from_dict(prompts_data)
+            except (TypeError, ValueError) as e:
+                return HTTPStatus.BAD_REQUEST, {"error": f"图片提示词数据校验失败: {e}"}
+
+            prompt_errors = validate_image_prompts(prompts, outline)
+            if prompt_errors:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "图片提示词校验失败",
+                    "details": prompt_errors,
+                }
+
+            from news_from_ai.production.state import set_ppt_outline_status
+
+            if not set_ppt_outline_status(self.paths, "ready"):
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                    "error": "更新 PPT 大纲状态失败",
+                }
+
+            return HTTPStatus.OK, {
+                "message": "PPT 大纲已确认",
+                "ppt_outline_status": "ready",
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _production_regenerate_image_prompts(
+        self, body: dict[str, Any]
+    ) -> tuple[int, dict[str, Any]]:
+        """POST /api/production/regenerate-image-prompts - 重新生成图片提示词"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            if not self.paths.ppt_outline_json.exists():
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "ppt_outline.json 不存在，请先生成 PPT 大纲"
+                }
+
+            from news_from_ai.storage.json_io import read_json
+
+            outline_data = read_json(self.paths.ppt_outline_json)
+            if not isinstance(outline_data, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "ppt_outline.json 结构异常"}
+
+            detail_resp = self._get_production_detail()
+            materials_by_item_id: dict[str, Any] = {}
+            if detail_resp[0] == HTTPStatus.OK:
+                detail_data = detail_resp[1]
+                if isinstance(detail_data, dict):
+                    materials_by_item_id = detail_data.get("materials_by_item_id", {})
+
+            ppt_style = None
+            if self.paths.ppt_style_json.exists():
+                ppt_style = read_json(self.paths.ppt_style_json)
+
+            from news_from_ai.ppt_outline.image_prompt_builder import build_image_prompts
+
+            result = build_image_prompts(
+                ppt_outline=outline_data,
+                materials_by_item_id=materials_by_item_id,
+                ppt_style=ppt_style if isinstance(ppt_style, dict) else None,
+                config=self.config,
+                paths=self.paths,
+            )
+
+            if result.get("status") != "done":
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                    "error": result.get("message", "图片提示词重新生成失败"),
+                }
+
+            # 更新状态为 draft（允许重新确认）
+            from news_from_ai.production.state import set_ppt_outline_status
+
+            set_ppt_outline_status(self.paths, "draft")
+
+            return HTTPStatus.OK, {
+                "message": "图片提示词已重新生成",
+                "image_prompt_count": result.get("image_prompt_count", 0),
+            }
+        finally:
+            task_state_manager.release_write_lock()
+
     def _get_production_detail(self) -> tuple[int, dict[str, Any]]:
         """GET /api/production-detail - 获取制作详情"""
         from news_from_ai.storage.json_io import read_json
@@ -1410,19 +1832,13 @@ class APIHandler:
                 try:
                     if path.is_dir():
                         # 取目录下最新修改时间
-                        mtimes = [
-                            p.stat().st_mtime
-                            for p in path.rglob("*")
-                            if p.is_file()
-                        ]
+                        mtimes = [p.stat().st_mtime for p in path.rglob("*") if p.is_file()]
                         if mtimes:
                             ts = datetime.fromtimestamp(max(mtimes), tz=UTC).isoformat()
                         else:
                             ts = None
                     else:
-                        ts = datetime.fromtimestamp(
-                            path.stat().st_mtime, tz=UTC
-                        ).isoformat()
+                        ts = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat()
                 except OSError:
                     ts = None
                 timestamps[key] = ts
@@ -1450,12 +1866,11 @@ class APIHandler:
                     # v0.12 contract reinforcement: validate full structure
                     # and use validated dicts (proper types) for downstream processing.
                     from news_from_ai.models.selected import SelectedFile
+
                     try:
                         validated_selected = SelectedFile.from_dict(selected_data)
                     except (TypeError, ValueError) as e:
-                        logger.error(
-                            "selected.json structure validation failed: %s", e
-                        )
+                        logger.error("selected.json structure validation failed: %s", e)
                         selected_exists = False
                         selected_data = None
                         items = []
@@ -1473,9 +1888,7 @@ class APIHandler:
 
             # 尝试从 news_context.json（PPT 项目包中）获取增强素材
             # 通过 NewsContextItem.from_dict() 校验，遇到坏类型尽早报错而非传递非法结构
-            news_context_path = (
-                self.paths.ppt_project_dir / "analysis" / "news_context.json"
-            )
+            news_context_path = self.paths.ppt_project_dir / "analysis" / "news_context.json"
             if news_context_path.exists():
                 try:
                     context_items = read_json(news_context_path)
@@ -1507,7 +1920,8 @@ class APIHandler:
                             base["tags"] = validated_ctx.tags
                             base["authors"] = validated_ctx.authors
                             base["has_materials"] = bool(
-                                validated_ctx.tags or validated_ctx.authors
+                                validated_ctx.tags
+                                or validated_ctx.authors
                                 or validated_ctx.content_excerpt
                             )
                             base["content_excerpt"] = validated_ctx.content_excerpt
@@ -1532,11 +1946,13 @@ class APIHandler:
                     if not item_id:
                         logger.warning("selected.json item skipped: missing empty id")
                     continue
+
                 # 类型安全地获取列表字段
                 def _safe_list(val: Any) -> list:
                     if isinstance(val, list):
                         return val
                     return []
+
                 materials_by_item_id[item_id] = {
                     "id": item_id,
                     "title": item.get("title", ""),
@@ -1546,14 +1962,13 @@ class APIHandler:
                     "url": item.get("url", ""),
                     "tags": _safe_list(item.get("tags")),
                     "authors": _safe_list(item.get("authors")),
-                    "has_materials": isinstance(
-                        item.get("has_materials"), bool
-                    ) and item["has_materials"],
+                    "has_materials": isinstance(item.get("has_materials"), bool)
+                    and item["has_materials"],
                     "content_excerpt": item.get("content_excerpt"),
                     "external_links": _safe_list(item.get("external_links")),
                     "image_candidates": _safe_list(item.get("image_candidates")),
                     "source": "selected_items",
-                    }
+                }
 
         # ppt_master 状态
         ppt_master_status = self._get_ppt_master_status()[1]
@@ -1565,6 +1980,7 @@ class APIHandler:
             load_scripts,
             load_translations,
         )
+
         production_state = load_production_state(self.paths)
         progress = build_progress(production_state) if production_state else None
         translations = load_translations(self.paths)
@@ -1581,6 +1997,82 @@ class APIHandler:
             for s in scripts.items:
                 scripts_by_item_id[s.item_id] = s.to_dict()
 
+        # v0.14: PPT 相关内容
+        ppt_outline = None
+        image_prompts_by_slide_id: dict[str, dict[str, Any]] = {}
+        ppt_style = None
+        ppt_outline_status = "not_started"
+        ppt_progress: dict[str, Any] | None = None
+
+        if production_state:
+            ppt_outline_status = production_state.ppt_outline_status
+
+        # 加载 ppt_outline.json
+        from news_from_ai.production.state import (
+            load_image_prompts,
+            load_ppt_outline,
+            load_ppt_style,
+        )
+
+        outline_raw = load_ppt_outline(self.paths)
+        if outline_raw is not None and isinstance(outline_raw, dict):
+            ppt_outline = outline_raw
+
+        # 加载 image_prompts.json，按 slide_id 索引
+        prompts_raw = load_image_prompts(self.paths)
+        if prompts_raw is not None and isinstance(prompts_raw, dict):
+            items = prompts_raw.get("items", [])
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        sid = item.get("slide_id", "")
+                        if sid:
+                            image_prompts_by_slide_id[sid] = item
+
+        # 加载 ppt_style.json
+        style_raw = load_ppt_style(self.paths)
+        if style_raw is not None and isinstance(style_raw, dict):
+            ppt_style = style_raw
+
+        # 计算 PPT 进度
+        if ppt_outline is not None:
+            slides = ppt_outline.get("slides", [])
+            if isinstance(slides, list):
+                news_slides = [
+                    s for s in slides if isinstance(s, dict) and s.get("type") == "news_event"
+                ]
+                slide_count = len(slides)
+                news_slide_count = len(news_slides)
+                image_prompt_count = len(image_prompts_by_slide_id)
+                has_cover = any(isinstance(s, dict) and s.get("type") == "cover" for s in slides)
+                has_key_signals = any(
+                    isinstance(s, dict) and s.get("type") == "key_signals" for s in slides
+                )
+                has_outro = any(isinstance(s, dict) and s.get("type") == "outro" for s in slides)
+
+                # 检查所有 enabled 新闻是否被覆盖
+                enabled_ids: set[str] = set()
+                if production_state:
+                    enabled_ids = {it.item_id for it in production_state.items if it.enabled}
+                covered_ids = {
+                    s.get("item_id")
+                    for s in news_slides
+                    if isinstance(s, dict) and s.get("item_id")
+                }
+                all_enabled_news_covered = (
+                    enabled_ids.issubset(covered_ids) if enabled_ids else False
+                )
+
+                ppt_progress = {
+                    "slide_count": slide_count,
+                    "news_slide_count": news_slide_count,
+                    "image_prompt_count": image_prompt_count,
+                    "has_cover": has_cover,
+                    "has_key_signals": has_key_signals,
+                    "has_outro": has_outro,
+                    "all_enabled_news_covered": all_enabled_news_covered,
+                }
+
         # 构建返回
         response = {
             "selected_exists": selected_exists,
@@ -1594,13 +2086,17 @@ class APIHandler:
             "progress": progress,
             "translations_by_item_id": translations_by_item_id,
             "scripts_by_item_id": scripts_by_item_id,
+            # v0.14 PPT 字段
+            "ppt_outline": ppt_outline,
+            "image_prompts_by_slide_id": image_prompts_by_slide_id,
+            "ppt_style": ppt_style,
+            "ppt_outline_status": ppt_outline_status,
+            "ppt_progress": ppt_progress,
         }
 
         violations = check_production_detail_response(response)
         if violations:
-            logger.error(
-                "/api/production-detail response structure violation: %s", violations
-            )
+            logger.error("/api/production-detail response structure violation: %s", violations)
             return HTTPStatus.INTERNAL_SERVER_ERROR, {
                 "error": f"response structure violation: {violations}",
             }

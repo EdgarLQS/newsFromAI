@@ -78,6 +78,19 @@ class DatePaths:
     def event_scripts_json(self) -> Path:
         return self.output_dir / "event_scripts.json"
 
+    # v0.14 ppt outline paths
+    @property
+    def ppt_outline_json(self) -> Path:
+        return self.output_dir / "ppt_outline.json"
+
+    @property
+    def image_prompts_json(self) -> Path:
+        return self.output_dir / "image_prompts.json"
+
+    @property
+    def ppt_style_json(self) -> Path:
+        return self.output_dir / "ppt_style.json"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

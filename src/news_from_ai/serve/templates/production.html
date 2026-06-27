@@ -279,6 +279,10 @@ function renderTopProgress() {
     // final_script_status 来自 production_state（唯一状态权威源），而非 progress
     const fss = (state.production_state && state.production_state.final_script_status) || 'not_started';
     const btnLabel = fss === 'ready' ? '🔄 重新生成总播报稿' : '🎯 生成总播报稿';
+    const pos = (state.production_state && state.production_state.ppt_outline_status) || 'not_started';
+    const pp = state.ppt_progress;
+    const pptInfo = pp ? `<span class="stat-item" style="font-size:12px;color:#888">幻灯片: ${pp.slide_count || 0}</span>` +
+                          `<span class="stat-item" style="font-size:12px;color:#888">提示词: ${pp.image_prompt_count || 0}</span>` : '';
 
     document.getElementById('topProgress').innerHTML =
         `<span class="stat-item"><span class="stat-value">${p.total}</span><span class="stat-label">已选</span></span>` +
@@ -287,11 +291,18 @@ function renderTopProgress() {
         `<span class="stat-item"><span class="stat-value">${p.script_done}</span><span class="stat-label">已生成稿件</span></span>` +
         `<span class="stat-item"><span class="stat-value">${p.translated}</span><span class="stat-label">已翻译</span></span>` +
         `<span class="stat-item" style="font-size:12px;color:#888">总稿: ${statusLabel(fss)}</span>` +
+        `<span class="stat-item" style="font-size:12px;color:#888">PPT: ${pptStatusLabel(pos)}</span>` +
+        pptInfo +
         `<button class="final-script-btn" ${btnDisabled} onclick="generateFinalScript()">${btnLabel}</button>`;
 }
 
 function statusLabel(s) {
     const map = { 'not_started': '未生成', 'ready': '已就绪 ✅', 'stale': '已过期 ⚠️', 'failed': '失败 ❌' };
+    return map[s] || s;
+}
+
+function pptStatusLabel(s) {
+    const map = { 'not_started': '未生成', 'draft': '草稿', 'ready': '已就绪 ✅', 'stale': '已过期 ⚠️', 'failed': '失败 ❌' };
     return map[s] || s;
 }
 
@@ -451,6 +462,9 @@ function renderDetail(itemId) {
     // ── Script Tab ──
     renderScriptTab(itemId, pit, selItem);
 
+    // ── PPT Tab ──
+    renderPptTab(itemId, pit, selItem);
+
     // ── Action Panel ──
     renderActionPanel(itemId, pit, selItem);
 }
@@ -576,6 +590,90 @@ function renderScriptTab(itemId, pit, selItem) {
     container.innerHTML = `<div class="loading-state"><p>⏳ 加载播报稿...</p></div>`;
 }
 
+function renderPptTab(itemId, pit, selItem) {
+    const container = document.getElementById('tabPpt');
+    const outline = state.ppt_outline;
+    const prompts = state.image_prompts_by_slide_id || {};
+    const pptStyle = state.ppt_style;
+    const pptStatus = state.ppt_outline_status || 'not_started';
+
+    // 如果没有 PPT 大纲，显示空状态
+    if (!outline || !outline.slides || outline.slides.length === 0) {
+        const allConfirmed = state.progress && state.progress.all_enabled_confirmed;
+        const fss = state.production_state && state.production_state.final_script_status;
+        const canGenerate = allConfirmed && fss === 'ready';
+        container.innerHTML = `
+            <div class="empty-state">
+                <h2>🖼 PPT 素材</h2>
+                <p style="color:#888;font-size:13px;margin-bottom:8px">状态: ${pptStatusLabel(pptStatus)}</p>
+                ${canGenerate ? `<button class="action-btn primary" onclick="generatePptOutline()" style="display:inline-block;width:auto;margin-top:12px">🎬 生成 PPT 大纲</button>`
+                              : `<p style="font-size:12px;color:#999">请先确认所有新闻并生成总播报稿</p>`}
+            </div>`;
+        return;
+    }
+
+    // 找到当前新闻对应的 slide
+    const slide = outline.slides.find(s => s.item_id === itemId) || null;
+    if (!slide) {
+        // 显示通用 PPT 概览
+        const pp = state.ppt_progress;
+        container.innerHTML = `
+            <div style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:14px;font-weight:600">PPT 大纲概览</span>
+                    <span style="font-size:12px;color:#888">状态: ${pptStatusLabel(pptStatus)}</span>
+                </div>
+                ${pp ? `<div style="font-size:12px;color:#888;margin-top:4px">
+                    幻灯片: ${pp.slide_count || 0} · 新闻页: ${pp.news_slide_count || 0} · 图片提示词: ${pp.image_prompt_count || 0}
+                    ${pp.has_cover ? '· 封面 ✅' : ''} ${pp.has_key_signals ? '· 要点 ✅' : ''} ${pp.has_outro ? '· 结尾 ✅' : ''}
+                </div>` : ''}
+            </div>
+            <div style="margin-bottom:12px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">📄 幻灯片列表</div>
+                ${outline.slides.map(s => {
+                    const typeIcon = { 'cover': '🏠', 'key_signals': '🔑', 'news_event': '📰', 'section': '📂', 'summary': '📋', 'outro': '👋' };
+                    const hasPrompt = prompts[s.slide_id] ? '🖼' : '';
+                    return `<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #f0f0f0">
+                        ${s.order}. ${typeIcon[s.type] || '📄'} ${escapeHtml(s.title || '')}
+                        ${s.type === 'news_event' ? `<span style="color:#888;font-size:11px">(${s.item_id || ''})</span>` : ''}
+                        ${hasPrompt ? `<span style="float:right;color:#1976D2">${hasPrompt}</span>` : ''}
+                    </div>`;
+                }).join('')}
+            </div>`;
+        return;
+    }
+
+    // 显示当前新闻的 PPT slide 详情
+    const prompt = prompts[slide.slide_id] || null;
+
+    let html = `
+        <div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:14px;font-weight:600">📄 Slide</span>
+                <span style="font-size:12px;color:#888">#${slide.order} · ${slide.type}</span>
+            </div>
+        </div>
+        <div class="detail-field"><div class="detail-label">标题</div><div class="detail-value" style="font-size:16px;font-weight:600">${escapeHtml(slide.title || '')}</div></div>
+        ${slide.message ? `<div class="detail-field"><div class="detail-label">核心信息</div><div class="detail-value" style="font-size:13px;color:#555">${escapeHtml(slide.message)}</div></div>` : ''}
+        ${slide.bullets && slide.bullets.length > 0 ? `<div class="detail-field"><div class="detail-label">要点</div><div class="detail-value" style="font-size:13px">${slide.bullets.map(b => `<div>• ${escapeHtml(b)}</div>`).join('')}</div></div>` : ''}
+        ${slide.speaker_note_ref ? `<div class="detail-field"><div class="detail-label">播报稿 ref</div><div class="detail-value" style="font-size:12px;color:#888">${escapeHtml(slide.speaker_note_ref)}</div></div>` : ''}
+    `;
+
+    // 图片提示词
+    if (prompt) {
+        html += `
+            <div style="margin-top:12px;padding:10px;background:#f8f9ff;border:1px solid #e0e0f0;border-radius:4px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">🖼 图片提示词</div>
+                <div class="detail-field"><div class="detail-label">中文</div><div class="detail-value" style="font-size:12px">${escapeHtml(prompt.prompt_zh || '')}</div></div>
+                <div class="detail-field"><div class="detail-label">English</div><div class="detail-value" style="font-size:12px;color:#555">${escapeHtml(prompt.prompt_en || '')}</div></div>
+                ${prompt.negative_prompt ? `<div class="detail-field"><div class="detail-label">负面提示词</div><div class="detail-value" style="font-size:11px;color:#888">${escapeHtml(prompt.negative_prompt)}</div></div>` : ''}
+                <div class="detail-field"><div class="detail-label">状态</div><div class="detail-value" style="font-size:11px;color:#888">${prompt.status || 'not_generated'}</div></div>
+            </div>`;
+    }
+
+    container.innerHTML = html;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // Action Panel (Right)
 // ═══════════════════════════════════════════════════════════════════
@@ -605,6 +703,30 @@ function renderActionPanel(itemId, pit, selItem) {
         ${canConfirm ? `<button class="action-btn warning" onclick="confirmScript('${itemId}')">✅ 确认该新闻</button>` : ''}
         ${pit.enabled ? `<button class="action-btn danger" onclick="disableItem('${itemId}')">⊘ 禁用该新闻</button>`
                       : `<button class="action-btn" onclick="restoreItem('${itemId}')">↩ 恢复该新闻</button>`}
+    `;
+
+    // ── PPT 操作区 ──
+    const pptStatus = state.ppt_outline_status || 'not_started';
+    const hasOutline = state.ppt_outline && state.ppt_outline.slides && state.ppt_outline.slides.length > 0;
+    const allConfirmed = state.progress && state.progress.all_enabled_confirmed;
+    const fss = state.production_state && state.production_state.final_script_status;
+    const canGeneratePpt = allConfirmed && fss === 'ready';
+    const canRegeneratePrompts = hasOutline;
+    const canConfirmPpt = hasOutline && pptStatus === 'draft';
+    const canSavePpt = false; // v0.14 整包保存需要编辑功能，暂不启用自动保存按钮
+
+    container.innerHTML += `
+        <div style="margin-top:16px;padding-top:12px;border-top:2px solid #e3f2fd">
+            <div style="font-size:13px;font-weight:600;margin-bottom:8px">🎬 PPT 大纲</div>
+            <div class="action-status-row"><span class="action-status-label">大纲状态</span><span class="action-status-value">${pptStatusLabel(pptStatus)}</span></div>
+            ${hasOutline ? `
+                <button class="action-btn" onclick="generatePptOutline(true)" style="margin-top:6px">🔄 重新生成 PPT 大纲</button>
+                ${canRegeneratePrompts ? `<button class="action-btn" onclick="regenerateImagePrompts()">🖼 重新生成图片提示词</button>` : ''}
+                ${canConfirmPpt ? `<button class="action-btn warning" onclick="confirmPptOutline()">✅ 确认 PPT 大纲</button>` : ''}
+            ` : `
+                ${canGeneratePpt ? `<button class="action-btn primary" onclick="generatePptOutline()">🎬 生成 PPT 大纲</button>` : ''}
+            `}
+        </div>
     `;
 }
 
@@ -800,6 +922,70 @@ async function generateFinalScript() {
             showToast(data.error || '生成失败', 'error');
         } else {
             showToast('✅ 总播报稿已开始生成', 'success');
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// v0.14 PPT Outline Actions
+// ═══════════════════════════════════════════════════════════════════
+
+async function generatePptOutline(force) {
+    showToast('⏳ 正在生成 PPT 大纲...', 'info');
+    try {
+        const resp = await fetch('/api/production/generate-ppt-outline', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({force: !!force, slide_mode: 'standard', style_name: 'ai_news_editorial'}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '生成失败', 'error');
+        } else {
+            showToast(`✅ ${data.message} (${data.slide_count || 0} 页, ${data.image_prompt_count || 0} 提示词)`, 'success');
+            await loadProductionDetail();
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+async function confirmPptOutline() {
+    showToast('⏳ 正在确认 PPT 大纲...', 'info');
+    try {
+        const resp = await fetch('/api/production/confirm-ppt-outline', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '确认失败', 'error');
+        } else {
+            showToast('✅ PPT 大纲已确认', 'success');
+            await loadProductionDetail();
+        }
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+async function regenerateImagePrompts() {
+    showToast('⏳ 正在重新生成图片提示词...', 'info');
+    try {
+        const resp = await fetch('/api/production/regenerate-image-prompts', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({force: true}),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || '重新生成失败', 'error');
+        } else {
+            showToast(`✅ ${data.message} (${data.image_prompt_count || 0} 条)`, 'success');
+            await loadProductionDetail();
         }
     } catch (e) {
         showToast('网络错误: ' + e.message, 'error');

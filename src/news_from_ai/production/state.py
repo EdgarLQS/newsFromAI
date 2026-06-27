@@ -649,3 +649,58 @@ def build_progress(state: ProductionStateFile) -> dict[str, Any]:
         "script_done": script_done,
         "all_enabled_confirmed": all_enabled_confirmed,
     }
+
+
+def load_ppt_outline(paths: Any) -> dict[str, Any] | None:
+    """载入 ppt_outline.json，不存在时返回 None"""
+    if not paths.ppt_outline_json.exists():
+        return None
+    try:
+        return read_json(paths.ppt_outline_json)
+    except (FileNotFoundError, ValueError, Exception):
+        return None
+
+
+def load_image_prompts(paths: Any) -> dict[str, Any] | None:
+    """载入 image_prompts.json，不存在时返回 None"""
+    if not paths.image_prompts_json.exists():
+        return None
+    try:
+        return read_json(paths.image_prompts_json)
+    except (FileNotFoundError, ValueError, Exception):
+        return None
+
+
+def load_ppt_style(paths: Any) -> dict[str, Any] | None:
+    """载入 ppt_style.json，不存在时返回 None"""
+    if not paths.ppt_style_json.exists():
+        return None
+    try:
+        return read_json(paths.ppt_style_json)
+    except (FileNotFoundError, ValueError, Exception):
+        return None
+
+
+def set_ppt_outline_status(paths: Any, status: str) -> bool:
+    """设置 PPT 大纲状态"""
+    state = load_production_state(paths)
+    if state is None:
+        return False
+    state.ppt_outline_status = status
+    save_production_state(paths, state)
+    return True
+
+
+def mark_ppt_outline_stale_if_needed(paths: Any) -> None:
+    """v0.13 写接口成功后调用：如果 ppt_outline_status 为 draft 或 ready，标记 stale
+
+    规则：
+    - not_started 保持 not_started（还没生成过，无所谓过期）
+    - failed 保持 failed（除非重新生成成功，否则不变）
+    """
+    state = load_production_state(paths)
+    if not state:
+        return
+    if state.ppt_outline_status in ("draft", "ready"):
+        state.ppt_outline_status = "stale"
+        save_production_state(paths, state)

@@ -16,6 +16,7 @@ SCRIPT_STATUSES = frozenset({
     "not_started", "draft", "confirmed", "stale", "failed",
 })
 FINAL_SCRIPT_STATUSES = frozenset({"not_started", "ready", "stale", "failed"})
+PPT_OUTLINE_STATUSES = frozenset({"not_started", "draft", "ready", "stale", "failed"})
 
 
 def _validate_enum(value: str, allowed: frozenset[str], field_name: str) -> str:
@@ -140,6 +141,7 @@ class ProductionStateFile:
     updated_at: str
     version: int = 1
     final_script_status: str = "not_started"  # not_started / ready / stale / failed
+    ppt_outline_status: str = "not_started"  # not_started / draft / ready / stale / failed
     items: list[ProductionItemState] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -149,6 +151,7 @@ class ProductionStateFile:
             "updated_at": self.updated_at,
             "version": self.version,
             "final_script_status": self.final_script_status,
+            "ppt_outline_status": self.ppt_outline_status,
             "items": [item.to_dict() for item in self.items],
         }
 
@@ -168,6 +171,12 @@ class ProductionStateFile:
             ),
             FINAL_SCRIPT_STATUSES, "final_script_status",
         )
+        ppt_outline_status = _validate_enum(
+            _ensure_nonempty_str(
+                data.get("ppt_outline_status", "not_started"), "ppt_outline_status",
+            ),
+            PPT_OUTLINE_STATUSES, "ppt_outline_status",
+        )
         raw_items = data.get("items", [])
         if not isinstance(raw_items, list):
             raise TypeError(
@@ -180,6 +189,7 @@ class ProductionStateFile:
             updated_at=updated_at,
             version=version,
             final_script_status=final_script_status,
+            ppt_outline_status=ppt_outline_status,
             items=items,
         )
 

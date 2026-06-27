@@ -648,132 +648,136 @@
                 <button class="btn btn-secondary" id="btnCheckPptxStatus" disabled>
                     🔍 检查 PPTX 状态
                 </button>
+                <a href="/production" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">
+                    🎬 制作详情页 →
+                </a>
             </div>
+
             <!-- v0.9: PPT 制作工作台 -->
-        <div class="card" id="pptProductionCard" style="display: none;">
-            <h2>🎨 PPT 制作</h2>
+            <div class="card" id="pptProductionCard" style="display: none;">
+                <h2>🎨 PPT 制作</h2>
 
-            <!-- Agent 运行进度指示器 -->
-            <div id="agentProgressIndicator" class="progress-indicator hidden">
-                <div id="agentProgressText"></div>
-            </div>
-
-            <!-- PPT 项目信息 -->
-            <div class="handoff-info" id="pptProjectInfo" style="display: none;">
-                <strong>📦 PPT 项目信息</strong><br>
-                <div id="pptProjectDetails"></div>
-            </div>
-
-            <!-- Agent 状态 -->
-            <div id="agentStatusCard" class="handoff-info" style="display: none; margin-top: 10px;">
-                <strong>🤖 Agent 状态</strong><br>
-                <div id="agentStatusDetails"></div>
-            </div>
-
-            <!-- 主按钮组 -->
-            <div class="btn-group" style="margin-top: 15px;">
-                <button class="btn btn-secondary" id="btnExportPptProjectV09">
-                    📦 导出 PPT 项目包
-                </button>
-                <button class="btn btn-primary" id="btnAutoMakePpt">
-                    🤖 自动制作 PPT
-                </button>
-                <button class="btn btn-secondary" id="btnCancelAgent" disabled>
-                    ⏹️ 取消 Agent
-                </button>
-                <button class="btn btn-secondary" id="btnCopyPrompt">
-                    📋 复制 Agent 提示词
-                </button>
-                <button class="btn btn-secondary" id="btnCheckPptxStatusV09">
-                    🔍 检查 PPTX 状态
-                </button>
-            </div>
-
-            <!-- 后处理按钮组 -->
-            <div class="btn-group" style="margin-top: 10px;">
-                <button class="btn btn-success" id="btnRunPipeline">
-                    ⚡ 运行后处理并导出
-                </button>
-                <button class="btn btn-secondary" id="btnCancelCommand" disabled>
-                    ⏹️ 取消命令
-                </button>
-            </div>
-
-            <!-- 高级命令区 -->
-            <div class="advanced-options">
-                <div class="advanced-toggle" id="pptAdvancedToggle">
-                    ⚙️ 高级命令 ▼
+                <!-- Agent 运行进度指示器 -->
+                <div id="agentProgressIndicator" class="progress-indicator hidden">
+                    <div id="agentProgressText"></div>
                 </div>
-                <div class="advanced-content" id="pptAdvancedContent">
-                    <div class="btn-group">
-                        <button class="btn btn-secondary btn-sm" onclick="runPptCommand('validate')">
-                            validate
-                        </button>
-                        <button class="btn btn-secondary btn-sm" onclick="runPptCommand('notes')">
-                            notes
-                        </button>
-                        <button class="btn btn-secondary btn-sm" onclick="runPptCommand('finalize')">
-                            finalize
-                        </button>
-                        <button class="btn btn-secondary btn-sm" onclick="runPptCommand('export')">
-                            export
-                        </button>
+
+                <!-- PPT 项目信息 -->
+                <div class="handoff-info" id="pptProjectInfo" style="display: none;">
+                    <strong>📦 PPT 项目信息</strong><br>
+                    <div id="pptProjectDetails"></div>
+                </div>
+
+                <!-- Agent 状态 -->
+                <div id="agentStatusCard" class="handoff-info" style="display: none; margin-top: 10px;">
+                    <strong>🤖 Agent 状态</strong><br>
+                    <div id="agentStatusDetails"></div>
+                </div>
+
+                <!-- 主按钮组 -->
+                <div class="btn-group" style="margin-top: 15px;">
+                    <button class="btn btn-secondary" id="btnExportPptProjectV09">
+                        📦 导出 PPT 项目包
+                    </button>
+                    <button class="btn btn-primary" id="btnAutoMakePpt">
+                        🤖 自动制作 PPT
+                    </button>
+                    <button class="btn btn-secondary" id="btnCancelAgent" disabled>
+                        ⏹️ 取消 Agent
+                    </button>
+                    <button class="btn btn-secondary" id="btnCopyPrompt">
+                        📋 复制 Agent 提示词
+                    </button>
+                    <button class="btn btn-secondary" id="btnCheckPptxStatusV09">
+                        🔍 检查 PPTX 状态
+                    </button>
+                </div>
+
+                <!-- 后处理按钮组 -->
+                <div class="btn-group" style="margin-top: 10px;">
+                    <button class="btn btn-success" id="btnRunPipeline">
+                        ⚡ 运行后处理并导出
+                    </button>
+                    <button class="btn btn-secondary" id="btnCancelCommand" disabled>
+                        ⏹️ 取消命令
+                    </button>
+                </div>
+
+                <!-- 高级命令区 -->
+                <div class="advanced-options">
+                    <div class="advanced-toggle" id="pptAdvancedToggle">
+                        ⚙️ 高级命令 ▼
+                    </div>
+                    <div class="advanced-content" id="pptAdvancedContent">
+                        <div class="btn-group">
+                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('validate')">
+                                validate
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('notes')">
+                                notes
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('finalize')">
+                                finalize
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="runPptCommand('export')">
+                                export
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Agent 日志面板 -->
-            <div id="agentLogPanel" style="display: none; margin-top: 15px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong>📜 Agent 日志</strong>
-                    <button class="btn btn-secondary btn-sm" onclick="toggleAgentLog()">
-                        <span id="agentLogToggleText">收起</span>
-                    </button>
+                <!-- Agent 日志面板 -->
+                <div id="agentLogPanel" style="display: none; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>📜 Agent 日志</strong>
+                        <button class="btn btn-secondary btn-sm" onclick="toggleAgentLog()">
+                            <span id="agentLogToggleText">收起</span>
+                        </button>
+                    </div>
+                    <pre id="agentLogContent" style="
+                        height: 300px;
+                        overflow-y: auto;
+                        background: #1e1e1e;
+                        color: #d4d4d4;
+                        padding: 12px;
+                        border-radius: 6px;
+                        font-size: 0.85em;
+                        line-height: 1.4;
+                        white-space: pre-wrap;
+                        word-break: break-all;
+                    "></pre>
                 </div>
-                <pre id="agentLogContent" style="
-                    height: 300px;
-                    overflow-y: auto;
-                    background: #1e1e1e;
-                    color: #d4d4d4;
-                    padding: 12px;
-                    border-radius: 6px;
-                    font-size: 0.85em;
-                    line-height: 1.4;
-                    white-space: pre-wrap;
-                    word-break: break-all;
-                "></pre>
-            </div>
 
-            <!-- 命令日志面板 -->
-            <div id="commandLogPanel" style="display: none; margin-top: 15px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong>📜 命令日志</strong>
-                    <button class="btn btn-secondary btn-sm" onclick="toggleCommandLog()">
-                        <span id="commandLogToggleText">收起</span>
-                    </button>
+                <!-- 命令日志面板 -->
+                <div id="commandLogPanel" style="display: none; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>📜 命令日志</strong>
+                        <button class="btn btn-secondary btn-sm" onclick="toggleCommandLog()">
+                            <span id="commandLogToggleText">收起</span>
+                        </button>
+                    </div>
+                    <pre id="commandLogContent" style="
+                        height: 200px;
+                        overflow-y: auto;
+                        background: #1e1e1e;
+                        color: #d4d4d4;
+                        padding: 12px;
+                        border-radius: 6px;
+                        font-size: 0.85em;
+                        line-height: 1.4;
+                        white-space: pre-wrap;
+                        word-break: break-all;
+                    "></pre>
                 </div>
-                <pre id="commandLogContent" style="
-                    height: 200px;
-                    overflow-y: auto;
-                    background: #1e1e1e;
-                    color: #d4d4d4;
-                    padding: 12px;
-                    border-radius: 6px;
-                    font-size: 0.85em;
-                    line-height: 1.4;
-                    white-space: pre-wrap;
-                    word-break: break-all;
-                "></pre>
+
+                <!-- PPTX 状态信息 -->
+                <div id="pptxStatusInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
+
+                <!-- 消息区域 -->
+                <div id="pptMessage" class="message hidden" style="margin-top: 15px;"></div>
             </div>
 
-            <!-- PPTX 状态信息 -->
-            <div id="pptxStatusInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
-
-            <!-- 消息区域 -->
-            <div id="pptMessage" class="message hidden" style="margin-top: 15px;"></div>
-        </div>
-
-        <!-- v0.8: PPT项目交接信息 -->
+            <!-- v0.8: PPT项目交接信息 -->
             <div id="pptxHandoffInfo" class="handoff-info" style="display: none; margin-top: 15px;"></div>
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
@@ -836,13 +840,6 @@
             document.getElementById('btnRunCurate').addEventListener('click', () => runStep('curate'));
             document.getElementById('btnRunLocalize').addEventListener('click', () => runStep('localize'));
             document.getElementById('btnSaveSelection').addEventListener('click', saveSelection);
-            document.getElementById('btnRenderOutput').addEventListener('click', renderOutput);
-            document.getElementById('btnOpenPpt').addEventListener('click', () => {
-                window.open('/ppt.html', '_blank');
-            });
-            document.getElementById('btnRenderAudio').addEventListener('click', renderAudio);
-            document.getElementById('btnExportPptProject').addEventListener('click', exportPptProject);
-            document.getElementById('btnCheckPptxStatus').addEventListener('click', checkPptxStatus);
 
             document.getElementById('advancedToggle').addEventListener('click', () => {
                 const content = document.getElementById('advancedContent');
@@ -942,27 +939,12 @@
 
             // 根据产物存在状态启用/禁用按钮（仅在 idle 状态下）
             if (state.pipeline.status !== 'running') {
-                // selected.json 存在时，启用"生成播报"和"导出 PPT 项目"
-                document.getElementById('btnRenderOutput').disabled = !artifacts.selected_json;
-                document.getElementById('btnExportPptProject').disabled = !artifacts.selected_json;
-                document.getElementById('btnCheckPptxStatus').disabled = false;
-                // ppt.html 存在时，启用"打开 PPT"
-                document.getElementById('btnOpenPpt').disabled = !artifacts.ppt_html;
-                // script_parts_json 存在时，启用"生成音频"
-                document.getElementById('btnRenderAudio').disabled = !artifacts.script_parts_json;
                 // audio_mp3 存在时，显示播放器
                 const audioCard = document.getElementById('audioPlayerCard');
                 if (artifacts.audio_mp3) {
                     audioCard.style.display = 'block';
                 } else {
                     audioCard.style.display = 'none';
-                }
-                // v0.9: selected.json 存在时显示 PPT 制作区
-                const pptCard = document.getElementById('pptProductionCard');
-                if (pptCard && artifacts.selected_json) {
-                    pptCard.style.display = 'block';
-                    // 自动刷新 PPT 项目信息
-                    refreshPptProjectInfo();
                 }
             }
         }
@@ -993,9 +975,7 @@
 
                 // 根据任务类型决定后续行为
                 if (data.task_type === 'render-output') {
-                    // render-output 完成后启用打开 PPT 按钮
-                    document.getElementById('btnOpenPpt').disabled = false;
-                    showMessage('saveMessage', 'success', '✅ 播报生成完成，可以打开 PPT');
+                    showMessage('saveMessage', 'success', '✅ 播报生成完成');
                 } else if (data.task_type === 'render-audio') {
                     showMessage('saveMessage', 'success', '✅ 音频生成完成');
                     document.getElementById('audioPlayerCard').style.display = 'block';
@@ -1005,10 +985,6 @@
                 } else if (data.task_type === 'export-ppt-project') {
                     let msg = data.message || 'PPT 项目包导出完成';
                     showMessage('saveMessage', 'success', msg);
-                    // v0.8: Show handoff info
-                    if (data.result) {
-                        showPptxHandoffInfo(data.result);
-                    }
                 } else {
                     // pipeline 或 run-step 完成后刷新候选数据并清空选择
                     state.selection.items.clear();
@@ -1016,7 +992,6 @@
                     showMessage('saveMessage', 'info', '📋 流程完成，候选数据已更新，请重新选择');
                     // 重置选择按钮状态
                     document.getElementById('btnSaveSelection').disabled = true;
-                    document.getElementById('btnRenderOutput').disabled = true;
                 }
             } else if (data.status === 'success') {
                 // 旧的 success 状态（非本次任务产生），隐藏进度条但不触发动作
@@ -1053,9 +1028,6 @@
             document.getElementById('btnRunCurate').disabled = disabled;
             document.getElementById('btnRunLocalize').disabled = disabled;
             document.getElementById('btnSaveSelection').disabled = disabled;
-            document.getElementById('btnRenderOutput').disabled = disabled;
-            document.getElementById('btnRenderAudio').disabled = disabled;
-            document.getElementById('btnExportPptProject').disabled = disabled;
 
             if (disabled) {
                 showMessage('saveMessage', 'info', '⏳ 已有任务正在运行，请等待完成');
@@ -1417,13 +1389,9 @@
                     return;
                 }
 
-                const data = await response.json();
-                showMessage('saveMessage', 'success', '✅ ' + data.message);
+                showMessage('saveMessage', 'success', '✅ 选择已保存');
 
-                // 启用生成按钮
-                document.getElementById('btnRenderOutput').disabled = false;
-
-                // 只更新产物状态点（selected.json 绿灯），不调 loadStatus() 避免触发旧的 task success 状态
+                // 更新产物状态点
                 document.getElementById('statusSelected').classList.add('exists');
 
                 // v0.11: 显示"进入制作详情页"链接
@@ -1445,179 +1413,6 @@
         }
 
         // 生成播报
-        async function renderOutput() {
-            try {
-                const response = await fetch('/api/render-output', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-
-                if (response.status === 409) {
-                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
-                    return;
-                }
-
-                if (response.status === 400) {
-                    const data = await response.json();
-                    showMessage('saveMessage', 'error', '❌ ' + data.error);
-                    return;
-                }
-
-                const data = await response.json();
-                state.render.status = data.status;
-                startPolling();
-                loadStatus();
-
-            } catch (error) {
-                console.error('生成播报失败:', error);
-                showMessage('saveMessage', 'error', '❌ 生成播报失败: ' + error.message);
-            }
-        }
-
-        // 生成音频
-        async function renderAudio() {
-            try {
-                const response = await fetch('/api/render-audio', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-
-                if (response.status === 409) {
-                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
-                    return;
-                }
-
-                if (response.status === 400) {
-                    const data = await response.json();
-                    showMessage('saveMessage', 'error', '❌ ' + data.error);
-                    return;
-                }
-
-                const data = await response.json();
-                state.audio.status = data.status;
-                startPolling();
-                loadStatus();
-
-            } catch (error) {
-                console.error('生成音频失败:', error);
-                showMessage('saveMessage', 'error', '❌ 生成音频失败: ' + error.message);
-            }
-        }
-
-        // 导出 PPT 项目
-        async function exportPptProject() {
-            try {
-                const response = await fetch('/api/export-ppt-project', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-
-                if (response.status === 409) {
-                    showMessage('saveMessage', 'error', '⚠️ 已有任务正在运行，请等待完成');
-                    return;
-                }
-
-                if (response.status === 400) {
-                    const data = await response.json();
-                    showMessage('saveMessage', 'error', '❌ ' + data.error);
-                    return;
-                }
-
-                const data = await response.json();
-                state.pptExport.status = data.status;
-                startPolling();
-                loadStatus();
-
-            } catch (error) {
-                console.error('导出 PPT 项目失败:', error);
-                showMessage('saveMessage', 'error', '❌ 导出 PPT 项目失败: ' + error.message);
-            }
-        }
-
-        // v0.8: 显示 PPT 项目交接信息
-        function showPptxHandoffInfo(result) {
-            const el = document.getElementById('pptxHandoffInfo');
-            let html = '<strong>📦 PPT 项目交接信息</strong><br>';
-            html += `<div>📁 项目路径: <span class="handoff-path">${escapeHtml(result.project_path || '')}</span></div>`;
-            if (result.handoff_path) {
-                html += `<div>📄 交接说明: <span class="handoff-path">${escapeHtml(result.handoff_path)}</span></div>`;
-            }
-            if (result.prompt_path) {
-                html += `<div>🤖 Agent 提示: <span class="handoff-path">${escapeHtml(result.prompt_path)}</span></div>`;
-            }
-            if (result.manifest_path) {
-                html += `<div>📋 状态文件: <span class="handoff-path">${escapeHtml(result.manifest_path)}</span></div>`;
-            }
-            // ppt-master status — labels must match status_display_name()
-            const statusCode = result.ppt_master_status || '';
-            let statusTag = '<span class="status-tag waiting">未检测</span>';
-            if (statusCode === 'missing_project') {
-                statusTag = '<span class="status-tag missing">缺少项目包</span>';
-            } else if (statusCode === 'missing_ppt_master') {
-                statusTag = '<span class="status-tag missing">ppt-master 未就绪</span>';
-            } else if (statusCode === 'ready_for_generation') {
-                statusTag = '<span class="status-tag ready">等待生成 PPTX</span>';
-            } else if (statusCode === 'pptx_ready') {
-                statusTag = '<span class="status-tag done">PPTX 已就绪</span>';
-            }
-            html += `<div>📊 ppt-master 状态: ${statusTag}</div>`;
-            html += '<div style="margin-top: 8px;"><small>可通过"检查 PPTX 状态"按钮刷新状态</small></div>';
-            el.innerHTML = html;
-            el.style.display = 'block';
-        }
-
-        // v0.8: 检查 PPTX 状态
-        async function checkPptxStatus() {
-            try {
-                const response = await fetch('/api/ppt-master-status');
-                if (!response.ok) {
-                    showMessage('saveMessage', 'error', '❌ 检查 PPTX 状态失败: HTTP ' + response.status);
-                    return;
-                }
-                const data = await response.json();
-
-                const el = document.getElementById('pptxHandoffInfo');
-                if (!el) return;
-
-                const statusCode = data.status || 'missing_ppt_master';
-                let statusTag = '<span class="status-tag waiting">未检测</span>';
-                if (statusCode === 'missing_project') {
-                    statusTag = '<span class="status-tag missing">缺少项目包</span>';
-                } else if (statusCode === 'missing_ppt_master') {
-                    statusTag = '<span class="status-tag missing">ppt-master 未就绪</span>';
-                } else if (statusCode === 'ready_for_generation') {
-                    statusTag = '<span class="status-tag ready">等待生成 PPTX</span>';
-                } else if (statusCode === 'pptx_ready') {
-                    statusTag = '<span class="status-tag done">PPTX 已就绪</span>';
-                }
-
-                let html = '<strong>📊 PPTX 状态检查</strong><br>';
-                html += `<div>📊 ppt-master 状态: ${statusTag}</div>`;
-                if (data.ppt_master_root) {
-                    html += `<div>📂 ppt-master 根目录: <span class="handoff-path">${escapeHtml(data.ppt_master_root)}</span></div>`;
-                }
-                if (data.project_path) {
-                    html += `<div>📁 项目路径: <span class="handoff-path">${escapeHtml(data.project_path)}</span></div>`;
-                }
-                if (statusCode === 'pptx_ready' && data.latest_pptx) {
-                    html += `<div style="margin-top: 6px;">✅ 最新 PPTX: <span class="handoff-path">${escapeHtml(data.latest_pptx)}</span></div>`;
-                }
-                if (data.trailing_space_warning) {
-                    html += `<div style="margin-top: 6px; color: #92400e;">⚠️ ${escapeHtml(data.trailing_space_warning)}</div>`;
-                }
-
-                // Replace entire content (don't prepend to avoid accumulation)
-                el.innerHTML = html;
-                el.style.display = 'block';
-
-            } catch (error) {
-                console.error('检查 PPTX 状态失败:', error);
-                showMessage('saveMessage', 'error', '❌ 检查 PPTX 状态失败: ' + error.message);
-            }
-        }
-
         // Escape HTML special chars
         function escapeHtml(text) {
             const div = document.createElement('div');
@@ -1639,654 +1434,6 @@
             element.classList.add('hidden');
         }
 
-        // ========== v0.9: PPT 制作工作台 ==========
-
-        // Agent 状态
-        const agentState = {
-            isRunning: false,
-            pollingInterval: null,
-            logPollingInterval: null,
-        };
-
-        // 初始化 PPT 制作区事件监听
-        function initPptProductionListeners() {
-            const btnExport = document.getElementById('btnExportPptProjectV09');
-            const btnAutoMake = document.getElementById('btnAutoMakePpt');
-            const btnCancel = document.getElementById('btnCancelAgent');
-            const btnCancelCmd = document.getElementById('btnCancelCommand');
-            const btnCopyPrompt = document.getElementById('btnCopyPrompt');
-            const btnCheckStatus = document.getElementById('btnCheckPptxStatusV09');
-            const btnPipeline = document.getElementById('btnRunPipeline');
-            const advancedToggle = document.getElementById('pptAdvancedToggle');
-
-            if (btnExport) btnExport.addEventListener('click', exportPptProjectV09);
-            if (btnAutoMake) btnAutoMake.addEventListener('click', autoMakePpt);
-            if (btnCancel) btnCancel.addEventListener('click', cancelAgent);
-            if (btnCancelCmd) btnCancelCmd.addEventListener('click', cancelPPtCommand);
-            if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', copyAgentPrompt);
-            if (btnCheckStatus) btnCheckStatus.addEventListener('click', checkPptxStatusV09);
-            if (btnPipeline) btnPipeline.addEventListener('click', () => runPptCommand('pipeline'));
-
-            if (advancedToggle) {
-                advancedToggle.addEventListener('click', () => {
-                    const content = document.getElementById('pptAdvancedContent');
-                    content.classList.toggle('show');
-                });
-            }
-        }
-
-        // 导出 PPT 项目包（v0.9 版本）
-        async function exportPptProjectV09() {
-            try {
-                const response = await fetch('/api/export-ppt-project', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-
-                if (response.status === 409) {
-                    showPptMessage('error', '⚠️ 已有任务正在运行，请等待完成');
-                    return;
-                }
-
-                const data = await response.json();
-
-                if (response.status === 400) {
-                    showPptMessage('error', '❌ ' + data.error);
-                    return;
-                }
-
-                if (!response.ok) {
-                    showPptMessage('error', '❌ 导出失败: ' + (data.error || response.statusText));
-                    return;
-                }
-
-                // 成功响应 — 设置状态并开始轮询
-                state.pipeline.status = 'running';
-                showPptMessage('info', '⏳ 正在导出 PPT 项目包...');
-                startPolling();
-                loadStatus();
-
-            } catch (error) {
-                console.error('导出 PPT 项目失败:', error);
-                showPptMessage('error', '❌ 导出 PPT 项目失败: ' + error.message);
-            }
-        }
-
-        // 自动制作 PPT
-        async function autoMakePpt() {
-            // 确认对话框
-            const confirmed = confirm(
-                'Claude Code 将开始生成 PPT，可能耗时 10-30 分钟并消耗 Claude 额度。\n' +
-                '过程中请保持服务运行。是否继续？'
-            );
-            if (!confirmed) return;
-
-            try {
-                const response = await fetch('/api/ppt-agent-run', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-
-                if (response.status === 409) {
-                    showPptMessage('error', '⚠️ 已有任务正在运行，请等待完成');
-                    return;
-                }
-
-                if (response.status === 400) {
-                    const data = await response.json();
-                    showPptMessage('error', '❌ ' + data.error);
-                    return;
-                }
-
-                const data = await response.json();
-
-                if (data.state === 'running') {
-                    agentState.isRunning = true;
-                    showPptMessage('info', '⏳ Agent 开始运行...');
-                    updateAgentButtons(true);
-                    disableWriteButtons(true);
-                    startAgentPolling();
-                } else {
-                    showPptMessage('error', '❌ Agent 启动失败: ' + (data.error || data.state));
-                }
-
-            } catch (error) {
-                console.error('启动 Agent 失败:', error);
-                showPptMessage('error', '❌ 启动 Agent 失败: ' + error.message);
-            }
-        }
-
-        // 取消 Agent
-        async function cancelAgent() {
-            try {
-                const response = await fetch('/api/ppt-agent-cancel', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-
-                if (response.ok) {
-                    showPptMessage('info', '⏳ 正在取消 Agent...');
-                } else {
-                    const data = await response.json();
-                    showPptMessage('error', '❌ ' + data.error);
-                }
-            } catch (error) {
-                console.error('取消 Agent 失败:', error);
-                showPptMessage('error', '❌ 取消 Agent 失败: ' + error.message);
-            }
-        }
-
-        // 取消后处理命令
-        async function cancelPPtCommand() {
-            try {
-                const response = await fetch('/api/ppt-master-cancel', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-
-                if (response.ok) {
-                    showPptMessage('info', '⏳ 正在取消命令...');
-                } else {
-                    const data = await response.json();
-                    showPptMessage('error', '❌ ' + data.error);
-                }
-            } catch (error) {
-                console.error('取消命令失败:', error);
-                showPptMessage('error', '❌ 取消命令失败: ' + error.message);
-            }
-        }
-
-        // 复制 Agent 提示词
-        async function copyAgentPrompt() {
-            try {
-                const response = await fetch('/api/ppt-master-status');
-                if (!response.ok) {
-                    showPptMessage('error', '❌ 获取项目信息失败');
-                    return;
-                }
-                const data = await response.json();
-
-                if (!data.project_path) {
-                    showPptMessage('error', '❌ 项目路径不存在，请先导出项目包');
-                    return;
-                }
-
-                // 提示词文件路径
-                const promptPath = data.project_path + '/ppt_master_prompt.md';
-                const text = `Agent 提示词文件路径:\n${promptPath}\n\n请手动打开并复制内容。`;
-
-                await navigator.clipboard.writeText(promptPath);
-                showPptMessage('success', '✅ 提示词路径已复制到剪贴板');
-
-            } catch (error) {
-                console.error('复制提示词失败:', error);
-                showPptMessage('error', '❌ 复制失败: ' + error.message);
-            }
-        }
-
-        // 检查 PPTX 状态（v0.9）
-        async function checkPptxStatusV09() {
-            try {
-                const response = await fetch('/api/ppt-master-status');
-                if (!response.ok) {
-                    showPptMessage('error', '❌ 检查状态失败');
-                    return;
-                }
-                const data = await response.json();
-
-                const el = document.getElementById('pptxStatusInfo');
-                if (!el) return;
-
-                const statusCode = data.status || 'missing_ppt_master';
-                let statusTag = '<span class="status-tag waiting">未检测</span>';
-                if (statusCode === 'missing_project') {
-                    statusTag = '<span class="status-tag missing">缺少项目包</span>';
-                } else if (statusCode === 'missing_ppt_master') {
-                    statusTag = '<span class="status-tag missing">ppt-master 未就绪</span>';
-                } else if (statusCode === 'ready_for_generation') {
-                    statusTag = '<span class="status-tag ready">等待生成</span>';
-                } else if (statusCode === 'pptx_ready') {
-                    statusTag = '<span class="status-tag done">PPTX 已就绪</span>';
-                } else if (statusCode === 'stale_pptx') {
-                    statusTag = '<span class="status-tag waiting">PPTX 已过期</span>';
-                } else if (statusCode === 'stale_svg') {
-                    statusTag = '<span class="status-tag waiting">SVG 已过期</span>';
-                } else if (statusCode === 'svg_ready') {
-                    statusTag = '<span class="status-tag ready">SVG 已生成</span>';
-                }
-
-                let html = '<strong>📊 PPTX 状态</strong><br>';
-                html += `<div>状态: ${statusTag}</div>`;
-                if (data.project_path) {
-                    html += `<div>📁 项目: <span class="handoff-path">${escapeHtml(data.project_path)}</span></div>`;
-                }
-                if (data.latest_pptx) {
-                    html += `<div>✅ PPTX: <span class="handoff-path">${escapeHtml(data.latest_pptx)}</span></div>`;
-                }
-
-                el.innerHTML = html;
-                el.style.display = 'block';
-
-            } catch (error) {
-                console.error('检查状态失败:', error);
-                showPptMessage('error', '❌ 检查状态失败: ' + error.message);
-            }
-        }
-
-        // 运行后处理命令
-        async function runPptCommand(command) {
-            try {
-                const response = await fetch('/api/ppt-master-command', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ command })
-                });
-
-                if (response.status === 409) {
-                    showPptMessage('error', '⚠️ 已有任务正在运行');
-                    return;
-                }
-
-                if (response.status === 400) {
-                    const data = await response.json();
-                    showPptMessage('error', '❌ ' + data.error);
-                    return;
-                }
-
-                const data = await response.json();
-
-                if (data.state === 'running') {
-                    showPptMessage('info', `⏳ 正在运行 ${command}...`);
-                    updateCommandButtons(true);
-                    disableWriteButtons(true);
-                    startCommandLogPolling();
-                } else if (data.state === 'success') {
-                    showPptMessage('success', `✅ ${command} 完成`);
-                    showCommandLog();
-                    checkPptxStatusV09();
-                } else {
-                    showPptMessage('error', `❌ ${command} 失败: ${data.error || ''}`);
-                }
-
-                // 显示命令日志
-                showCommandLog();
-
-            } catch (error) {
-                console.error('运行命令失败:', error);
-                showPptMessage('error', '❌ 运行命令失败: ' + error.message);
-            }
-        }
-
-        // Agent 轮询
-        function startAgentPolling() {
-            if (agentState.pollingInterval) return;
-
-            agentState.pollingInterval = setInterval(async () => {
-                try {
-                    const response = await fetch('/api/ppt-agent-progress');
-                    if (!response.ok) {
-                        stopAgentPolling();
-                        agentState.isRunning = false;
-                        updateAgentButtons(false);
-                        showPptMessage('error', '❌ Agent 状态查询失败');
-                        return;
-                    }
-
-                    const data = await response.json();
-                    updateAgentStatus(data);
-
-                    if (!data.is_running || data.state !== 'running') {
-                        stopAgentPolling();
-                        agentState.isRunning = false;
-                        updateAgentButtons(false);
-                        onAgentFinished(data);
-                    }
-                } catch (error) {
-                    console.error('Agent 轮询失败:', error);
-                }
-            }, 2000);
-
-            // 同时开始日志轮询
-            startAgentLogPolling();
-        }
-
-        function stopAgentPolling() {
-            if (agentState.pollingInterval) {
-                clearInterval(agentState.pollingInterval);
-                agentState.pollingInterval = null;
-            }
-            stopAgentLogPolling();
-        }
-
-        function startAgentLogPolling() {
-            if (agentState.logPollingInterval) return;
-
-            agentState.logPollingInterval = setInterval(async () => {
-                try {
-                    const response = await fetch('/api/ppt-agent-log?lines=100');
-                    if (!response.ok) return;
-
-                    const data = await response.json();
-                    const logEl = document.getElementById('agentLogContent');
-                    if (logEl) {
-                        logEl.textContent = data.log || '';
-                        logEl.scrollTop = logEl.scrollHeight;
-                    }
-                    document.getElementById('agentLogPanel').style.display = 'block';
-                } catch (error) {
-                    console.error('日志轮询失败:', error);
-                }
-            }, 3000);
-        }
-
-        function stopAgentLogPolling() {
-            if (agentState.logPollingInterval) {
-                clearInterval(agentState.logPollingInterval);
-                agentState.logPollingInterval = null;
-            }
-        }
-
-        // 命令日志轮询（支持长时间运行命令的异步轮询）
-        let commandLogPollingInterval = null;
-        let commandLogPollingActive = false;
-        let commandLogPollingTimeout = null;
-
-        function startCommandLogPolling() {
-            if (commandLogPollingInterval) return;
-
-            commandLogPollingActive = true;
-
-            commandLogPollingInterval = setInterval(async () => {
-                try {
-                    // 获取命令进度
-                    const progressResp = await fetch('/api/ppt-master-progress');
-                    // 获取日志
-                    const logResp = await fetch('/api/ppt-master-log?lines=50');
-                    if (!logResp.ok) return;
-
-                    const logData = await logResp.json();
-                    const logEl = document.getElementById('commandLogContent');
-                    if (logEl) {
-                        logEl.textContent = logData.log || '';
-                        logEl.scrollTop = logEl.scrollHeight;
-                    }
-                    document.getElementById('commandLogPanel').style.display = 'block';
-
-                    // 检查命令是否完成
-                    if (progressResp.ok) {
-                        const progressData = await progressResp.json();
-                        const state = progressData.state || '';
-                        if (state !== 'running' && state !== 'not_started') {
-                            stopCommandLogPolling();
-
-                            // 显示命令完成结果
-                            if (state === 'success') {
-                                showPptMessage('success', '✅ 命令执行完成');
-                            } else if (state === 'failed') {
-                                showPptMessage('error', '❌ 命令失败: ' + (progressData.error || ''));
-                            } else if (state === 'cancelled') {
-                                showPptMessage('info', '命令已取消');
-                            } else if (state === 'timeout') {
-                                showPptMessage('error', '命令执行超时');
-                            }
-
-                            // 刷新 PPTX 状态（stopCommandLogPolling 会处理按钮恢复）
-                            checkPptxStatusV09();
-                        }
-                    }
-                } catch (error) {
-                    console.error('命令日志轮询失败:', error);
-                }
-            }, 2000);
-
-            // 如果 10 分钟后命令仍在运行，停止日志轮询
-            commandLogPollingTimeout = setTimeout(() => {
-                if (commandLogPollingActive) {
-                    console.log('命令日志轮询 10 分钟超时，停止轮询');
-                    stopCommandLogPolling();
-                }
-            }, 600000);
-        }
-
-        function stopCommandLogPolling() {
-            commandLogPollingActive = false;
-            if (commandLogPollingTimeout) {
-                clearTimeout(commandLogPollingTimeout);
-                commandLogPollingTimeout = null;
-            }
-            if (commandLogPollingInterval) {
-                clearInterval(commandLogPollingInterval);
-                commandLogPollingInterval = null;
-            }
-            disableWriteButtons(false);
-            updateCommandButtons(false);
-        }
-
-        // 刷新 PPT 项目信息
-        async function refreshPptProjectInfo() {
-            try {
-                const response = await fetch('/api/ppt-master-status');
-                if (!response.ok) return;
-
-                const data = await response.json();
-                const el = document.getElementById('pptProjectInfo');
-                const details = document.getElementById('pptProjectDetails');
-                if (!el || !details) return;
-
-                let html = '';
-                if (data.ppt_master_root) {
-                    html += `<div>📂 ppt-master: <span class="handoff-path">${escapeHtml(data.ppt_master_root)}</span></div>`;
-                }
-                if (data.project_path) {
-                    html += `<div>📁 项目路径: <span class="handoff-path">${escapeHtml(data.project_path)}</span></div>`;
-                }
-                if (data.status) {
-                    let label = data.label || data.status;
-                    let className = 'status-tag waiting';
-                    if (data.status === 'pptx_ready') className = 'status-tag done';
-                    else if (data.status === 'ready_for_generation') className = 'status-tag ready';
-                    else if (data.status === 'missing_project' || data.status === 'missing_ppt_master') className = 'status-tag missing';
-                    html += `<div>状态: <span class="${className}">${escapeHtml(label)}</span></div>`;
-                }
-
-                details.innerHTML = html;
-                el.style.display = 'block';
-            } catch (error) {
-                console.error('刷新 PPT 项目信息失败:', error);
-            }
-        }
-
-        // 更新 Agent 状态显示
-        function updateAgentStatus(data) {
-            const el = document.getElementById('agentStatusDetails');
-            if (!el) return;
-
-            const stateLabels = {
-                'not_started': '未开始',
-                'running': '⏳ 运行中',
-                'needs_manual_permission': '需要手动授权',
-                'svg_partial': 'SVG 部分生成',
-                'svg_ready': 'SVG 已生成',
-                'postprocess_ready': '后处理就绪',
-                'partial': '部分完成',
-                'failed': '❌ 失败',
-                'pptx_ready': '✅ PPTX 已就绪',
-                'stale_pptx': '⚠️ PPTX 已过期',
-                'stale_svg': '⚠️ SVG 已过期',
-                'cancelled': '已取消',
-                'timeout': '超时'
-            };
-
-            let html = `<div>状态: ${stateLabels[data.state] || data.state}</div>`;
-
-            if (data.elapsed_seconds) {
-                const mins = Math.floor(data.elapsed_seconds / 60);
-                const secs = Math.floor(data.elapsed_seconds % 60);
-                html += `<div>已运行: ${mins}分${secs}秒</div>`;
-            }
-
-            if (data.duration_seconds) {
-                const mins = Math.floor(data.duration_seconds / 60);
-                const secs = Math.floor(data.duration_seconds % 60);
-                html += `<div>总耗时: ${mins}分${secs}秒</div>`;
-            }
-
-            if (data.artifacts) {
-                const art = data.artifacts;
-                html += `<div>SVG: ${art.svg_output_count || 0} 个</div>`;
-                html += `<div>Notes: ${art.notes_count || 0} 个</div>`;
-                if (art.pptx_files && art.pptx_files.length > 0) {
-                    html += `<div>PPTX: ${art.pptx_files.length} 个</div>`;
-                }
-            }
-
-            if (data.error) {
-                html += `<div style="color: #991b1b; margin-top: 6px;">⚠️ ${escapeHtml(data.error)}</div>`;
-            }
-
-            el.innerHTML = html;
-            document.getElementById('agentStatusCard').style.display = 'block';
-
-            // 更新进度指示器
-            const indicator = document.getElementById('agentProgressIndicator');
-            const text = document.getElementById('agentProgressText');
-            if (data.is_running || data.state === 'running') {
-                indicator.className = 'progress-indicator running';
-                text.innerHTML = '<strong>⏳ Agent 运行中</strong>';
-                indicator.classList.remove('hidden');
-            }
-        }
-
-        // Agent 完成后处理
-        function onAgentFinished(data) {
-            const indicator = document.getElementById('agentProgressIndicator');
-            const text = document.getElementById('agentProgressText');
-
-            // 恢复写按钮（Agent 已结束）
-            disableWriteButtons(false);
-
-            if (data.state === 'pptx_ready') {
-                indicator.className = 'progress-indicator success';
-                text.innerHTML = '<strong>✅ PPTX 生成完成</strong>';
-                showPptMessage('success', '✅ PPTX 已生成');
-            } else if (data.state === 'svg_ready' || data.state === 'postprocess_ready') {
-                indicator.className = 'progress-indicator partial';
-                text.innerHTML = `<strong>⚠️ ${data.state === 'svg_ready' ? 'SVG 已生成' : '后处理就绪'}</strong>，可运行后处理导出 PPTX`;
-                showPptMessage('info', '可点击"运行后处理并导出"生成 PPTX');
-            } else if (data.state === 'svg_partial') {
-                indicator.className = 'progress-indicator partial';
-                text.innerHTML = '<strong>⚠️ SVG 部分生成</strong>，可能内容不完整';
-                showPptMessage('info', 'SVG 部分生成，可继续 Agent 或运行后处理');
-            } else if (data.state === 'needs_manual_permission') {
-                indicator.className = 'progress-indicator failed';
-                text.innerHTML = '<strong>🔒 需要手动授权</strong>';
-                showPptMessage('error', 'Claude 遇到权限阻塞，请手动在终端中授权后重试');
-            } else if (data.state === 'stale_pptx') {
-                indicator.className = 'progress-indicator partial';
-                text.innerHTML = '<strong>⚠️ PPTX 已过期</strong>，请重新导出项目包并重试';
-                showPptMessage('info', 'PPTX 内容与当前项目不匹配，建议重新导出');
-            } else if (data.state === 'stale_svg') {
-                indicator.className = 'progress-indicator partial';
-                text.innerHTML = '<strong>⚠️ SVG 已过期</strong>，请重新导出项目包并重试';
-                showPptMessage('info', 'SVG 内容与当前项目不匹配，建议重新导出');
-            } else if (data.state === 'partial') {
-                indicator.className = 'progress-indicator partial';
-                text.innerHTML = '<strong>⚠️ 部分完成</strong>';
-                showPptMessage('info', 'Agent 部分完成，可能缺少产物');
-            } else if (data.state === 'cancelled') {
-                indicator.className = 'progress-indicator failed';
-                text.innerHTML = '<strong>已取消</strong>';
-                showPptMessage('info', 'Agent 已取消');
-            } else if (data.state === 'timeout') {
-                indicator.className = 'progress-indicator failed';
-                text.innerHTML = '<strong>❌ 超时</strong>';
-                showPptMessage('error', 'Agent 运行超时');
-            } else {
-                indicator.className = 'progress-indicator failed';
-                text.innerHTML = `<strong>❌ ${data.state}</strong>`;
-                showPptMessage('error', 'Agent 失败: ' + (data.error || ''));
-            }
-
-            checkPptxStatusV09();
-        }
-
-        // 更新 Agent 相关按钮状态
-        function updateAgentButtons(running) {
-            const btnCancel = document.getElementById('btnCancelAgent');
-            const btnAutoMake = document.getElementById('btnAutoMakePpt');
-            const btnPipeline = document.getElementById('btnRunPipeline');
-            const btnCopyPrompt = document.getElementById('btnCopyPrompt');
-            const btnCheckStatus = document.getElementById('btnCheckPptxStatusV09');
-
-            if (btnCancel) btnCancel.disabled = !running;
-            if (btnAutoMake) btnAutoMake.disabled = running;
-            if (btnPipeline) btnPipeline.disabled = running;
-            if (btnCopyPrompt) btnCopyPrompt.disabled = running;
-            if (btnCheckStatus) btnCheckStatus.disabled = running;
-        }
-
-        // 更新后处理命令相关按钮状态
-        function updateCommandButtons(running) {
-            const cmdBtns = document.querySelectorAll('#pptAdvancedContent .btn-sm');
-            for (const btn of cmdBtns) {
-                btn.disabled = running;
-            }
-            const pipelineBtn = document.getElementById('btnRunPipeline');
-            if (pipelineBtn) pipelineBtn.disabled = running;
-            const cancelCmdBtn = document.getElementById('btnCancelCommand');
-            if (cancelCmdBtn) cancelCmdBtn.disabled = !running;
-        }
-
-        // 显示命令日志
-        async function showCommandLog() {
-            try {
-                const response = await fetch('/api/ppt-master-log?lines=50');
-                if (!response.ok) return;
-
-                const data = await response.json();
-                const logEl = document.getElementById('commandLogContent');
-                if (logEl) {
-                    logEl.textContent = data.log || '';
-                }
-                document.getElementById('commandLogPanel').style.display = 'block';
-            } catch (error) {
-                console.error('获取命令日志失败:', error);
-            }
-        }
-
-        // 切换日志显示
-        function toggleAgentLog() {
-            const logEl = document.getElementById('agentLogContent');
-            const panel = document.getElementById('agentLogPanel');
-            const toggleText = document.getElementById('agentLogToggleText');
-
-            if (logEl.style.display === 'none') {
-                logEl.style.display = 'block';
-                toggleText.textContent = '收起';
-            } else {
-                logEl.style.display = 'none';
-                toggleText.textContent = '展开';
-            }
-        }
-
-        function toggleCommandLog() {
-            const logEl = document.getElementById('commandLogContent');
-            const toggleText = document.getElementById('commandLogToggleText');
-
-            if (logEl.style.display === 'none') {
-                logEl.style.display = 'block';
-                toggleText.textContent = '收起';
-            } else {
-                logEl.style.display = 'none';
-                toggleText.textContent = '展开';
-            }
-        }
-
-        // PPT 制作区消息
-        function showPptMessage(type, text) {
-            showMessage('pptMessage', type, text);
-        }
     </script>
 </body>
 </html>
