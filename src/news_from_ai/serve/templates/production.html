@@ -167,11 +167,11 @@
     <!-- Main 3-Panel Layout -->
 
     <div class="stage-nav" id="stageNav">
-        <button class="stage-tab active" data-stage="news" onclick="switchStage('news')">📰 新闻制作</button>
-        <button class="stage-tab" data-stage="script" onclick="switchStage('script')">📝 总播报稿</button>
-        <button class="stage-tab" data-stage="ppt" onclick="switchStage('ppt')">📊 PPT 大纲</button>
-        <button class="stage-tab" data-stage="audio" onclick="switchStage('audio')">🔊 音频</button>
-        <button class="stage-tab" data-stage="ppt-project" onclick="switchStage('ppt-project')">📦 PPT 项目</button>
+        <button class="stage-tab active" data-stage="news" data-action="switch-stage">📰 新闻制作</button>
+        <button class="stage-tab" data-stage="script" data-action="switch-stage">📝 总播报稿</button>
+        <button class="stage-tab" data-stage="ppt" data-action="switch-stage">📊 PPT 大纲</button>
+        <button class="stage-tab" data-stage="audio" data-action="switch-stage">🔊 音频</button>
+        <button class="stage-tab" data-stage="ppt-project" data-action="switch-stage">📦 PPT 项目</button>
     </div>
 
     <div class="main-area stage-content active" data-stage="news">
@@ -179,7 +179,7 @@
         <div class="left-panel">
             <div class="panel-title">
                 <span>📰 新闻队列</span>
-                <button class="news-action-btn" onclick="openAddDialog()" title="从候选池加入新闻">+ 加入</button>
+                <button class="news-action-btn" data-action="open-add-dialog" title="从候选池加入新闻">+ 加入</button>
             </div>
             <div class="news-list" id="newsList">
                 <div class="loading-state">加载中...</div>
@@ -334,18 +334,18 @@
 </div>
 
 <!-- Add Items Dialog -->
-<div id="addDialog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1000;justify-content:center;align-items:center" onclick="if(event.target===this)closeAddDialog()">
+<div id="addDialog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1000;justify-content:center;align-items:center" data-action="close-add-dialog-backdrop">
     <div style="background:#fff;border-radius:8px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
             <h3 style="font-size:16px">从候选池加入新闻</h3>
-            <button onclick="closeAddDialog()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">&times;</button>
+            <button data-action="close-add-dialog" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">&times;</button>
         </div>
         <div id="addDialogList">
             <p style="color:#888;font-size:13px">加载候选数据...</p>
         </div>
         <div style="margin-top:12px;text-align:right">
-            <button onclick="closeAddDialog()" style="padding:6px 16px;background:#f5f5f5;border:1px solid #ddd;border-radius:4px;margin-right:8px;cursor:pointer">取消</button>
-            <button onclick="confirmAddItems()" style="padding:6px 16px;background:#1976D2;color:#fff;border:none;border-radius:4px;cursor:pointer">确认加入</button>
+            <button data-action="close-add-dialog" style="padding:6px 16px;background:#f5f5f5;border:1px solid #ddd;border-radius:4px;margin-right:8px;cursor:pointer">取消</button>
+            <button data-action="confirm-add-items" style="padding:6px 16px;background:#1976D2;color:#fff;border:none;border-radius:4px;cursor:pointer">确认加入</button>
         </div>
     </div>
 </div>
@@ -353,6 +353,6 @@
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/pages/production.js"></script>
+<script type="module" src="/static/js/pages/production.js"></script>
 </body>
 </html>

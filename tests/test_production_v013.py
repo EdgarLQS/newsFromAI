@@ -414,7 +414,7 @@ class TestProductionState:
         state = load_production_state(mock_paths)
         item = next(it for it in state.items if it.item_id == "en-001")
         assert item.review_status == "confirmed"
-        assert item.script_status == "confirmed"
+        assert state.items[0].script_status == "confirmed"
 
     def test_add_duplicate_returns_error(self, mock_paths):
         """重复添加已启用的新闻返回错误"""
@@ -938,6 +938,183 @@ class TestStaleDetection:
             )],
         )
         assert check_final_script_stale(None, state) is False
+
+    def test_mark_stale_on_script_changes_final_script(self, mock_paths):
+        """mark_stale_on_script_change marks final_script as stale when ready."""
+        from news_from_ai.production.stale import mark_stale_on_script_change
+        from news_from_ai.production.state import (
+            initialize_from_selected,
+            load_production_state,
+            set_final_script_status,
+        )
+
+        selected_data = {
+            "date": "2026-06-27",
+            "selected_at": "",
+            "items": [{"id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                       "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                       "url": "https://ex.com", "category": "llm", "cluster_id": "c1",
+                       "published_at": "2026-06-27", "first_seen": "2026-06-27",
+                       "repeat_count": 1, "multi_sources": [], "event_status": "new_event",
+                       "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                       "priority_label": "high", "lang": "en"}],
+        }
+        initialize_from_selected(mock_paths, selected_data)
+
+        # Initially not_started -> no change
+        mark_stale_on_script_change(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "not_started"
+
+        # Set to ready -> mark stale
+        set_final_script_status(mock_paths, "ready")
+        mark_stale_on_script_change(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "stale"
+
+        # Already stale -> stays stale
+        mark_stale_on_script_change(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "stale"
+
+        # Stale -> set failed -> should stay failed
+        set_final_script_status(mock_paths, "failed")
+        mark_stale_on_script_change(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "failed"
+
+    def test_mark_stale_on_translation_updates_script(self, mock_paths):
+        """mark_stale_on_translation_update marks item script stale and cascades to final."""
+        from news_from_ai.production.stale import mark_stale_on_translation_update
+        from news_from_ai.production.state import (
+            initialize_from_selected,
+            load_production_state,
+            save_production_state,
+        )
+
+        selected_data = {
+            "date": "2026-06-27",
+            "selected_at": "",
+            "items": [{"id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                       "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                       "url": "https://ex.com", "category": "llm", "cluster_id": "c1",
+                       "published_at": "2026-06-27", "first_seen": "2026-06-27",
+                       "repeat_count": 1, "multi_sources": [], "event_status": "new_event",
+                       "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                       "priority_label": "high", "lang": "en"}],
+        }
+        initialize_from_selected(mock_paths, selected_data)
+        state = load_production_state(mock_paths)
+        assert state is not None
+        # not_started -> should NOT become stale (no script yet)
+        state.items[0].script_status = "not_started"
+        save_production_state(mock_paths, state)
+        mark_stale_on_translation_update(mock_paths, "en-001")
+        state = load_production_state(mock_paths)
+        assert state.items[0].script_status == "not_started"
+
+        # draft -> stale
+        state.items[0].script_status = "draft"
+        save_production_state(mock_paths, state)
+        mark_stale_on_translation_update(mock_paths, "en-001")
+        state = load_production_state(mock_paths)
+        assert state.items[0].script_status == "stale"
+
+        # confirmed -> stale
+        state.items[0].script_status = "confirmed"
+        save_production_state(mock_paths, state)
+        mark_stale_on_translation_update(mock_paths, "en-001")
+        state = load_production_state(mock_paths)
+        assert state.items[0].script_status == "stale"
+
+        # failed -> should stay failed
+        state.items[0].script_status = "failed"
+        save_production_state(mock_paths, state)
+        mark_stale_on_translation_update(mock_paths, "en-001")
+        state = load_production_state(mock_paths)
+        assert state.items[0].script_status == "failed"
+
+    def test_mark_stale_on_translation_cascades_to_final(self, mock_paths):
+        """mark_stale_on_translation_update also marks final_script stale if ready."""
+        from news_from_ai.production.stale import mark_stale_on_translation_update
+        from news_from_ai.production.state import (
+            initialize_from_selected,
+            load_production_state,
+            set_final_script_status,
+        )
+
+        selected_data = {
+            "date": "2026-06-27",
+            "selected_at": "",
+            "items": [{"id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                       "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                       "url": "https://ex.com", "category": "llm", "cluster_id": "c1",
+                       "published_at": "2026-06-27", "first_seen": "2026-06-27",
+                       "repeat_count": 1, "multi_sources": [], "event_status": "new_event",
+                       "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                       "priority_label": "high", "lang": "en"}],
+        }
+        initialize_from_selected(mock_paths, selected_data)
+
+        # Set final_script to ready
+        set_final_script_status(mock_paths, "ready")
+        state = load_production_state(mock_paths)
+        state.items[0].script_status = "draft"
+
+        mark_stale_on_translation_update(mock_paths, "en-001")
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "stale"
+
+    def test_mark_stale_on_reorder_toggles_final_script(self, mock_paths):
+        """mark_stale_on_reorder_or_toggle marks final_script stale when ready."""
+        from news_from_ai.production.stale import mark_stale_on_reorder_or_toggle
+        from news_from_ai.production.state import (
+            initialize_from_selected,
+            load_production_state,
+            set_final_script_status,
+        )
+
+        selected_data = {
+            "date": "2026-06-27",
+            "selected_at": "",
+            "items": [{"id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                       "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                       "url": "https://ex.com", "category": "llm", "cluster_id": "c1",
+                       "published_at": "2026-06-27", "first_seen": "2026-06-27",
+                       "repeat_count": 1, "multi_sources": [], "event_status": "new_event",
+                       "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                       "priority_label": "high", "lang": "en"}],
+        }
+        initialize_from_selected(mock_paths, selected_data)
+
+        # not_started -> no change
+        mark_stale_on_reorder_or_toggle(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "not_started"
+
+        # ready -> stale
+        set_final_script_status(mock_paths, "ready")
+        mark_stale_on_reorder_or_toggle(mock_paths)
+        state = load_production_state(mock_paths)
+        assert state.final_script_status == "stale"
+
+    def test_check_script_stale_content_text_fallback(self):
+        """check_script_stale uses content_text when content_excerpt is missing."""
+        import hashlib
+
+        from news_from_ai.production.models import EventScript
+        from news_from_ai.production.stale import check_script_stale
+
+        item = {"title": "GPT-5", "summary": "Big news", "content_text": "Full text here"}
+        expected_hash = hashlib.md5(
+            b"GPT-5|Big news|Full text here"
+        ).hexdigest()[:12]
+        script = EventScript(item_id="n1", script="Script", source_hash=expected_hash)
+        assert check_script_stale(item, script) is False
+
+        # Wrong hash = stale
+        script2 = EventScript(item_id="n1", script="Script", source_hash="wrong")
+        assert check_script_stale(item, script2) is True
 
 
 # ═══════════════════════════════════════════════════════════════════

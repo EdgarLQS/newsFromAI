@@ -529,6 +529,8 @@ def save_script(
     item_id: str,
     script: str,
     source_hash: str = "",
+    target_length: int = 200,
+    output_purpose: str = "daily_briefing",
 ) -> EventScriptFile:
     """保存单条播报稿到 event_scripts.json"""
     from news_from_ai.production.models import EventScript as EScript
@@ -551,6 +553,8 @@ def save_script(
         existing.word_count = word_count
         existing.source_hash = source_hash
         existing.updated_at = now
+        existing.target_length = target_length
+        existing.output_purpose = output_purpose
     else:
         scripts.items.append(EScript(
             item_id=item_id,
@@ -558,6 +562,8 @@ def save_script(
             word_count=word_count,
             source_hash=source_hash,
             updated_at=now,
+            target_length=target_length,
+            output_purpose=output_purpose,
         ))
 
     paths.ensure_output_dir()

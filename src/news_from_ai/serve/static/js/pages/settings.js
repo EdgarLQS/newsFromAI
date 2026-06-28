@@ -20,8 +20,9 @@ function initSettings() {
     });
   });
 
-  // Load preferences
+  // Load preferences and config snapshot
   loadPreferences();
+  loadConfigSnapshot();
 
   // Save interests
   $('#btnSaveInterests')?.addEventListener('click', saveInterests);
@@ -40,6 +41,9 @@ function initSettings() {
 
   // TTS test
   $('#btnTestTTS')?.addEventListener('click', testTTS);
+
+  // TTS save
+  $('#btnSaveTTS')?.addEventListener('click', saveTTSConfig);
 
   // Agent save
   $('#btnSaveAgent')?.addEventListener('click', saveAgentConfig);
@@ -189,13 +193,10 @@ async function saveInterests() {
   });
 
   try {
+    // v0.14.8: Only send interest/blocked fields, don't touch script_generation
     const preferences = {
       interest_weights: weights,
       blocked_tags: blockedTags,
-      script_generation: {
-        default_purpose: $('#defaultPurpose')?.value || 'daily_briefing',
-        default_target_length: parseInt($('#customTargetLength')?.value) || 200,
-      },
     };
     await apiPost('/api/settings/preferences', { preferences });
     showToast('兴趣偏好已保存', 'success');
@@ -235,6 +236,20 @@ async function testLLM() {
       resultDiv.textContent = '连接失败: ' + err.message;
       resultDiv.classList.remove('hidden');
     }
+  }
+}
+
+async function saveTTSConfig() {
+  const provider = $('#ttsProvider')?.value || 'siliconflow';
+  const model = $('#ttsModel')?.value || 'FunAudioLLM/CosyVoice2-0.5B';
+  const voice = $('#ttsVoice')?.value || 'alex';
+  try {
+    await apiPost('/api/settings/config', {
+      tts: { provider: provider, model: model, voice: voice },
+    });
+    showToast('语音配置已保存到 config.local.yaml', 'success');
+  } catch (err) {
+    showToast('保存失败: ' + err.message, 'error');
   }
 }
 
@@ -324,9 +339,8 @@ async function savePptMasterConfig() {
 
 async function saveScriptPrefs() {
   try {
+    // v0.14.8: Only send script_generation, don't touch interest/blocked fields
     const preferences = {
-      interest_weights: {},
-      blocked_tags: [],
       script_generation: {
         default_purpose: $('#defaultPurpose')?.value || 'daily_briefing',
         default_target_length: parseInt($('#customTargetLength')?.value) || 200,
@@ -337,6 +351,74 @@ async function saveScriptPrefs() {
   } catch (err) {
     showToast('保存失败: ' + err.message, 'error');
   }
+}
+
+async function loadConfigSnapshot() {
+  try {
+    const data = await apiGet('/api/settings/config');
+    // LLM
+    if (data.llm?.base_url) {
+      $('#llmBaseUrl').value = data.llm.base_url;
+    }
+    if (data.llm?.model) {
+      $('#llmModel').value = data.llm.model;
+    }
+
+    // TTS
+    if (data.tts?.provider) {
+      const ttsProvider = $('#ttsProvider');
+      for (const opt of ttsProvider.options) {
+        if (opt.value === data.tts.provider) { opt.selected = true; break; }
+      }
+    }
+    if (data.tts?.model) {
+      $('#ttsModel').value = data.tts.model;
+    }
+    if (data.tts?.voice) {
+      const ttsVoice = $('#ttsVoice');
+      for (const opt of ttsVoice.options) {
+        if (opt.value === data.tts.voice) { opt.selected = true; break; }
+      }
+    }
+
+    // Agent
+    if (data.agent?.enabled !== undefined) {
+      $('#agentEnabled').value = data.agent.enabled ? 'true' : 'false';
+    }
+
+    // News sources
+    if (data.sources && Array.isArray(data.sources)) {
+      renderNewsSources(data.sources);
+    }
+  } catch (err) {
+    // Silently fail - config snapshot is best-effort
+    console.warn('加载配置快照失败:', err.message);
+  }
+}
+
+function renderNewsSources(sources) {
+  const container = $('#newsSourcesList');
+  if (!container) return;
+  container.innerHTML = '';
+  if (sources.length === 0) {
+    container.innerHTML = '<p style="color: #6b7280;">未配置新闻来源</p>';
+    return;
+  }
+  const table = document.createElement('table');
+  table.className = 'sources-table';
+  table.style.width = '100%';
+  table.style.borderCollapse = 'collapse';
+  let html = '<thead><tr><th>名称</th><th>类型</th><th>状态</th></tr></thead><tbody>';
+  sources.forEach(src => {
+    html += `<tr>
+      <td>${escapeHtml(src.name || '')}</td>
+      <td>${escapeHtml(src.type || 'rss')}</td>
+      <td>${src.enabled ? '✅ 启用' : '❌ 禁用'}</td>
+    </tr>`;
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+  container.appendChild(table);
 }
 
 function escapeHtml(str) {

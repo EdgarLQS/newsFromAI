@@ -146,6 +146,33 @@ PPT 分析素材：
 9. 如需音频，生成 `audio.mp3`
 10. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
 
+## v0.14.8 API 路由架构
+
+采用路由表分发系统，支持 EXACT 和 PREFIX 两种匹配模式：
+
+```text
+POST /api/settings/preferences    -> settings.py (部分更新合并)
+GET  /api/settings/config         -> settings.py (安全配置快照)
+POST /api/settings/config         -> settings.py (白名单写入)
+POST /api/settings/capabilities/test -> settings.py (连接测试)
+GET  /api/status                  -> status.py
+GET  /api/capabilities            -> status.py (PluginRegistry 优先)
+GET  /api/selection/candidates    -> selection.py (SelectionService)
+GET  /api/selection/decisions     -> selection.py
+POST /api/selection/decision      -> selection.py
+POST /api/selection/publish       -> selection.py
+POST /api/selection/migrate       -> selection.py
+POST /api/run-pipeline            -> pipeline.py (指向 handlers)
+POST /api/run-step                -> pipeline.py (指向 handlers)
+POST /api/render-output           -> pipeline.py (指向 handlers)
+POST /api/render-audio            -> audio.py (指向 handlers)
+GET  /api/production/state        -> production.py (指向 handlers)
+...  /api/production/*            -> production.py (14 个端点)
+...  /api/ppt-*                   -> ppt_project.py (10 个端点)
+```
+
+未显式注册的路由回退到 handlers.py 的兼容分支。
+
 ## 关键设计决策
 
 - 配置态和运行态分离：人工配置留在 `config.yaml`，自动状态进入 SQLite。
@@ -163,6 +190,12 @@ PPT 分析素材：
 - v0.14.7 `config.local.yaml` 优先级高于 `config.yaml`：`config.yaml` → `config.local.yaml` → `user_preferences.json`。
 - v0.14.7 根工作台采用三列布局（筛选/候选/预览），移动端适配待补充。
 - v0.14.7 静态文件服务采用 MIME 白名单，路径遍历通过 `Path.resolve()` + 前缀检查防御。
+- v0.14.8 偏好 API 采用部分更新合并策略：只提交变更的 section，未出现的 section 保留原值。
+- v0.14.8 稿件参数采用五级优先级链：请求值 → 条目上次值（仅重新生成） → 用户默认值 → 项目默认值 → 兼容默认值（200 / daily_briefing）。
+- v0.14.8 路由采用注册表分发系统（EXACT + PREFIX 匹配），不再依赖 if/elif 链。
+- v0.14.8 PluginRegistry 注册 5 个内置能力（llm/tts/agent/ppt_export/interest），统一 `describe/check` 接口。
+- v0.14.8 配置快照不返回 API Key、绝对路径或命令路径，保证 Web 响应安全。
+- v0.14.8 生产页 JS 拆分为 4 个 ES module（state/api/render/entry），采用事件委托替换内联 onclick。
 
 ## 当前已知风险
 
@@ -172,7 +205,6 @@ PPT 分析素材：
 - v0.14 PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
 - `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
 - `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长。
-- v0.14.7 `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（v0.15 路由重构）。
-- v0.14.7 PluginRegistry + ServeContext 已接入 server.py（`_init_serve_context` + register_routes 注册 7 个 API 模块）。
-- v0.14.7 `selection_generation_id` 已写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
-- v0.14.7 生产页 JS 因大量依赖 inline onclick，提取为普通 `<script>` 而非 ES module（v0.15 事件委托改造）。
+- v0.14.8 `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于 v0.15+ 优化。
+- v0.14.8 生产页 JS 已升级为 ES module + 事件委托，移除所有内联 onclick。仍保留的 `window._transTabData` 模式后续可通过 Reactivity 或 Store 模式替代。
+- v0.14.8 的浏览器真实验收未自动化，仍需手动验证 hash 导航、任务轮询恢复和阶段切换。

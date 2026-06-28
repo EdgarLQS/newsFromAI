@@ -19,6 +19,7 @@ CONFIG_LOCAL_WHITELIST: frozenset[str] = frozenset({
     "agent_runner",
     "interests",
     "llm",
+    "tts",
 })
 
 
@@ -153,6 +154,14 @@ def _default_preferences() -> dict[str, Any]:
     }
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    """Safely convert a value to int, returning *default* on failure."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def _normalize_preferences(data: dict[str, Any]) -> dict[str, Any]:
     """Normalize preferences, filling in missing keys with defaults."""
     prefs = _default_preferences()
@@ -161,7 +170,8 @@ def _normalize_preferences(data: dict[str, Any]) -> dict[str, Any]:
             prefs[key] = data[key]
     if "interest_weights" in data and isinstance(data["interest_weights"], dict):
         prefs["interest_weights"] = {
-            k: int(v) for k, v in data["interest_weights"].items()
+            k: _safe_int(v) for k, v in data["interest_weights"].items()
+            if isinstance(k, str)
         }
     if "blocked_tags" in data and isinstance(data["blocked_tags"], list):
         prefs["blocked_tags"] = [str(t) for t in data["blocked_tags"]]
@@ -169,7 +179,7 @@ def _normalize_preferences(data: dict[str, Any]) -> dict[str, Any]:
         sg = data["script_generation"]
         normalized_sg: dict[str, Any] = {}
         normalized_sg["default_purpose"] = str(sg.get("default_purpose", "daily_briefing"))
-        normalized_sg["default_target_length"] = int(sg.get("default_target_length", 200))
+        normalized_sg["default_target_length"] = _safe_int(sg.get("default_target_length"), 200)
         prefs["script_generation"] = normalized_sg
     return prefs
 
@@ -183,7 +193,7 @@ def _validate_preferences(preferences: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("preferences must be a dict")
 
     result: dict[str, Any] = {
-        "schema_version": max(1, int(preferences.get("schema_version", 1))),
+        "schema_version": max(1, _safe_int(preferences.get("schema_version"), 1)),
     }
 
     # interest_weights: dict of str->int
@@ -193,7 +203,8 @@ def _validate_preferences(preferences: dict[str, Any]) -> dict[str, Any]:
         for k, v in iw.items():
             if not isinstance(k, str):
                 continue
-            result["interest_weights"][k] = max(-10, min(10, int(v)))
+            safe_v = _safe_int(v)
+            result["interest_weights"][k] = max(-10, min(10, safe_v))
     else:
         result["interest_weights"] = {}
 
@@ -209,7 +220,9 @@ def _validate_preferences(preferences: dict[str, Any]) -> dict[str, Any]:
     if sg is not None and isinstance(sg, dict):
         result["script_generation"] = {
             "default_purpose": str(sg.get("default_purpose", "daily_briefing")),
-            "default_target_length": max(50, min(2000, int(sg.get("default_target_length", 200)))),
+            "default_target_length": max(
+                50, min(2000, _safe_int(sg.get("default_target_length"), 200))
+            ),
         }
     else:
         result["script_generation"] = {

@@ -615,7 +615,7 @@ class TestFrontendDOMResilience:
                 )
 
     def test_workbench_html_uses_module_bootstrap(self):
-        """Test that the workbench page disables the legacy inline controller."""
+        """Test that the workbench page uses the module entry point and no legacy code."""
         workbench_path = (
             Path(__file__).parent.parent
             / "src/news_from_ai/serve/templates/workbench.html"
@@ -625,7 +625,9 @@ class TestFrontendDOMResilience:
 
         content = workbench_path.read_text(encoding="utf-8")
         assert 'script type="module" src="/static/js/pages/workbench.js"' in content
-        assert "window.__WORKBENCH_USE_LEGACY__" in content
+        # v0.14.8: legacy inline scripts removed
+        assert "window.__WORKBENCH_USE_LEGACY__" not in content
+        assert "WORDBENCH_USE_LEGACY" not in content  # typo safety
 
     def test_workbench_module_auto_bootstraps(self):
         """Test that the workbench JS module initializes itself."""

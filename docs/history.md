@@ -291,3 +291,42 @@
   - PluginRegistry + ServeContext 已在 v0.14.7 接入 server.py（`_init_serve_context` + register_routes），但路由逻辑迁移到 api/* 模块仍待 v0.15。
   - `selection_generation_id` 已在 v0.14.7 写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
   - 文档（CLAUDE.md / architecture.md）需持续同步。无需再次更新本文档。
+
+## v0.14.8 产品工作台收口与服务模块化（2026-06-28）
+
+- 目标：补齐 v0.14.7 尚未闭环的设置、稿件偏好、能力注册与页面模块化，迁移 Web 服务从单体 handlers.py 到可测试的路由和服务边界。
+- 已完成：
+  - 设置偏好 API 改为部分更新：新建 `features/settings/service.py`，`save_user_preferences()` 只合并提交的 section，不抹除未出现的 section。
+  - 前端 settings.js 的 `saveInterests()` 只发 `interest_weights + blocked_tags`，`saveScriptPrefs()` 只发 `script_generation`。
+  - 新增 `features/production/script_options.py` — 稿件参数解析服务，五级优先级链：请求值 → 条目上次值 → 用户默认值 → 项目默认值 → 兼容默认值。
+  - EventScript 新增 `target_length` 和 `output_purpose` 向后兼容字段；缺失时默认 `200 / daily_briefing`，超出范围自动钳制。
+  - `save_script()` 支持接收和持久化 `target_length`/`output_purpose`；`build_event_script()` 向下传递 `output_purpose`。
+  - 新增配置安全快照 API：`GET /api/settings/config` 返回脱敏配置（无 API Key、无绝对路径、无命令路径）。
+  - settings.js 新增 `loadConfigSnapshot()` 和 `saveTTSConfig()`；settings.html 新增 TTS 保存按钮。
+  - `"tts"` 加入 `CONFIG_LOCAL_WHITELIST`，允许 TTS 非密钥配置写入 `config.local.yaml`。
+  - PluginRegistry 从空占位升级为真实适配层：注册 5 个内置插件（LLMPlugin, TTSPlugin, AgentPlugin, PptExportPlugin, InterestPlugin），实现 `describe()` 和 `check()` 接口。
+  - 设计并实现路由表系统（`router.py`）：支持 EXACT + PREFIX 匹配，`register_route()` / `get_route_handler()` / `needs_full_path()`。
+  - 迁移 3 个模块为真实路由实现：`status.py`（2 端点，状态检测 + 能力查询）、`settings.py`（5 端点，偏好 + 配置 + 测试）、`selection.py`（5 端点，SelectionService 接入）。
+  - 为 4 个模块完成路由表注册（指向现有 handlers.py 方法）：`pipeline.py`（3 端点）、`audio.py`（1 端点）、`ppt_project.py`（10 端点，含 PREFIX 匹配日志路径）、`production.py`（14 端点）。
+  - server.py 的 `_init_serve_context()` 注册内置插件后调用 `register_routes()`；`NewsRequestHandler` 将 `serve_context` 传入 `APIHandler()`。
+  - handlers.py 的 `_handle_get()`/`_handle_post()` 优先检查路由表，命中后直接分发，未命中回退到旧 if/elif 链。
+  - 删除 workbench.html 的 730 行 `window.__WORKBENCH_USE_LEGACY__` 内联旧脚本。
+  - production.js（1254 行）拆分为 4 个 ES module：`production-state.js`（状态管理）、`production-api.js`（API 层）、`production-render.js`（渲染）、`production.js`（入口 + 事件委托）。
+  - production.html 移除全部内联 onclick（8+ 处），改用 `data-action` 属性 + 事件委托；script 标签从普通 `<script>` 升级为 `<script type="module">`。
+- 关键决策：
+  - 路由表作为过渡方案：先注册已有 handlers 的方法名，后续逐步把逻辑迁移到 api/* 模块。
+  - 稿件参数优先级链明确分层，不把长度反推用途的逻辑留在前端。
+  - PluginRegistry 保持最小接口（`id/enabled/describe/check`），业务流程不插件化。
+  - 配置快照的安全原则：字段级别判断是否脱敏，不依赖整段过滤器。
+  - 生产页 JS 直接升级为 ES module + 事件委托，不再保留普通 `<script>` 和 inline onclick。
+- 踩坑与修复：
+  1. **前端保存按钮覆盖其它偏好**：`saveInterests()` 把所有 section 提交到后端，后端全量替换。改为前端只发所属 section + 后端部分合并（`save_user_preferences` merge 而非 replace）。
+  2. **DatePaths root 类型不匹配**：测试中 `root=str(tmp_path)` 传 string 但 `DatePaths` 期望 `Path`。修正为 `tmp_path`。
+  3. **Edit 替换重叠**：多次修改 handlers.py 的 `generate_script` 部分时，一次编辑删除了 import 块，另一次编辑在不同行添加新的 import，造成部分重复。手动读取确认无重复。
+  4. **workbench.html 遗留空白差异**：删除 730 行内联脚本时，Exact Edit 因不可见空白字符失败。改用 Python `content.index()` + `re.search()` 定位后替换。
+  5. **production.js 语法检查**：`Function(code)` 无法 parse ES module imports。改用 `node --input-type=module`。
+- 遗留问题：
+  - `handlers.py` 仍包含业务逻辑，`api/*` 模块从指向方法到包含逻辑的完整迁移留在 v0.15+。
+  - production page 的 `window._transTabData` 模式后续可通过 Store 或 Reactivity 替代。
+  - 浏览器真实验证（hash 导航、任务恢复、阶段切换）尚未自动化。
+  - 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。

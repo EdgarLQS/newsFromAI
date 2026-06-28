@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -593,6 +593,63 @@ class TestSettingsConfigEndpoint:
             saved = yaml.safe_load(fh)
         assert saved["ppt_master"]["root"] == "/old/path"
         assert saved["llm"]["base_url"] == "https://test.com/v1"
+
+    def test_get_preferences_includes_script_generation(self, tmp_path: Path) -> None:
+        """GET /api/settings/preferences should expose saved script defaults."""
+        from news_from_ai.features.settings.service import save_user_preferences
+        from news_from_ai.serve.handlers import APIHandler
+        from news_from_ai.storage.paths import date_paths
+
+        save_user_preferences(
+            tmp_path,
+            {
+                "script_generation": {
+                    "default_purpose": "detailed",
+                    "default_target_length": 350,
+                },
+            },
+        )
+
+        paths = date_paths("2026-06-28", str(tmp_path))
+        paths.ensure_data_dir()
+        handler = APIHandler({}, paths)
+
+        status_code, response = handler.handle_request("GET", "/api/settings/preferences")
+        assert status_code == 200
+        assert response["preferences"]["script_generation"] == {
+            "default_purpose": "detailed",
+            "default_target_length": 350,
+        }
+
+    def test_tts_test_uses_config_base_url_when_api_key_present(self, tmp_path: Path) -> None:
+        """TTS capability test should not crash when api_key is provided."""
+        from news_from_ai.serve.handlers import APIHandler
+        from news_from_ai.storage.paths import date_paths
+
+        paths = date_paths("2026-06-28", str(tmp_path))
+        paths.ensure_data_dir()
+        handler = APIHandler(
+            {
+                "llm": {"base_url": "https://api.example.com/v1"},
+                "tts": {"api_key_env": "NEWS_FROM_AI_TTS_API_KEY"},
+            },
+            paths,
+        )
+
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.__enter__.return_value = mock_response
+        mock_response.__exit__.return_value = None
+
+        with patch("urllib.request.urlopen", return_value=mock_response):
+            status_code, response = handler.handle_request(
+                "POST",
+                "/api/settings/capabilities/test",
+                {"type": "tts", "api_key": "sk-test"},
+            )
+
+        assert status_code == 200
+        assert response["status"] == "ok"
 
 
 class TestPluginRegistry:

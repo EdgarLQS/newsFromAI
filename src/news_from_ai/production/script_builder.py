@@ -21,8 +21,9 @@ def build_event_script(
     paths: Any,
     target_length: int = 200,
     style: str = "news_anchor",
+    output_purpose: str = "daily_briefing",
 ) -> dict[str, Any]:
-    """生成单条 200 字中文播报稿
+    """生成单条中文播报稿
 
     Args:
         item: 新闻条目 dict
@@ -184,7 +185,8 @@ def build_event_script(
                 continue
 
             # 保存播报稿（script_status → draft）
-            save_script(paths, item_id, script_text, source_hash)
+            save_script(paths, item_id, script_text, source_hash,
+                        target_length=target_length, output_purpose=output_purpose)
 
             return {
                 "status": "done",

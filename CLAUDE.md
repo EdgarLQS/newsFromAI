@@ -6,7 +6,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.14.7` 产品工作台已实施；`v0.14.8` 计划收口设置与稿件偏好契约、真实能力注册、API 路由模块化和前端遗留清理，完成后进入 `v0.15` PPT 项目生成。
+- 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` PPT 项目生成。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -68,6 +68,11 @@ PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_s
 - 制作页 `/production` 负责：新闻确认、单条播报稿、总播报稿、PPT 大纲与图片提示词
 - 后续阶段（v0.15 PPT 项目、v0.16 音频、v0.17 视频）按独立阶段接入 `/production`
 
+Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.py` 承担真实路由注册：
+- `status.py`（2 路由）/ `settings.py`（5 路由）/ `selection.py`（5 路由）已迁移为独立实现
+- `pipeline.py`（3 路由）/ `audio.py`（1 路由）/ `ppt_project.py`（10 路由）/ `production.py`（14 路由）指向 handlers.py 方法
+- 未注册路径回退到 `handlers.py` 的旧 if/elif 兼容分支
+
 ## 当前仍生效的关键决策
 
 - `config.yaml` 管人工配置，SQLite 运行库管运行态，不把两者混在一起。
@@ -86,18 +91,23 @@ PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_s
 - `v0.14.7` 配置文件写入采用 CONFIG_LOCAL_WHITELIST 白名单控制，防止非法 key 污染。
 - `v0.14.7` 配置优先级链：`config.yaml` → `config.local.yaml` → `data/user_preferences.json`。
 - `v0.14.7` 静态文件服务采用 MIME 白名单 + `Path.resolve()` 前缀检查防御路径遍历。
-- `v0.14.7` 生产页 JS 因大量依赖 inline onclick 属性，提取为普通 `<script>` 而非 ES module。
+- `v0.14.8` 设置偏好 API 采用部分更新合并（只修改提交的 section，未出现的 section 保留原值）。
+- `v0.14.8` 稿件参数采用五级优先级链：请求值 → 条目上次值 → 用户默认值 → 项目默认值 → 兼容默认值。
+- `v0.14.8` 路由采用注册表分发（EXACT + PREFIX），不再依赖 if/elif 链。
+- `v0.14.8` PluginRegistry 注册 5 个内置能力（llm/tts/agent/ppt_export/interest）。
+- `v0.14.8` 配置快照不返回 API Key、绝对路径或命令路径。
+- `v0.14.8` 生产页 JS 拆分为 4 个 ES module（事件委托替换内联 onclick）。
 
 ## 当前已知风险
 
 - 生产页的进度轮询采用 2s/5s 心跳，没有 WebSocket，轮询间隔在快速任务中可能不够平滑。
-- README 和历史文档只保留摘要，详细阶段演进与踩坑记录统一看 `docs/history.md`。
 - 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。
 - PPT 大纲图片提示词已实施但尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围），当前 image_prompts.json 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
 - `image_prompt_builder.py` 逐 slide 调用 LLM，新闻数量多时耗时可能较长，且当前未实现批量并发。
-- `v0.14.7` `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（转入 v0.14.8 路由重构）。
-- `v0.14.7` PluginRegistry + ServeContext 已接入 server.py（`_init_serve_context` + register_routes 注册 7 个 API 模块）。
-- `v0.14.7` `selection_generation_id` 已写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
+- `handlers.py` 仍包含业务逻辑；`api/*` 模块从指向 handlers 方法到包含完整逻辑的迁移属于 v0.15+。
+- 浏览器真实验证（hash 导航、任务恢复、阶段切换）尚未自动化。
+- `window._transTabData` 模式后续可通过 Store 或 Reactivity 替代。
+- 文档（CLAUDE.md / architecture.md）需持续同步。
 
 ## 守则
 

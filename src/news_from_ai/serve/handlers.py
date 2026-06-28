@@ -32,9 +32,10 @@ logger = logging.getLogger(__name__)
 class APIHandler:
     """API 请求处理器"""
 
-    def __init__(self, config: dict[str, Any], paths: Any) -> None:
+    def __init__(self, config: dict[str, Any], paths: Any, serve_context: Any = None) -> None:
         self.config = config
         self.paths = paths
+        self.serve_context = serve_context
 
     def handle_request(
         self, method: str, path: str, body: dict[str, Any] | None = None
@@ -61,10 +62,27 @@ class APIHandler:
             return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"服务器内部错误: {str(e)}"}
 
     def _handle_get(self, path: str) -> tuple[int, dict[str, Any] | str]:
-        """处理 GET 请求"""
-        # 解析带参数的路径
+        """处理 GET 请求
+
+        Routes are dispatched via route table first, then fall back to
+        legacy if/elif chains for backward compatibility.
+        """
+        from news_from_ai.serve.router import get_route_handler
+
         path_base = path.split("?")[0]
 
+        # Check route table first
+        from news_from_ai.serve.router import needs_full_path
+
+        handler_name = get_route_handler("GET", path)
+        if handler_name:
+            handler_method = getattr(self, handler_name, None)
+            if handler_method:
+                if needs_full_path("GET", path):
+                    return handler_method(path)
+                return handler_method()
+
+        # v0.14.8: Legacy dispatch for routes not yet migrated
         if path_base == "/api/status":
             return self._get_status()
         elif path_base == "/api/capabilities":
@@ -95,6 +113,9 @@ class APIHandler:
         # v0.14.7: Settings API
         elif path_base == "/api/settings/preferences":
             return self._get_preferences()
+        # v0.14.8: Settings config snapshot (read-only, safe)
+        elif path_base == "/api/settings/config":
+            return self._get_config_snapshot()
         elif path_base == "/":
             return self._get_workbench()
         elif path_base == "/production":
@@ -107,7 +128,23 @@ class APIHandler:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
 
     def _handle_post(self, path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any] | str]:
-        """处理 POST 请求"""
+        """处理 POST 请求
+
+        Routes are dispatched via route table first, then fall back to
+        legacy if/elif chains for backward compatibility.
+        """
+        # Check route table first
+        from news_from_ai.serve.router import get_route_handler, needs_full_path
+
+        handler_name = get_route_handler("POST", path)
+        if handler_name:
+            handler_method = getattr(self, handler_name, None)
+            if handler_method:
+                if needs_full_path("POST", path):
+                    return handler_method(path, body)
+                return handler_method(body)
+
+        # v0.14.8: Legacy dispatch for routes not yet migrated
         # v0.14.7: Selection API
         if path == "/api/selection/decision":
             return self._save_selection_decision(body)
@@ -753,6 +790,78 @@ class APIHandler:
             }
         except Exception as e:
             logger.exception("获取偏好失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    def _get_config_snapshot(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/settings/config - 获取非敏感的配置快照
+
+        安全返回当前配置状态（不含 API Key、绝对路径、完整命令路径）。
+        """
+        import os
+
+        try:
+            config = self.config
+
+            # LLM - safe fields only
+            llm = config.get("llm", {})
+            llm_safe = {
+                "base_url": llm.get("base_url", ""),
+                "model": llm.get("model", ""),
+                "configured": bool(
+                    os.environ.get(llm.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY"), "")
+                ),
+            }
+
+            # TTS - safe fields only
+            tts = config.get("tts", {})
+            tts_safe = {
+                "enabled": bool(tts.get("enabled", True)),
+                "provider": tts.get("provider", "siliconflow"),
+                "model": tts.get("model", "FunAudioLLM/CosyVoice2-0.5B"),
+                "voice": tts.get("voice", "alex"),
+                "configured": bool(
+                    os.environ.get(tts.get("api_key_env", "NEWS_FROM_AI_TTS_API_KEY"), "")
+                    or os.environ.get(llm.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY"), "")
+                ),
+            }
+
+            # Agent - safe fields only
+            agent = config.get("agent_runner", {})
+            agent_safe = {
+                "enabled": bool(agent.get("enabled", False)),
+                "configured": bool(agent.get("command", "")) and bool(agent.get("enabled", False)),
+            }
+
+            # ppt_master - safe fields only
+            ppt = config.get("ppt_master", {})
+            ppt_safe = {
+                "enabled": bool(ppt.get("enabled", True)),
+                "configured": bool(ppt.get("root", "")),
+            }
+
+            # News sources - read-only list from config
+            sources = []
+            raw_sources = config.get("rss", {}).get("sources", [])
+            if isinstance(raw_sources, list):
+                for src in raw_sources:
+                    if isinstance(src, dict):
+                        sources.append(
+                            {
+                                "name": src.get("name", ""),
+                                "type": src.get("type", "rss"),
+                                "enabled": bool(src.get("enabled", True)),
+                            }
+                        )
+
+            return HTTPStatus.OK, {
+                "llm": llm_safe,
+                "tts": tts_safe,
+                "agent": agent_safe,
+                "ppt_master": ppt_safe,
+                "sources": sources,
+            }
+        except Exception as e:
+            logger.exception("获取配置快照失败: %s", e)
             return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
 
     def _save_preferences(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1611,7 +1720,7 @@ class APIHandler:
             if not isinstance(script, str):
                 return HTTPStatus.BAD_REQUEST, {"error": "script 必须是字符串"}
 
-            from news_from_ai.production.state import get_item_state, save_script
+            from news_from_ai.production.state import get_item_state, load_scripts, save_script
 
             item_state = get_item_state(self.paths, item_id)
             if item_state is None:
@@ -1620,7 +1729,37 @@ class APIHandler:
             source_hash = item_state.source_hash
             if not source_hash:
                 source_hash = self._compute_item_source_hash(item_id)
-            save_script(self.paths, item_id, script, source_hash)
+
+            # v0.14.8: resolve target_length and output_purpose
+            # Manual save preserves existing values if body doesn't override
+            existing_scripts = load_scripts(self.paths)
+            prev_target_length = 200
+            prev_output_purpose = "daily_briefing"
+            if existing_scripts:
+                existing = next(
+                    (s for s in existing_scripts.items if s.item_id == item_id),
+                    None,
+                )
+                if existing is not None:
+                    prev_target_length = existing.target_length
+                    prev_output_purpose = existing.output_purpose
+
+            target_length = body.get("target_length", prev_target_length)
+            output_purpose = body.get("output_purpose", prev_output_purpose)
+            if isinstance(target_length, bool) or not isinstance(target_length, (int, float)):
+                return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是数字"}
+            target_length = max(50, min(2000, int(target_length)))
+            if not isinstance(output_purpose, str):
+                return HTTPStatus.BAD_REQUEST, {"error": "output_purpose 必须是字符串"}
+
+            save_script(
+                self.paths,
+                item_id,
+                script,
+                source_hash,
+                target_length=target_length,
+                output_purpose=output_purpose,
+            )
 
             from news_from_ai.production.stale import mark_stale_on_script_change
 
@@ -1647,12 +1786,23 @@ class APIHandler:
             force = body.get("force", False)
             if not isinstance(force, bool):
                 return HTTPStatus.BAD_REQUEST, {"error": "force 必须是布尔值"}
-            target_length = body.get("target_length", 200)
-            if isinstance(target_length, bool) or not isinstance(target_length, (int, float)):
-                return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是数字"}
-            if isinstance(target_length, float) and target_length != int(target_length):
-                return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是整数"}
-            target_length = int(target_length)
+
+            # v0.14.8: resolve target_length and output_purpose via priority chain
+            request_target_length = body.get("target_length")
+            if request_target_length is not None:
+                if isinstance(request_target_length, bool) or not isinstance(
+                    request_target_length, (int, float)
+                ):
+                    return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是数字"}
+                if isinstance(request_target_length, float) and request_target_length != int(
+                    request_target_length
+                ):
+                    return HTTPStatus.BAD_REQUEST, {"error": "target_length 必须是整数"}
+                request_target_length = int(request_target_length)
+
+            request_output_purpose = body.get("output_purpose")
+            if request_output_purpose is not None and not isinstance(request_output_purpose, str):
+                return HTTPStatus.BAD_REQUEST, {"error": "output_purpose 必须是字符串"}
 
             style = body.get("style", "news_anchor")
             if not isinstance(style, str):
@@ -1709,6 +1859,42 @@ class APIHandler:
                         "script": existing.to_dict(),
                     }
 
+            # v0.14.8: resolve script options via priority chain
+            from news_from_ai.features.production.script_options import (
+                load_user_preferences_for_script,
+                resolve_script_options,
+            )
+
+            user_prefs = load_user_preferences_for_script(self.paths.root)
+            project_sg = self.config.get("script_generation", {})
+
+            # Check if this item already has a script (regen detection)
+            is_regen = scripts is not None and any(s.item_id == item_id for s in scripts.items)
+
+            # Get previous values if this is a regen
+            prev_target = None
+            prev_purpose = None
+            if is_regen and scripts:
+                existing_s = next(
+                    (s for s in scripts.items if s.item_id == item_id),
+                    None,
+                )
+                if existing_s is not None:
+                    prev_target = existing_s.target_length
+                    prev_purpose = existing_s.output_purpose
+
+            resolved = resolve_script_options(
+                request_target_length=request_target_length,
+                request_output_purpose=request_output_purpose,
+                previous_target_length=prev_target,
+                previous_output_purpose=prev_purpose,
+                user_preferences=user_prefs,
+                project_config=project_sg,
+                is_regen=is_regen,
+            )
+            target_length = resolved["target_length"]
+            output_purpose = resolved["output_purpose"]
+
             translation = None
             translations = load_translations(self.paths)
             if translations:
@@ -1731,6 +1917,7 @@ class APIHandler:
                 self.paths,
                 target_length=target_length,
                 style=style,
+                output_purpose=output_purpose,
             )
             if result.get("status") != "done":
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {
@@ -2001,8 +2188,10 @@ class APIHandler:
 
             if not force:
                 bundle = check_ppt_bundle(self.paths)
-                if is_bundle_usable(bundle.status) and \
-                        state.ppt_outline_status in ("draft", "ready"):
+                if is_bundle_usable(bundle.status) and state.ppt_outline_status in (
+                    "draft",
+                    "ready",
+                ):
                     return HTTPStatus.OK, {
                         "status": "unchanged",
                         "message": "PPT 大纲已存在，无需重复生成",
@@ -2038,8 +2227,13 @@ class APIHandler:
                 thread = threading.Thread(
                     target=run_generate_ppt_outline,
                     args=(
-                        task_id, generation_id, self.paths, self.config,
-                        force, slide_mode, style_name,
+                        task_id,
+                        generation_id,
+                        self.paths,
+                        self.config,
+                        force,
+                        slide_mode,
+                        style_name,
                     ),
                     daemon=True,
                 )
@@ -2324,7 +2518,10 @@ class APIHandler:
                 thread = threading.Thread(
                     target=run_regenerate_image_prompts,
                     args=(
-                        task_id, generation_id, self.paths, self.config,
+                        task_id,
+                        generation_id,
+                        self.paths,
+                        self.config,
                     ),
                     daemon=True,
                 )

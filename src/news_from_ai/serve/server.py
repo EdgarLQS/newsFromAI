@@ -114,7 +114,8 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
                 self.wfile.write(audio_data)
                 return
 
-            handler = APIHandler(self.server.config, self.server.paths)  # type: ignore[attr-defined]
+            handler = APIHandler(self.server.config, self.server.paths,  # type: ignore[attr-defined]
+                                 self.server.serve_context)  # type: ignore[attr-defined]
             status_code, response = handler.handle_request("GET", self.path)
 
             self.send_response(status_code)
@@ -172,7 +173,8 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
 
-            handler = APIHandler(self.server.config, self.server.paths)  # type: ignore[attr-defined]
+            handler = APIHandler(self.server.config, self.server.paths,  # type: ignore[attr-defined]
+                                 self.server.serve_context)  # type: ignore[attr-defined]
             status_code, response = handler.handle_request("GET", self.path)
             self.send_response(status_code)
             if isinstance(response, str):
@@ -197,7 +199,8 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
                 body = {}
 
             server = self.server
-            handler = APIHandler(server.config, server.paths)  # type: ignore[attr-defined]
+            handler = APIHandler(server.config, server.paths,  # type: ignore[attr-defined]
+                                 server.serve_context)  # type: ignore[attr-defined]
             status_code, response = handler.handle_request("POST", self.path, body)
 
             self.send_response(status_code)
@@ -220,10 +223,25 @@ def _init_serve_context(config: dict[str, Any], paths: Any) -> Any:
 
     Returns the ServeContext instance.
     """
+    from news_from_ai.plugins.builtins import (
+        AgentPlugin,
+        InterestPlugin,
+        LLMPlugin,
+        PptExportPlugin,
+        TTSPlugin,
+    )
     from news_from_ai.serve.context import create_serve_context
     from news_from_ai.serve.router import register_routes
 
     context = create_serve_context(config, paths)
+
+    # Register built-in capabilities
+    context.registry.register("llm", "llm", LLMPlugin(config))
+    context.registry.register("tts", "tts", TTSPlugin(config))
+    context.registry.register("agent", "agent", AgentPlugin(config))
+    context.registry.register("ppt_export", "ppt_export", PptExportPlugin(config))
+    context.registry.register("interest", "interest", InterestPlugin(paths))
+
     register_routes(APIHandler, context)
     logger.info("ServeContext initialized with built-in plugins")
     return context

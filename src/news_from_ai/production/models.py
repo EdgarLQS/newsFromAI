@@ -314,6 +314,8 @@ class EventScript:
     style: str = "news_anchor"
     source_hash: str = ""
     updated_at: str = ""
+    target_length: int = 200  # v0.14.8: 本次生成使用的目标字数
+    output_purpose: str = "daily_briefing"  # v0.14.8: 本次生成使用的用途
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -323,6 +325,8 @@ class EventScript:
             "style": self.style,
             "source_hash": self.source_hash,
             "updated_at": self.updated_at,
+            "target_length": self.target_length,
+            "output_purpose": self.output_purpose,
         }
 
     @classmethod
@@ -331,6 +335,15 @@ class EventScript:
             raise TypeError(
                 f"EventScript.from_dict: expected dict, got {type(data).__name__}"
             )
+        # v0.14.8 backward compat: missing target_length/output_purpose use defaults
+        target_length = data.get("target_length", 200)
+        if isinstance(target_length, (int, float)) and not isinstance(target_length, bool):
+            target_length = max(50, min(2000, int(target_length)))
+        else:
+            target_length = 200
+
+        output_purpose = str(data.get("output_purpose", "daily_briefing")) or "daily_briefing"
+
         return cls(
             item_id=_ensure_str(data.get("item_id", ""), "item_id"),
             script=_ensure_str(data.get("script", ""), "script"),
@@ -338,6 +351,8 @@ class EventScript:
             style=_ensure_str(data.get("style", "news_anchor"), "style"),
             source_hash=_ensure_str(data.get("source_hash", ""), "source_hash"),
             updated_at=_ensure_str(data.get("updated_at", ""), "updated_at"),
+            target_length=target_length,
+            output_purpose=output_purpose,
         )
 
 
