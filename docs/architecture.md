@@ -4,95 +4,101 @@
 
 ## 系统目标
 
-系统用于生成每日 AI 资讯播报，从采集到筛选、播报稿、音频和 PPT 项目包形成完整闭环。
+系统目标从“每日 AI 资讯播报与 PPT 制作闭环”调整为“信息获取与整合工作台”。
 
-## 四层模型
+`newsFromAI` 的核心职责是把分散来源中的 AI 相关信息采集回来，经过清洗、去重、分类、本地化、人工筛选和主题整合，形成可追溯、可复用的信息材料包。
+
+播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包。
+
+## 核心数据流
 
 ```text
+来源层
+  -> config.yaml / config.local.yaml
+  -> source status / source health
+
 采集层
   -> data/YYYY-MM-DD/raw.json
 
 整理层
   -> data/YYYY-MM-DD/candidate.json
 
-本地化层
+理解层
   -> data/YYYY-MM-DD/localized_candidate.json
 
-展示层
+评审层
+  -> output/YYYY-MM-DD/review_decisions.json
   -> output/YYYY-MM-DD/selected.json
-  -> output/YYYY-MM-DD/ppt.html
-  -> output/YYYY-MM-DD/script.md
-  -> output/YYYY-MM-DD/script_parts.json
-  -> output/YYYY-MM-DD/audio.mp3
 
-制作层（v0.13）
+整合层（v0.15 目标主线）
+  -> output/YYYY-MM-DD/synthesis_pack.json
+  -> output/YYYY-MM-DD/topic_index.json
+  -> output/YYYY-MM-DD/evidence_index.json
+
+输出适配器（兼容能力）
   -> output/YYYY-MM-DD/production_state.json
   -> output/YYYY-MM-DD/event_translations.json
   -> output/YYYY-MM-DD/event_scripts.json
-
-PPT 大纲层（v0.14）
+  -> output/YYYY-MM-DD/script.md
+  -> output/YYYY-MM-DD/script_parts.json
+  -> output/YYYY-MM-DD/audio.mp3
+  -> output/YYYY-MM-DD/ppt.html
   -> output/YYYY-MM-DD/ppt_outline.json
   -> output/YYYY-MM-DD/image_prompts.json
   -> output/YYYY-MM-DD/ppt_style.json
-
-选题与设置层（v0.14.7）
-  -> data/user_preferences.json
-  -> output/YYYY-MM-DD/review_decisions.json
 ```
 
 ## 各层职责
 
+来源层：
+
+- 来源定义在 `config.yaml`，本机覆盖项在 `config.local.yaml`。
+- 支持 RSS / Web / API 来源。
+- v0.15 后来源是产品的一等对象，需要展示名称、类型、启用状态、最近采集结果和配置说明。
+- Web 设置页可以展示只读来源清单和状态，但不通过 Web 随意编辑来源规则，避免把复杂配置写坏。
+
 采集层：
 
-- 来源定义在 `config.yaml`
-- 支持 RSS / Web / API 来源
-- 输出完整原始抓取结果，不在这一层做内容裁剪
-- 已增强 feed 素材提取：作者、标签、正文片段、外链和图片候选（v0.10）
+- 输出完整原始抓取结果到 `raw.json`。
+- 不在这一层做内容裁剪。
+- 已增强 feed 素材提取：作者、标签、正文片段、外链和图片候选。
 
 整理层：
 
-- 去重、聚类、打分、分类
-- 产出 20 到 30 条左右的候选池
-- 维护 `raw -> candidate -> selected` 的清晰边界
-- 候选池保持轻量，只保留素材提示和摘录，不承载全文资料库
+- 去重、聚类、打分、分类。
+- 产出 20 到 30 条左右的候选池。
+- 维护 `raw -> candidate -> selected` 的清晰边界。
+- 候选池保持轻量，只保留素材提示和摘录，不承载全文资料库。
 
-本地化层：
+理解层：
 
-- 为英文内容生成 `display_title` 和 `display_summary`
-- 维护 `translation_status`
-- 逐条降级，单条失败不阻断整批流程
+- 为英文内容生成 `display_title` 和 `display_summary`。
+- 维护 `translation_status`。
+- 逐条降级，单条失败不阻断整批流程。
+- 保留 tags、authors、content_excerpt、external_links、image_candidates 等可用于整合的信息材料。
 
-展示层：
+评审层：
 
-- 根工作台 `/` 作为唯一人工入口，负责采集、整理、本地化、选题和保存选择
-- 选题工作台（v0.14.7）采用三列布局：左侧筛选面板（类别/标签/兴趣）→ 中间候选列表（兴趣徽章、决策按钮）→ 右侧预览面板
-- 选题决策通过 SelectionService 保存到 `review_decisions.json`，发布时合并到 `selected.json`
-- 兴趣匹配通过 InterestMatcher 基于标签权重打分（0-10），blocked_tags 标签自动扣 5 分
-- 生成 PPT HTML、播报稿、音频
-- 导出 `ppt-master` 项目包，并跟踪 PPT 产物状态
+- 根工作台 `/` 作为默认人工入口，负责采集、整理、理解、筛选和保存选择。
+- 三列布局继续保留：左侧筛选面板（来源/主题/标签/兴趣）→ 中间候选列表 → 右侧预览与证据链。
+- 选题决策通过 SelectionService 保存到 `review_decisions.json`，发布时合并到 `selected.json`。
+- 兴趣匹配通过 InterestMatcher 基于标签权重打分（0-10），blocked_tags 标签自动扣 5 分。
+- `selected.json` 的产品语义从“进入制作页的新闻”调整为“进入信息整合包的人工确认信息”。
 
-制作层（v0.13）：
+整合层：
 
-- `production_state.json` 管理制作项目状态（翻译、稿件、确认、总稿）
-- `event_translations.json` 存储单条新闻翻译结果
-- `event_scripts.json` 存储单条播报稿
+- v0.15 的新增主线。
+- 基于 `selected.json`、`localized_candidate.json` 和素材字段生成信息整合包。
+- 输出主题、事实、来源证据、未解问题和推荐用途。
+- 不承诺最终文体，不直接生成文章、PPT、音频或视频。
+- 需要支持 LLM 路径和规则降级路径；LLM 失败不应阻断最小可用的信息包生成。
 
-PPT 大纲层（v0.14）：
+输出适配器：
 
-- `ppt_outline.json` 存储 PPT 内容结构（slides、消息、要点）
-- `image_prompts.json` 存储每页的视觉提示词（中英文）
-- `ppt_style.json` 存储风格规范（颜色、字体、视觉规则）
-- 状态统一由 `production_state.ppt_outline_status` 管理（not_started/draft/ready/stale/failed）
-
-选题与设置层（v0.14.7）：
-
-- 核心服务：SelectionService（保存决策、发布选择、候选快照校验）、InterestMatcher（标签权重评分）
-- `review_decisions.json` 存储评选决策列表（含 selection_generation_id），与 selected.json 保持一致性
-- `user_preferences.json` 存储用户偏好（兴趣权重、屏蔽标签、播报稿预设）
-- 多文件一致性协议：`review_decisions.json` ↔ `selected.json` ↔ `production_state.json` 共享 selection_generation_id
-- 设置页 `/settings` 提供 7 个标签页：兴趣偏好、大模型、语音、Agent、PPT 导出、播报稿、新闻来源
-- 配置优先级链：`config.yaml` → `config.local.yaml` → `data/user_preferences.json`
-- `save_config_local()` 仅写入 CONFIG_LOCAL_WHITELIST 白名单内的 key，防止非法 key 污染配置
+- 现有 `/production`、播报稿、音频、PPT、`ppt-master` 导出继续保留兼容。
+- 这些能力不再作为首页默认主流程。
+- UI 上应弱化为“输出适配器 / 旧流程 / 可选后续处理”。
+- 后续如果独立下游项目成熟，再考虑迁出相关页面和 API。
 
 ## 关键数据与状态
 
@@ -106,7 +112,12 @@ PPT 大纲层（v0.14）：
 - `display_title`
 - `display_summary`
 - `translation_status`
-- `v0.10` 已新增轻量素材提示：`authors`、`tags`、`has_materials`、`content_excerpt`
+- `authors`
+- `tags`
+- `has_materials`
+- `content_excerpt`
+- `external_links`
+- `image_candidates`
 
 候选统计字段：
 
@@ -115,36 +126,41 @@ PPT 大纲层（v0.14）：
 - `event_status_distribution`
 - `category_distribution`
 
-音频状态：
+评审状态：
 
-- 输入基于 `script_parts.json`
-- `audio_manifest.json` 记录分段状态和 `script_parts_hash`
-- 输入变更时不复用旧音频
+- `review_decisions.json` 存储人工决策列表，包含 `selection_generation_id`。
+- `selected.json` 存储人工确认进入整合的信息集合。
+- 多文件一致性协议继续依赖 `selection_generation_id` 防止快照过期。
 
-PPT 状态：
+信息整合状态（v0.15 目标）：
 
-- `newsFromAI` 只负责内容、项目包和状态检查
-- `ppt-master` 负责 SVG、后处理和 `pptx`
-- 当前状态会区分 `ready_for_generation`、`svg_ready`、`pptx_ready`、`stale_pptx`、`stale_svg`
+- `synthesis_pack.json` 是主交付物。
+- `topic_index.json` 存储主题聚合与 item 映射。
+- `evidence_index.json` 存储事实、来源 item、URL 和摘录的对应关系。
+- 信息包生成状态可以进入 `synthesis_state` 或独立轻量状态文件；不要复用 `production_state.json` 作为权威状态。
 
-PPT 分析素材：
+音频状态（兼容）：
 
-- 当前项目包使用 `analysis/news_context.json` 作为 PPT 分析入口
-- `v0.10` 已增强该文件（tags/authors/content_excerpt/external_links/image_candidates）
-- 图片候选只做 URL 和元数据记录，不默认下载图片
+- 输入基于 `script_parts.json`。
+- `audio_manifest.json` 记录分段状态和 `script_parts_hash`。
+- 输入变更时不复用旧音频。
+
+PPT 状态（兼容）：
+
+- `newsFromAI` 只负责历史内容、项目包和状态检查。
+- `ppt-master` 负责 SVG、后处理和 `pptx`。
+- 当前状态会区分 `ready_for_generation`、`svg_ready`、`pptx_ready`、`stale_pptx`、`stale_svg`。
 
 ## 当前推荐工作流
 
 1. `news-ai serve --date YYYY-MM-DD`
-2. 在根工作台执行 `collect -> curate -> localize`
-3. 浏览候选池（带兴趣评分🌠），对每条新闻做决策（`added` / `not_interested` / `later`）
-4. 点击"保存选择"发布到 `selected.json`（自动进入制作页 `/production`）
-5. 在 `/production` 页完成：翻译 → 生成播报稿 → 确认每条新闻
-6. 生成总播报稿（`script.md` + `script_parts.json`）
-7. 生成 PPT 大纲与图片提示词（`ppt_outline.json` + `image_prompts.json`）
-8. 生成 `ppt.html`
-9. 如需音频，生成 `audio.mp3`
-10. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
+2. 在根工作台执行 `collect -> curate -> localize/understand`
+3. 浏览候选池，按来源、主题、标签和兴趣筛选信息。
+4. 对每条信息做决策：`加入整合` / `不相关` / `稍后看` / `标记重点`。
+5. 保存选择到 `selected.json`。
+6. 生成信息整合包：`synthesis_pack.json`、`topic_index.json`、`evidence_index.json`。
+7. 根据需要，把信息整合包交给独立下游项目生成文章、PPT、播客、视频或知识库条目。
+8. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
 
 ## v0.14.8 API 路由架构
 
@@ -173,25 +189,40 @@ GET  /api/production/state        -> production.py (指向 handlers)
 
 未显式注册的路由回退到 handlers.py 的兼容分支。
 
+## v0.15 目标 API
+
+```text
+GET  /api/sources/status          -> sources.py
+GET  /api/synthesis/state         -> synthesis.py
+POST /api/synthesis/build         -> synthesis.py
+GET  /api/synthesis/pack          -> synthesis.py
+POST /api/synthesis/topic-note    -> synthesis.py
+```
+
+API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON；来源校验、整合规则、证据链构造和状态落盘应进入 service。
+
 ## 关键设计决策
 
-- 配置态和运行态分离：人工配置留在 `config.yaml`，自动状态进入 SQLite。
+- `newsFromAI` 的核心产品边界是信息材料生产，不是内容成品生产。
+- 配置态和运行态分离：人工配置留在 `config.yaml`，自动状态进入数据目录或轻量状态文件。
 - 候选 schema 稳定优先，下游逻辑尽量依赖 schema 而不是上游临时细节。
 - 素材增强优先利用 RSS feed 已有字段，不默认抓全文网页。
 - 工作台所有写操作共享同一把写任务锁，避免文件竞争。
 - 自动流程允许部分完成，使用明确状态表达 `partial`、`failed`、`stale_*` 等情况。
+- 信息整合包必须尽量保留证据链，避免只产出不可追溯的摘要。
+- `selected.json` 继续作为人工确认集合，但产品语义调整为“进入信息整合”。
+- `synthesis_pack.json` 不应依赖 `production_state.json` 作为权威状态。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
-- v0.14 根工作台与制作页职责拆分：根工作台只负责采集/整理/选题，制作能力统一归属 `/production`。
-- v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，`ppt_outline.json` 不含 outline_status 字段。
+- v0.14 根工作台与制作页职责拆分继续保留，但 v0.15 后制作页降级为输出适配器。
+- v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，仅对旧输出流程有效。
 - v0.14 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
 - v0.14.7 选题决策使用 SelectionService，候选池快照校验确保决策不过期。
 - v0.14.7 兴趣匹配基于标签权重评分（0-10），blocked_tags 自动扣 5 分。
 - v0.14.7 配置文件写入采用白名单（CONFIG_LOCAL_WHITELIST），防止非法 key 污染 config.local.yaml。
 - v0.14.7 `config.local.yaml` 优先级高于 `config.yaml`：`config.yaml` → `config.local.yaml` → `user_preferences.json`。
-- v0.14.7 根工作台采用三列布局（筛选/候选/预览），移动端适配待补充。
 - v0.14.7 静态文件服务采用 MIME 白名单，路径遍历通过 `Path.resolve()` + 前缀检查防御。
 - v0.14.8 偏好 API 采用部分更新合并策略：只提交变更的 section，未出现的 section 保留原值。
-- v0.14.8 稿件参数采用五级优先级链：请求值 → 条目上次值（仅重新生成） → 用户默认值 → 项目默认值 → 兼容默认值（200 / daily_briefing）。
+- v0.14.8 稿件参数采用五级优先级链：请求值 → 条目上次值（仅重新生成） → 用户默认值 → 项目默认值 → 兼容默认值（200 / daily_briefing）。该链路属于输出适配器兼容能力。
 - v0.14.8 路由采用注册表分发系统（EXACT + PREFIX 匹配），不再依赖 if/elif 链。
 - v0.14.8 PluginRegistry 注册 5 个内置能力（llm/tts/agent/ppt_export/interest），统一 `describe/check` 接口。
 - v0.14.8 配置快照不返回 API Key、绝对路径或命令路径，保证 Web 响应安全。
@@ -199,12 +230,12 @@ GET  /api/production/state        -> production.py (指向 handlers)
 
 ## 当前已知风险
 
+- 新的 `synthesis_pack.json`、`topic_index.json`、`evidence_index.json` 尚未实现，当前仍停留在计划阶段。
+- 首页文案和按钮仍可能保留“日报 / 制作页 / PPT / 音频”等旧主线语义，需要在 v0.15 批次 B 中收口。
+- `/production`、PPT、音频能力仍可用，但如果继续放在默认入口，会干扰“信息获取与整合”的产品定位。
 - `v0.9.1` 真实链路尚未完全验收。
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。
 - README 与协作文档必须始终同步当前版本状态，避免入口信息滞后。
-- v0.14 PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
-- `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
-- `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长。
-- v0.14.8 `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于 v0.15+ 优化。
+- v0.14.8 `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
 - v0.14.8 生产页 JS 已升级为 ES module + 事件委托，移除所有内联 onclick。仍保留的 `window._transTabData` 模式后续可通过 Reactivity 或 Store 模式替代。
 - v0.14.8 的浏览器真实验收未自动化，仍需手动验证 hash 导航、任务轮询恢复和阶段切换。
