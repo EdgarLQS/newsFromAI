@@ -77,7 +77,7 @@ HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 ```bash
 ./status.sh              # 查看服务状态
 ./stop.sh                # 停止服务
-doctor.sh                # 诊断环境问题
+./doctor.sh              # 诊断环境问题
 ```
 
 自动采集与整理：
