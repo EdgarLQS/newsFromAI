@@ -181,6 +181,21 @@ def _normalize_preferences(data: dict[str, Any]) -> dict[str, Any]:
         normalized_sg["default_purpose"] = str(sg.get("default_purpose", "daily_briefing"))
         normalized_sg["default_target_length"] = _safe_int(sg.get("default_target_length"), 200)
         prefs["script_generation"] = normalized_sg
+    if "synthesis" in data and isinstance(data["synthesis"], dict):
+        syn = data["synthesis"]
+        prefs["synthesis"] = {
+            "max_topics": max(1, min(50, _safe_int(syn.get("max_topics"), 10))),
+            "facts_per_topic": max(1, min(20, _safe_int(syn.get("facts_per_topic"), 5))),
+            "summary_length": max(50, min(1000, _safe_int(syn.get("summary_length"), 200))),
+            "keep_open_questions": bool(syn.get("keep_open_questions", True)),
+            "evidence_strictness": (
+                syn.get("evidence_strictness", "moderate")
+                if syn.get("evidence_strictness", "moderate") in ("strict", "moderate", "loose")
+                else "moderate"
+            ),
+            "allow_llm_merge": bool(syn.get("allow_llm_merge", True)),
+            "enable_fallback": bool(syn.get("enable_fallback", True)),
+        }
     return prefs
 
 
@@ -228,6 +243,39 @@ def _validate_preferences(preferences: dict[str, Any]) -> dict[str, Any]:
         result["script_generation"] = {
             "default_purpose": "daily_briefing",
             "default_target_length": 200,
+        }
+
+    # synthesis: information integration pack configuration
+    syn = preferences.get("synthesis", {})
+    if syn is not None and isinstance(syn, dict):
+        result["synthesis"] = {
+            "max_topics": max(
+                1, min(50, _safe_int(syn.get("max_topics"), 10))
+            ),
+            "facts_per_topic": max(
+                1, min(20, _safe_int(syn.get("facts_per_topic"), 5))
+            ),
+            "summary_length": max(
+                50, min(1000, _safe_int(syn.get("summary_length"), 200))
+            ),
+            "keep_open_questions": bool(syn.get("keep_open_questions", True)),
+            "evidence_strictness": (
+                syn.get("evidence_strictness", "moderate")
+                if syn.get("evidence_strictness", "moderate") in ("strict", "moderate", "loose")
+                else "moderate"
+            ),
+            "allow_llm_merge": bool(syn.get("allow_llm_merge", True)),
+            "enable_fallback": bool(syn.get("enable_fallback", True)),
+        }
+    else:
+        result["synthesis"] = {
+            "max_topics": 10,
+            "facts_per_topic": 5,
+            "summary_length": 200,
+            "keep_open_questions": True,
+            "evidence_strictness": "moderate",
+            "allow_llm_merge": True,
+            "enable_fallback": True,
         }
 
     return result

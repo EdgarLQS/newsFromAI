@@ -58,6 +58,12 @@ function initSettings() {
 
   // LLM preset change
   $('#llmPreset')?.addEventListener('change', onLLMPresetChange);
+
+  // Synthesis save
+  $('#btnSaveSynthesis')?.addEventListener('click', saveSynthesisConfig);
+
+  // Load advanced capability status
+  loadCapabilityStatus();
 }
 
 async function loadPreferences() {
@@ -442,6 +448,57 @@ function renderNewsSources(sources) {
   html += '</tbody>';
   table.innerHTML = html;
   container.appendChild(table);
+}
+
+async function saveSynthesisConfig() {
+  try {
+    // Load existing preferences
+    const prefsData = await apiGet('/api/settings/preferences');
+    const prefs = prefsData.preferences || {};
+
+    // Merge synthesis settings
+    prefs.synthesis = {
+      max_topics: parseInt($('#synthesisMaxTopics')?.value) || 10,
+      facts_per_topic: parseInt($('#synthesisFactsPerTopic')?.value) || 5,
+      summary_length: parseInt($('#synthesisSummaryLength')?.value) || 200,
+      keep_open_questions: $('#synthesisKeepQuestions')?.checked ?? true,
+      evidence_strictness: $('#synthesisEvidenceStrictness')?.value || 'moderate',
+      allow_llm_merge: $('#synthesisAllowLLMMerge')?.checked ?? true,
+      enable_fallback: $('#synthesisEnableFallback')?.checked ?? true,
+    };
+
+    await apiPost('/api/settings/preferences', { preferences: prefs });
+    showToast('信息整合配置已保存', 'success');
+  } catch (err) {
+    showToast('保存失败: ' + err.message, 'error');
+  }
+}
+
+async function loadCapabilityStatus() {
+  try {
+    const data = await apiGet('/api/capabilities');
+    const container = $('#capabilityStatus');
+    if (!container) return;
+
+    const statusList = [];
+    for (const [key, cap] of Object.entries(data)) {
+      if (key === 'readiness') continue;
+      const icon = cap.status === 'configured' || cap.status === 'ok' ? '✅' : '⚠️';
+      const name = cap.name || key;
+      statusList.push(`<div style="margin-bottom: 8px;">${icon} <strong>${escapeHtml(name)}</strong>: ${escapeHtml(cap.message || cap.status)}</div>`);
+    }
+
+    if (statusList.length === 0) {
+      container.innerHTML = '<p style="color: #9ca3af;">未检测到配置的能力</p>';
+    } else {
+      container.innerHTML = statusList.join('');
+    }
+  } catch (err) {
+    const container = $('#capabilityStatus');
+    if (container) {
+      container.innerHTML = `<p style="color: #ef4444;">加载能力状态失败: ${escapeHtml(err.message)}</p>`;
+    }
+  }
 }
 
 function escapeHtml(str) {

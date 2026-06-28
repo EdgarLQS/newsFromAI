@@ -25,6 +25,8 @@ const state = {
     category: "all",
     tag: "all",
     interest: "all",
+    source: "all",
+    status: "all",
   },
   // Preview state
   preview: {
@@ -61,6 +63,7 @@ function bindEvents() {
   byId("btnRunCurate").addEventListener("click", () => runStep("curate"));
   byId("btnRunLocalize").addEventListener("click", () => runStep("localize"));
   byId("btnSaveSelection").addEventListener("click", saveSelection);
+  byId("btnBuildSynthesis").addEventListener("click", buildSynthesis);
 
   byId("advancedToggle").addEventListener("click", () => {
     byId("advancedContent").classList.toggle("show");
@@ -78,6 +81,8 @@ function bindEvents() {
 
   // Delegate checkbox / candidate-item clicks
   const candidateList = byId("candidateList");
+  const previewContent = byId("previewContent");
+  bindDecisionActionDelegation(previewContent, saveDecision);
   candidateList.addEventListener("change", (e) => {
     if (e.target.classList.contains("candidate-checkbox")) {
       const itemId = e.target.dataset.id;
@@ -102,6 +107,19 @@ function bindEvents() {
     }
   });
 
+  const sourceFilters = byId("sourceFilters");
+  if (sourceFilters) {
+    sourceFilters.addEventListener("click", (event) => {
+      const button = event.target.closest(".filter-btn");
+      if (!button) return;
+      state.filters.source = button.dataset.source || "all";
+      sourceFilters.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn === button);
+      });
+      renderCandidateList();
+    });
+  }
+
   const interestFilters = byId("interestFilters");
   if (interestFilters) {
     interestFilters.addEventListener("click", (event) => {
@@ -114,6 +132,37 @@ function bindEvents() {
       renderCandidateList();
     });
   }
+
+  const statusFilters = byId("statusFilters");
+  if (statusFilters) {
+    statusFilters.addEventListener("click", (event) => {
+      const button = event.target.closest(".filter-btn");
+      if (!button) return;
+      state.filters.status = button.dataset.status || "all";
+      statusFilters.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn === button);
+      });
+      renderCandidateList();
+    });
+  }
+
+  // Preview tab switching
+  const previewTabs = document.querySelectorAll(".preview-tab");
+  previewTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      previewTabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const tabName = tab.dataset.tab;
+      if (tabName === "synthesis") {
+        renderSynthesisPreview();
+      } else {
+        // Re-render detail if an item is selected
+        if (state.preview.itemId) {
+          showPreview(state.preview.itemId);
+        }
+      }
+    });
+  });
 }
 
 // ─── Polling ──────────────────────────────────────────────
@@ -161,8 +210,7 @@ async function loadStatus() {
       candidate_json: "statusCandidate",
       localized_candidate_json: "statusLocalized",
       selected_json: "statusSelected",
-      ppt_html: "statusPpt",
-      audio_mp3: "statusAudio",
+      has_synthesis: "statusSynthesis",
     };
     for (const [key, id] of Object.entries(mapping)) {
       const el = document.getElementById(id);
@@ -184,6 +232,8 @@ async function loadStatus() {
     ) {
       loadCandidate();
     }
+
+    setSynthesisButtonState(!!data.artifacts.has_selection);
 
     // Update pipeline task status
     updateTaskStatus(data);
@@ -306,10 +356,26 @@ function disableWriteButtons(disabled) {
     "btnRunCurate",
     "btnRunLocalize",
     "btnSaveSelection",
+    "btnBuildSynthesis",
   ];
   ids.forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
+  });
+}
+
+export function setSynthesisButtonState(hasSelection) {
+  const synBtn = document.getElementById("btnBuildSynthesis");
+  if (synBtn) synBtn.disabled = !hasSelection;
+}
+
+export function bindDecisionActionDelegation(container, onDecision) {
+  if (!container || typeof container.addEventListener !== "function") return;
+  container.addEventListener("click", (e) => {
+    const decisionBtn = e?.target?.closest?.("[data-action]");
+    if (decisionBtn && decisionBtn.dataset.action && decisionBtn.dataset.id) {
+      onDecision(decisionBtn.dataset.id, decisionBtn.dataset.action);
+    }
   });
 }
 
@@ -379,10 +445,15 @@ async function loadCandidate() {
     state.candidate.loading = false;
     state.selection.items.clear();
 
+    // Populate source filters dynamically
+    populateSourceFilters(data);
+
     const workbenchArea = document.getElementById("workbenchMainArea");
     if (workbenchArea) workbenchArea.style.display = "grid";
-    document.getElementById("candidateCard").style.display = "block";
-    document.getElementById("previewCard").style.display = "block";
+    const candidateCard = document.getElementById("candidateCard");
+    if (candidateCard) candidateCard.style.display = "block";
+    const previewCard = document.getElementById("previewCard");
+    if (previewCard) previewCard.style.display = "block";
     renderCandidateList();
     renderHealthCard();
   } catch (err) {
@@ -390,8 +461,10 @@ async function loadCandidate() {
     if (err.message?.includes("404")) {
       state.candidate.data = null;
       state.decisions = null;
-      document.getElementById("candidateCard").style.display = "none";
-      document.getElementById("previewCard").style.display = "none";
+      const cc = document.getElementById("candidateCard");
+      if (cc) cc.style.display = "none";
+      const pc = document.getElementById("previewCard");
+      if (pc) pc.style.display = "none";
       const workbenchArea = document.getElementById("workbenchMainArea");
       if (workbenchArea) workbenchArea.style.display = "none";
     } else {
@@ -400,6 +473,40 @@ async function loadCandidate() {
       renderCandidateList();
     }
   }
+}
+
+// ─── Populate Source Filters from candidate data ──────────
+
+function populateSourceFilters(data) {
+  const sourceFilterContainer = document.getElementById("sourceFilters");
+  if (!sourceFilterContainer) return;
+  const items = [];
+  for (const category of Object.values(data.categories)) {
+    if (category.items) {
+      for (const item of category.items) {
+        if (item?.source_name && !items.includes(item.source_name)) {
+          items.push(item.source_name);
+        }
+      }
+    }
+  }
+  // Keep the "全部" button, add dynamic ones
+  const allBtn = sourceFilterContainer.querySelector('[data-source="all"]');
+  sourceFilterContainer.innerHTML = "";
+  const allClone = allBtn || document.createElement("button");
+  if (!allBtn) {
+    allClone.className = "filter-btn active";
+    allClone.dataset.source = "all";
+    allClone.textContent = "全部";
+  }
+  sourceFilterContainer.appendChild(allClone);
+  items.sort().forEach((name) => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn";
+    btn.dataset.source = name;
+    btn.textContent = name;
+    sourceFilterContainer.appendChild(btn);
+  });
 }
 
 // ─── Render Interest Badge ─────────────────────────────────
@@ -423,15 +530,15 @@ function renderInterestBadge(item) {
 function renderDecisionButtons(item) {
   const itemId = item.id;
   const decision = state.decisions?.[itemId] || "none";
-  const addedCls = decision === "added" ? "decision-btn active" : "decision-btn";
-  const notIntCls = decision === "not_interested" ? "decision-btn active" : "decision-btn";
-  const laterCls = decision === "later" ? "decision-btn active" : "decision-btn";
+  const addedCls = decision === "added" ? "decision-btn added active" : "decision-btn added";
+  const notIntCls = decision === "not_interested" ? "decision-btn not-interested active" : "decision-btn not-interested";
+  const laterCls = decision === "later" ? "decision-btn later active" : "decision-btn later";
 
   return `
     <div class="decision-actions">
-      <button class="${addedCls}" data-action="added" data-id="${escapeAttr(itemId)}" title="加入后续制作">✅ 加入</button>
-      <button class="${notIntCls}" data-action="not_interested" data-id="${escapeAttr(itemId)}" title="不感兴趣">🚫 跳过</button>
-      <button class="${laterCls}" data-action="later" data-id="${escapeAttr(itemId)}" title="稍后看">⏰ 稍后</button>
+      <button class="${addedCls}" data-action="added" data-id="${escapeAttr(itemId)}" title="加入信息整合包">✅ 加入整合</button>
+      <button class="${notIntCls}" data-action="not_interested" data-id="${escapeAttr(itemId)}" title="不感兴趣，不加入整合">🚫 不相关</button>
+      <button class="${laterCls}" data-action="later" data-id="${escapeAttr(itemId)}" title="稍后考虑">⏰ 稍后看</button>
     </div>`;
 }
 
@@ -470,8 +577,21 @@ function renderCandidateList() {
 
   const filteredItems = items.filter((item) => {
     if (!item) return false;
+    if (!item) return false;
     const interest = item.interest_level || "not_interested";
     if (state.filters.interest !== "all" && interest !== state.filters.interest) {
+      return false;
+    }
+    // Source filter
+    if (state.filters.source !== "all" && item.source_name !== state.filters.source) {
+      return false;
+    }
+    // Status filter: "added" = decision is added, "pending" = no decision yet
+    const itemDec = state.decisions?.[item.id] || "";
+    if (state.filters.status === "added" && itemDec !== "added") {
+      return false;
+    }
+    if (state.filters.status === "pending" && itemDec) {
       return false;
     }
     return true;
@@ -521,8 +641,8 @@ function renderCandidateList() {
       // Show decision status if exists
       let decisionBadge = "";
       if (existingDec) {
-        const decLabels = { added: "✅ 已加入", not_interested: "🚫 跳过", later: "⏰ 稍后看" };
-        decisionBadge = `<span class="decision-badge" data-decision="${existingDec.decision}">${decLabels[existingDec.decision] || existingDec.decision}</span>`;
+        const decLabels = { added: "✅ 已加入整合", not_interested: "🚫 不相关", later: "⏰ 稍后看" };
+        decisionBadge = `<span class="decision-badge" data-decision="${escapeAttr(existingDec)}">${decLabels[existingDec] || escapeHtml(existingDec)}</span>`;
       }
 
       return `
@@ -544,7 +664,7 @@ function renderCandidateList() {
               <div class="candidate-meta">
                 <span>📰 ${escapeHtml(item.source_name)}</span>
                 <span class="badge badge-${item.priority_label}">${escapeHtml(item.priority_label)}</span>
-                <span class="badge badge-${item.event_status}">${eventStatusText}</span>
+                <span class="badge badge-${(item.event_status || "new").replace(/_update$/, "")}">${eventStatusText}</span>
                 ${item.multi_sources?.length > 0 ? `<span>📊 ${item.multi_sources.length} 源</span>` : ""}
                 ${decisionBadge}
               </div>
@@ -658,7 +778,7 @@ async function saveDecision(itemId, action) {
     const data = await apiPost("/api/selection/decision", {
       item_id: itemId,
       decision: action,
-      reason: action === "added" ? "适合制作" : action === "not_interested" ? "不感兴趣" : "稍后看",
+      reason: action === "added" ? "适合整合" : action === "not_interested" ? "不感兴趣" : "稍后看",
     });
     // Reload candidates to reflect updated decisions
     await loadCandidate();
@@ -691,9 +811,12 @@ function showPreview(itemId) {
 
   const displayTitle = item.display_title || item.title;
   const displaySummary = item.display_summary || item.summary;
-  const tags = [...(item.tags || []), ...(item.classifiers || [])].join(", ");
+  const tags = [...(item.tags || []), ...(item.classifiers || [])];
+  const authors = item.authors || [];
   const interestBadge = renderInterestBadge(item);
   const decisionBtns = renderDecisionButtons(item);
+  const extLinks = item.external_links || [];
+  const imgCandidates = item.image_candidates || [];
 
   container.innerHTML = `
     <div class="preview-detail">
@@ -701,10 +824,14 @@ function showPreview(itemId) {
       <div class="preview-meta">
         <span>📰 ${escapeHtml(item.source_name)}</span>
         ${item.published_at ? `<span>📅 ${escapeHtml(item.published_at)}</span>` : ""}
-        ${tags ? `<span>🏷️ ${escapeHtml(tags)}</span>` : ""}
+        ${tags.length ? `<span>🏷️ ${escapeHtml(tags.join(", "))}</span>` : ""}
+        ${authors.length ? `<span>✍️ ${escapeHtml(authors.join(", "))}</span>` : ""}
       </div>
       <div class="preview-summary">${escapeHtml(displaySummary)}</div>
+      ${item.content_excerpt ? `<div class="preview-excerpt"><strong>内容摘要:</strong><br>${escapeHtml(item.content_excerpt)}</div>` : ""}
       ${item.interest_reason ? `<div class="preview-reason"><strong>推荐理由:</strong> ${escapeHtml(item.interest_reason)}</div>` : ""}
+      ${extLinks.length ? `<div class="preview-links"><strong>🔗 外部链接:</strong> ${extLinks.map(l => escapeHtml(l)).join(", ")}</div>` : ""}
+      ${imgCandidates.length ? `<div class="preview-images"><strong>🖼️ 图片候选:</strong> ${imgCandidates.length} 张</div>` : ""}
       <div class="preview-actions">
         ${decisionBtns}
       </div>
@@ -722,7 +849,7 @@ function updateSaveButton() {
 
   btn.disabled = count === 0;
   if (count === 0) {
-    hint.textContent = "请选择 3-8 条新闻进行播报";
+    hint.textContent = "请选择 3-8 条信息进行整合";
   } else if (count < 3) {
     hint.textContent = `已选择 ${count} 条（建议 3-8 条）`;
   } else if (count > 8) {
@@ -749,18 +876,8 @@ async function saveSelection() {
     state.selection.items.clear();
     renderCandidateList();
 
-    // Show production link
-    let prodLink = document.getElementById("productionDetailLink");
-    if (!prodLink) {
-      prodLink = document.createElement("a");
-      prodLink.id = "productionDetailLink";
-      prodLink.href = "/production";
-      prodLink.textContent = "📋 进入制作详情页";
-      prodLink.style.cssText =
-        "display:inline-block;margin-left:10px;font-size:13px;color:#2196F3;text-decoration:underline;";
-      const btn = document.getElementById("btnSaveSelection");
-      if (btn) btn.parentNode.insertBefore(prodLink, btn.nextSibling);
-    }
+    // Enable synthesis build button
+    setSynthesisButtonState(true);
   } catch (err) {
     if (err.message?.includes("409")) {
       showToast("⚠️ 已有任务正在运行，请等待完成", "warning");
@@ -770,6 +887,163 @@ async function saveSelection() {
       showToast(`❌ 发布失败: ${err.message}`, "error");
     }
   }
+}
+
+// ─── Synthesis Preview ─────────────────────────────────────
+
+async function renderSynthesisPreview() {
+  const container = document.getElementById("previewContent");
+  if (!container) return;
+
+  try {
+    const pack = await apiGet("/api/synthesis/pack");
+    if (!pack || !pack.topics || pack.topics.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
+          <p>暂无信息整合包</p>
+          <p style="font-size: 0.85rem; margin-top: 8px;">请先保存选择并生成信息整合包</p>
+        </div>`;
+      return;
+    }
+    renderSynthesisContent(container, pack);
+  } catch (err) {
+    if (err.message?.includes("404")) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
+          <p>暂无信息整合包</p>
+          <p style="font-size: 0.85rem; margin-top: 8px;">请先保存选择并生成信息整合包</p>
+        </div>`;
+    } else {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #ef4444;">
+          <p>加载整合包失败</p>
+          <p style="font-size: 0.85rem; margin-top: 8px;">${escapeHtml(err.message)}</p>
+        </div>`;
+    }
+  }
+}
+
+function renderSynthesisContent(container, pack) {
+  const summary = pack.summary || {};
+  const topicCount = summary.topic_count || pack.topics.length;
+  const itemCount = summary.item_count || 0;
+  const factCount = summary.fact_count || 0;
+
+  let html = `
+    <div class="synthesis-preview">
+      <div style="margin-bottom: 12px; padding: 10px; background: #f0f4ff; border-radius: 6px;">
+        <strong>📊 整合摘要</strong>
+        <div style="display: flex; gap: 16px; margin-top: 8px; font-size: 0.85rem; color: #6b7280;">
+          <span>📂 ${topicCount} 个主题</span>
+          <span>📄 ${itemCount} 条信息</span>
+          <span>🔍 ${factCount} 个关键事实</span>
+        </div>
+      </div>`;
+
+  for (const topic of pack.topics) {
+    html += `
+      <div class="synthesis-preview-topic">
+        <h4>📂 ${escapeHtml(topic.title)}</h4>
+        ${topic.summary ? `<p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 8px;">${escapeHtml(topic.summary)}</p>` : ""}
+        <div style="font-size: 0.8rem; color: #9ca3af; margin-bottom: 8px;">📄 ${topic.items.length} 条信息来源</div>`;
+
+    if (topic.key_facts && topic.key_facts.length > 0) {
+      html += `<div style="margin-bottom: 8px;"><strong style="font-size: 0.85rem; color: #374151;">🔑 关键事实</strong></div>`;
+      for (const fact of topic.key_facts) {
+        html += `
+          <div class="synthesis-preview-fact">
+            <div>${escapeHtml(fact.fact)}</div>
+            <div class="synthesis-preview-meta">
+              🔗 <a href="${escapeAttr(fact.source_url)}" target="_blank" style="color: #667eea;">来源</a>
+              <span style="margin-left: 8px;">🎯 ${escapeHtml(fact.confidence)}</span>
+            </div>
+          </div>`;
+      }
+    }
+
+    if (topic.open_questions && topic.open_questions.length > 0) {
+      html += `<div style="margin-top: 8px;"><strong style="font-size: 0.85rem; color: #d97706;">❓ 未解问题</strong></div>`;
+      for (const q of topic.open_questions) {
+        html += `<div style="font-size: 0.85rem; color: #92400e; padding: 4px 0;">❓ ${escapeHtml(q)}</div>`;
+      }
+    }
+
+    if (topic.recommended_use && topic.recommended_use.length > 0) {
+      html += `<div style="margin-top: 8px; display: flex; gap: 4px; flex-wrap: wrap;">`;
+      for (const use of topic.recommended_use) {
+        html += `<span class="health-chip">${escapeHtml(use)}</span>`;
+      }
+      html += `</div>`;
+    }
+
+    html += `</div>`;
+  }
+
+  html += `
+    <div style="margin-top: 16px; padding: 10px; background: #f9fafb; border-radius: 6px;">
+      <strong style="font-size: 0.85rem;">🔗 证据链</strong>
+      <p style="font-size: 0.8rem; color: #9ca3af; margin-top: 4px;">
+        每个关键事实均可追溯回原始来源。访问 topic_index.json 和 evidence_index.json 获取完整证据链。
+      </p>
+    </div>`;
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+// ─── Synthesis ─────────────────────────────────────────────
+
+async function buildSynthesis() {
+  try {
+    const data = await apiPost("/api/synthesis/build", {});
+    if (data.status === "building") {
+      showToast("⏳ 信息整合包生成中...", "info");
+      pollSynthesisState();
+    } else {
+      showToast(`✅ 信息整合包已生成`, "success");
+      loadStatus();
+    }
+  } catch (err) {
+    if (err.message?.includes("409")) {
+      showToast("⚠️ 已有任务正在运行，请等待完成", "warning");
+    } else {
+      showToast(`❌ 整合包生成失败: ${err.message}`, "error");
+    }
+  }
+}
+
+async function pollSynthesisState() {
+  const maxRetries = 20;
+  const backoff = [2000, 2000, 3000, 3000, 5000];
+  let attempt = 0;
+  const poll = async () => {
+    try {
+      attempt++;
+      const response = await apiGet("/api/synthesis/state");
+      if (response.status === "ready" || response.status === "partial") {
+        showToast("✅ 信息整合包已生成", "success");
+        loadStatus();
+      } else if (response.status === "failed") {
+        showToast("❌ 信息整合包生成失败", "error");
+        loadStatus();
+      } else if (response.status === "building" && attempt < maxRetries) {
+        const delay = backoff[Math.min(attempt, backoff.length - 1)];
+        setTimeout(poll, delay);
+      } else if (attempt >= maxRetries) {
+        console.error("pollSynthesisState: max retries reached");
+        showToast("⚠️ 整合包生成超时，请检查状态", "warning");
+      }
+    } catch (err) {
+      console.error("pollSynthesisState error:", err);
+      if (attempt < maxRetries) {
+        const delay = backoff[Math.min(attempt, backoff.length - 1)];
+        setTimeout(poll, delay);
+      } else {
+        showToast("❌ 整合包状态检查失败: " + err.message, "error");
+      }
+    }
+  };
+  poll();
 }
 
 // ─── Helpers ──────────────────────────────────────────────

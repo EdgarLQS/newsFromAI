@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 资讯日报工作台</title>
+    <title>AI 信息获取与整合工作台</title>
     <link rel="stylesheet" href="/static/css/base.css">
     <link rel="stylesheet" href="/static/css/workbench.css">
     <style>
@@ -301,6 +301,16 @@
             color: #d97706;
         }
 
+        .badge-repeated {
+            background: #e0e7ff;
+            color: #4338ca;
+        }
+
+        .badge-stale {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
         .message {
             padding: 15px;
             border-radius: 6px;
@@ -524,32 +534,28 @@
     <div class="container">
         <header>
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h1>🤖 AI 资讯日报工作台</h1>
+                <h1>🤖 AI 信息获取与整合工作台</h1>
             </div>
             <div class="status-bar" id="statusBar">
                 <div class="status-item">
                     <div class="status-icon" id="statusRaw"></div>
-                    <span>raw.json</span>
+                    <span>raw.json 原始采集</span>
                 </div>
                 <div class="status-item">
                     <div class="status-icon" id="statusCandidate"></div>
-                    <span>candidate.json</span>
+                    <span>candidate.json 候选池</span>
                 </div>
                 <div class="status-item">
                     <div class="status-icon" id="statusLocalized"></div>
-                    <span>localized.json</span>
+                    <span>localized_candidate 已理解</span>
                 </div>
                 <div class="status-item">
                     <div class="status-icon" id="statusSelected"></div>
-                    <span>selected.json</span>
+                    <span>selected.json 已确认</span>
                 </div>
                 <div class="status-item">
-                    <div class="status-icon" id="statusPpt"></div>
-                    <span>ppt.html</span>
-                </div>
-                <div class="status-item">
-                    <div class="status-icon" id="statusAudio"></div>
-                    <span>audio.mp3</span>
+                    <div class="status-icon" id="statusSynthesis"></div>
+                    <span>synthesis_pack.json 已整合</span>
                 </div>
             </div>
         </header>
@@ -569,7 +575,7 @@
 
         <!-- 流程控制 -->
         <div class="card">
-            <h2>📋 日报流程</h2>
+            <h2>📋 信息处理流程</h2>
 
             <div id="progressIndicator" class="progress-indicator hidden">
                 <div id="progressText"></div>
@@ -577,7 +583,7 @@
 
             <div class="btn-group">
                 <button class="btn btn-primary" id="btnStartPipeline">
-                    🚀 开始今日流程
+                    🚀 开始信息采集
                 </button>
             </div>
 
@@ -626,6 +632,12 @@
             <div class="filter-panel" id="filterPanel">
               <h3>🎯 筛选</h3>
               <div class="filter-section">
+                <div class="filter-section-title">来源</div>
+                <div class="filter-buttons" id="sourceFilters">
+                  <button class="filter-btn active" data-source="all">全部</button>
+                </div>
+              </div>
+              <div class="filter-section">
                 <div class="filter-section-title">兴趣</div>
                 <div class="filter-buttons" id="interestFilters">
                   <button class="filter-btn active" data-interest="all">全部</button>
@@ -634,10 +646,18 @@
                   <button class="filter-btn" data-interest="low">📋 低兴趣</button>
                 </div>
               </div>
+              <div class="filter-section">
+                <div class="filter-section-title">状态</div>
+                <div class="filter-buttons" id="statusFilters">
+                  <button class="filter-btn active" data-status="all">全部</button>
+                  <button class="filter-btn" data-status="added">✅ 已加入</button>
+                  <button class="filter-btn" data-status="pending">⏳ 待决定</button>
+                </div>
+              </div>
             </div>
             <!-- Middle: candidate list -->
             <div class="card" id="candidateCard">
-                <h2>📰 候选新闻
+                <h2>📰 信息候选池
                     <span id="candidateCount" style="font-size: 0.9em; color: #666; margin-left: 10px;"></span>
                     <span class="loading" id="candidateLoading" style="display: none; margin-left: 10px;">
                         <div class="spinner" style="width: 16px; height: 16px;"></div>
@@ -656,7 +676,7 @@
                 </div>
 
                 <div class="message message-info" id="selectionHint">
-                    请点击"加入"按钮选择 3-8 条新闻
+                    请点击"加入整合"按钮选择 3-8 条信息
                 </div>
 
                 <div id="candidateList" class="candidate-list">
@@ -668,18 +688,26 @@
 
                 <div class="btn-group" style="margin-top: 20px;">
                     <button class="btn btn-success" id="btnSaveSelection" disabled>
-                        📋 发布选择到制作页
-                </button>
-                <a href="/production" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">
-                    🎬 制作详情页 →
-                </a>
-            </div>
+                        💾 保存选择
+                    </button>
+                    <button class="btn btn-primary" id="btnBuildSynthesis" disabled>
+                        📦 生成信息整合包
+                    </button>
+                </div>
+                <div class="btn-group" style="margin-top: 10px;">
+                    <a href="/production" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items-center;">
+                        🏗️ 旧制作流程 →
+                    </a>
+                </div>
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
         </div>
         <!-- Right: preview panel -->
         <div class="preview-card" id="previewCard" style="display: none;">
-            <h3>👁️ 新闻预览</h3>
+            <div class="preview-tabs" style="display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb;">
+                <button class="preview-tab active" data-tab="detail">👁️ 信息详情</button>
+                <button class="preview-tab" data-tab="synthesis">📦 整合预览</button>
+            </div>
             <div id="previewContent">
                 <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
                     <p>点击左侧新闻查看详情</p>

@@ -11,6 +11,47 @@ from news_from_ai.serve.router import register_route
 logger = logging.getLogger(__name__)
 
 
+def _extract_sources_snapshot(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return a safe snapshot of configured news sources.
+
+    Prefer the current acquisition.rss.feeds layout, but fall back to the
+    legacy rss.sources path for compatibility with older configs.
+    """
+    sources: list[dict[str, Any]] = []
+
+    acquisition = config.get("acquisition", {})
+    if isinstance(acquisition, dict):
+        rss = acquisition.get("rss", {})
+        if isinstance(rss, dict):
+            raw_sources = rss.get("feeds", [])
+            if isinstance(raw_sources, list):
+                for src in raw_sources:
+                    if isinstance(src, dict):
+                        sources.append(
+                            {
+                                "name": src.get("name", ""),
+                                "type": src.get("type", "rss"),
+                                "enabled": bool(src.get("enabled", True)),
+                            }
+                        )
+
+    if sources:
+        return sources
+
+    raw_sources = config.get("rss", {}).get("sources", [])
+    if isinstance(raw_sources, list):
+        for src in raw_sources:
+            if isinstance(src, dict):
+                sources.append(
+                    {
+                        "name": src.get("name", ""),
+                        "type": src.get("type", "rss"),
+                        "enabled": bool(src.get("enabled", True)),
+                    }
+                )
+    return sources
+
+
 def register_settings_routes(app: Any, context: Any) -> None:
     """Register settings-related routes."""
     register_route("GET", "/api/settings/preferences", "_get_preferences_rt")
@@ -47,6 +88,7 @@ def _handle_get_preferences(handler: Any, context: Any) -> tuple[int, dict[str, 
                 "interest_weights": prefs.get("interest_weights", {}),
                 "blocked_tags": prefs.get("blocked_tags", []),
                 "script_generation": script_gen,
+                "synthesis": prefs.get("synthesis", {}),
             },
         }
     except Exception as e:
@@ -94,25 +136,12 @@ def _handle_get_config_snapshot(handler: Any, context: Any) -> tuple[int, dict[s
             "configured": bool(ppt.get("root", "")),
         }
 
-        sources = []
-        raw_sources = config.get("rss", {}).get("sources", [])
-        if isinstance(raw_sources, list):
-            for src in raw_sources:
-                if isinstance(src, dict):
-                    sources.append(
-                        {
-                            "name": src.get("name", ""),
-                            "type": src.get("type", "rss"),
-                            "enabled": bool(src.get("enabled", True)),
-                        }
-                    )
-
         return HTTPStatus.OK, {
             "llm": llm_safe,
             "tts": tts_safe,
             "agent": agent_safe,
             "ppt_master": ppt_safe,
-            "sources": sources,
+            "sources": _extract_sources_snapshot(config),
         }
     except Exception as e:
         logger.exception("获取配置快照失败: %s", e)

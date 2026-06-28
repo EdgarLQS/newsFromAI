@@ -230,8 +230,9 @@ API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON�
 
 ## 当前已知风险
 
-- 新的 `synthesis_pack.json`、`topic_index.json`、`evidence_index.json` 尚未实现，当前仍停留在计划阶段。
-- 首页文案和按钮仍可能保留“日报 / 制作页 / PPT / 音频”等旧主线语义，需要在 v0.15 批次 B 中收口。
+- `synthesis_pack.json`、`topic_index.json`、`evidence_index.json` 已实现并可通过 `SynthesisService` 和合成 API 生成。
+- 首页文案和按钮已调整为”信息获取与整合”主线语义，旧制作入口弱化为可选出口。
+- 设置页已重组为：新闻来源、兴趣偏好、大模型、信息整合、输出适配器、高级环境。
 - `/production`、PPT、音频能力仍可用，但如果继续放在默认入口，会干扰“信息获取与整合”的产品定位。
 - `v0.9.1` 真实链路尚未完全验收。
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。

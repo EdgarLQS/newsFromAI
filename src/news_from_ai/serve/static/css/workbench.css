@@ -532,7 +532,74 @@
   font-size: 0.8rem;
 }
 
-/* ─── Preview Panel (middle column) ─── */
+/* ─── Preview Tabs ─── */
+
+.preview-tab {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.preview-tab:hover {
+  color: #667eea;
+}
+
+.preview-tab.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+/* ─── Synthesis Preview ─── */
+
+.synthesis-preview {
+  font-size: 0.9rem;
+}
+
+.synthesis-preview-topic {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.synthesis-preview-topic h4 {
+  font-size: 0.95rem;
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.synthesis-preview-fact {
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid #667eea;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.synthesis-preview-meta {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin-top: 4px;
+}
+
+.synthesis-preview-evidence {
+  padding: 8px 12px;
+  background: #eff6ff;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+
+.synthesis-preview-evidence strong {
+  color: #1e40af;
+}
 
 .preview-card {
   background: white;
@@ -562,6 +629,24 @@
   line-height: 1.6;
   color: #374151;
   margin-bottom: 12px;
+}
+
+.preview-excerpt {
+  background: #f9fafb;
+  border-left: 3px solid #9ca3af;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: #374151;
+  margin-bottom: 12px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.preview-images {
+  font-size: 0.9rem;
+  color: #6b7280;
+  margin-bottom: 8px;
 }
 
 .preview-reason {

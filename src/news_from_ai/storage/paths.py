@@ -96,6 +96,23 @@ class DatePaths:
     def review_decisions_json(self) -> Path:
         return self.output_dir / "review_decisions.json"
 
+    # v0.15 synthesis paths
+    @property
+    def synthesis_pack_json(self) -> Path:
+        return self.output_dir / "synthesis_pack.json"
+
+    @property
+    def topic_index_json(self) -> Path:
+        return self.output_dir / "topic_index.json"
+
+    @property
+    def evidence_index_json(self) -> Path:
+        return self.output_dir / "evidence_index.json"
+
+    @property
+    def synthesis_state_json(self) -> Path:
+        return self.output_dir / "synthesis_state.json"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

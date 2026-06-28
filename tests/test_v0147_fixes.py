@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -435,6 +437,95 @@ class TestStaticFileServing:
         assert (STATIC_ROOT / "js" / "pages" / "settings.js").exists()
         assert (STATIC_ROOT / "js" / "pages" / "production.js").exists()
 
+    def test_workbench_js_helpers_restore_button_and_delegate_preview_actions(self) -> None:
+        """JS helpers should restore synthesis button state and delegate preview decisions."""
+        import textwrap
+
+        workbench_js = (
+            Path(__file__).resolve().parents[1]
+            / "src"
+            / "news_from_ai"
+            / "serve"
+            / "static"
+            / "js"
+            / "pages"
+            / "workbench.js"
+        )
+
+        script = textwrap.dedent(
+            f"""
+            import {{ pathToFileURL }} from "node:url";
+
+            const btn = {{ disabled: true }};
+            let clickHandler = null;
+            const decisionCalls = [];
+
+            globalThis.document = {{
+              readyState: "loading",
+              addEventListener() {{}},
+              getElementById(id) {{
+                return id === "btnBuildSynthesis" ? btn : null;
+              }},
+              querySelector() {{ return null; }},
+              createElement(tag) {{
+                return {{
+                  tagName: tag.toUpperCase(),
+                  className: "",
+                  style: {{}},
+                  textContent: "",
+                  remove() {{}},
+                  appendChild() {{}},
+                }};
+              }},
+              body: {{ appendChild() {{}} }},
+              head: {{ appendChild() {{}} }},
+            }};
+
+            const mod = await import(pathToFileURL({json.dumps(str(workbench_js))}).href);
+            mod.setSynthesisButtonState(true);
+            if (btn.disabled !== false) {{
+              throw new Error("button should enable when selection exists");
+            }}
+            mod.setSynthesisButtonState(false);
+            if (btn.disabled !== true) {{
+              throw new Error("button should disable when selection is absent");
+            }}
+
+            const container = {{
+              addEventListener(type, handler) {{
+                if (type === "click") clickHandler = handler;
+              }},
+            }};
+            mod.bindDecisionActionDelegation(container, (id, action) => {{
+              decisionCalls.push([id, action]);
+            }});
+
+            clickHandler({{
+              target: {{
+                closest(selector) {{
+                  if (selector === "[data-action]") {{
+                    return {{ dataset: {{ id: "item-1", action: "added" }} }};
+                  }}
+                  return null;
+                }},
+              }},
+            }});
+
+            if (decisionCalls.length !== 1) throw new Error("decision handler should fire once");
+            if (decisionCalls[0][0] !== "item-1" || decisionCalls[0][1] !== "added") {{
+              throw new Error("decision handler should receive action payload");
+            }}
+            """
+        )
+
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert completed.returncode == 0, completed.stderr
+
 
 class TestPublishConflicts:
     """Tests for publish conflict detection."""
@@ -470,6 +561,70 @@ class TestPublishConflicts:
 
 class TestSettingsConfigEndpoint:
     """Tests for the POST /api/settings/config endpoint (_save_config)."""
+
+    def test_get_config_snapshot_reads_acquisition_rss_feeds(self, tmp_path: Path) -> None:
+        """GET /api/settings/config should expose current acquisition.rss.feeds."""
+        from news_from_ai.serve.handlers import APIHandler
+        from news_from_ai.storage.paths import date_paths
+
+        paths = date_paths("2026-06-28", str(tmp_path))
+        paths.ensure_data_dir()
+        handler = APIHandler(
+            {
+                "acquisition": {
+                    "rss": {
+                        "feeds": [
+                            {
+                                "id": "techcrunch-ai",
+                                "name": "TechCrunch AI",
+                                "type": "rss",
+                                "enabled": True,
+                            },
+                            {
+                                "id": "disabled-source",
+                                "name": "Disabled",
+                                "type": "rss",
+                                "enabled": False,
+                            },
+                        ]
+                    }
+                }
+            },
+            paths,
+        )
+
+        status_code, response = handler.handle_request("GET", "/api/settings/config")
+        assert status_code == 200
+        assert response["sources"] == [
+            {"name": "TechCrunch AI", "type": "rss", "enabled": True},
+            {"name": "Disabled", "type": "rss", "enabled": False},
+        ]
+
+    def test_route_config_snapshot_reads_acquisition_rss_feeds(self) -> None:
+        """Route-based config snapshot should also read acquisition.rss.feeds."""
+        from types import SimpleNamespace
+
+        from news_from_ai.serve.api.settings import _handle_get_config_snapshot
+
+        handler = SimpleNamespace(
+            config={
+                "acquisition": {
+                    "rss": {
+                        "feeds": [
+                            {"name": "Feed A", "type": "rss", "enabled": True},
+                            {"name": "Feed B", "type": "rss", "enabled": False},
+                        ]
+                    }
+                }
+            }
+        )
+
+        status_code, response = _handle_get_config_snapshot(handler, None)
+        assert status_code == 200
+        assert response["sources"] == [
+            {"name": "Feed A", "type": "rss", "enabled": True},
+            {"name": "Feed B", "type": "rss", "enabled": False},
+        ]
 
     def test_save_config_llm_saves_successfully(self, tmp_path: Path) -> None:
         """Verify saving LLM config via the API endpoint works."""

@@ -840,18 +840,34 @@ class APIHandler:
             }
 
             # News sources - read-only list from config
-            sources = []
-            raw_sources = config.get("rss", {}).get("sources", [])
-            if isinstance(raw_sources, list):
-                for src in raw_sources:
-                    if isinstance(src, dict):
-                        sources.append(
-                            {
-                                "name": src.get("name", ""),
-                                "type": src.get("type", "rss"),
-                                "enabled": bool(src.get("enabled", True)),
-                            }
-                        )
+            sources: list[dict[str, Any]] = []
+            acquisition = config.get("acquisition", {})
+            if isinstance(acquisition, dict):
+                rss = acquisition.get("rss", {})
+                if isinstance(rss, dict):
+                    raw_sources = rss.get("feeds", [])
+                    if isinstance(raw_sources, list):
+                        for src in raw_sources:
+                            if isinstance(src, dict):
+                                sources.append(
+                                    {
+                                        "name": src.get("name", ""),
+                                        "type": src.get("type", "rss"),
+                                        "enabled": bool(src.get("enabled", True)),
+                                    }
+                                )
+            if not sources:
+                raw_sources = config.get("rss", {}).get("sources", [])
+                if isinstance(raw_sources, list):
+                    for src in raw_sources:
+                        if isinstance(src, dict):
+                            sources.append(
+                                {
+                                    "name": src.get("name", ""),
+                                    "type": src.get("type", "rss"),
+                                    "enabled": bool(src.get("enabled", True)),
+                                }
+                            )
 
             return HTTPStatus.OK, {
                 "llm": llm_safe,

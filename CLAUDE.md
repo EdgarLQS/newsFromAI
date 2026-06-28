@@ -122,6 +122,5 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md`
-- 上一计划：`docs/2026-06-28-v0.14.7-product-workbench-plan.md`
-- 下一计划：`docs/2026-06-28-v0.15-information-intake-synthesis-plan.md`
+- 当前计划：`docs/2026-06-28-v0.15-information-intake-synthesis-plan.md`
+- 上一计划：`docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md`

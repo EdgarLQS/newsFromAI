@@ -110,6 +110,7 @@ def register_routes(app: Any, context: Any) -> None:
     from news_from_ai.serve.api.selection import register_selection_routes
     from news_from_ai.serve.api.settings import register_settings_routes
     from news_from_ai.serve.api.status import register_status_routes
+    from news_from_ai.serve.api.synthesis import register_synthesis_routes
 
     register_status_routes(app, context)
     register_pipeline_routes(app, context)
@@ -118,6 +119,7 @@ def register_routes(app: Any, context: Any) -> None:
     register_audio_routes(app, context)
     register_ppt_project_routes(app, context)
     register_settings_routes(app, context)
+    register_synthesis_routes(app, context)
 
     logger.info("All API routes registered (%d total)",
                  sum(len(r) for r in _ROUTES.values()))

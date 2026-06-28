@@ -1,0 +1,1 @@
+"""Synthesis feature - information integration pack generation."""
