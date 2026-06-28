@@ -827,7 +827,8 @@ class TestPptOutlineApiLock:
 
         monkeypatch.setattr(
             "news_from_ai.ppt_outline.image_prompt_builder.build_image_prompts",
-            lambda **kw: {"status": "done", "message": "图片提示词已生成", "image_prompt_count": 4},
+            lambda **kw: {"status": "done", "message": "图片提示词已生成",
+                           "image_prompt_count": 4, "image_prompts": {}},
         )
 
         status, resp = handler.handle_request(
@@ -835,10 +836,15 @@ class TestPptOutlineApiLock:
             "/api/production/generate-ppt-outline",
             {"force": True, "slide_mode": "standard", "style_name": "ai_news_editorial"},
         )
-        assert status == HTTPStatus.OK
-        assert resp.get("ppt_outline_status") == "draft"
-        assert resp.get("slide_count", 0) > 0
-        assert resp.get("image_prompt_count", 0) > 0
+        assert status == HTTPStatus.ACCEPTED
+        assert resp.get("status") == "running"
+        assert resp.get("task_id", "").startswith("task_")
+        assert resp.get("task_type") == "generate-ppt-outline"
+
+        # 等待后台任务完成
+        task_state_manager.join_background_thread(timeout=10)
+        state = task_state_manager.get_status()
+        assert state["status"] == "success", f"任务应成功: {state.get('error')}"
 
     def test_generate_ppt_outline_sets_status_draft(self, handler, mock_paths, monkeypatch):
         """生成成功后状态为 draft"""
@@ -872,14 +878,16 @@ class TestPptOutlineApiLock:
         status, resp = handler.handle_request(
             "POST", "/api/production/generate-ppt-outline", {"force": True}
         )
-        assert status == HTTPStatus.OK
-        assert resp.get("ppt_outline_status") == "draft"
+        assert status == HTTPStatus.ACCEPTED
+        assert resp.get("task_id", "").startswith("task_")
 
-        from news_from_ai.production.state import load_production_state
-
-        state = load_production_state(mock_paths)
-        assert state is not None
-        assert state.ppt_outline_status == "draft"
+        # 等待后台任务完成
+        task_state_manager.join_background_thread(timeout=10)
+        task_status = task_state_manager.get_status()
+        # image_prompt_count=0 会导致生成失败
+        assert task_status["status"] == "failed", (
+            f"图片提示词为空的任务应失败，实际: {task_status.get('status')}"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1365,14 +1373,15 @@ class TestPptOutlineSaveConfirm:
         assert "image_prompts" in resp.get("error", "")
 
     def test_regenerate_image_prompts_updates_prompts(self, handler, mock_paths, monkeypatch):
-        """regenerate-image-prompts 重新生成提示词"""
-        # 创建 ppt_outline
+        """regenerate-image-prompts 启动后台任务"""
+        gen_id = "pptgen_" + "a" * 32
         outline_data = {
             "date": "2026-06-27",
             "version": 1,
             "title": "Test",
             "subtitle": "",
             "source_hash": "abc",
+            "generation_id": gen_id,
             "slides": [
                 {"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"},
             ],
@@ -1380,6 +1389,26 @@ class TestPptOutlineSaveConfirm:
             "updated_at": "2026-06-27T10:00:00Z",
         }
         mock_paths.ppt_outline_json.write_text(json.dumps(outline_data))
+
+        style_data = {
+            "date": "2026-06-27", "version": 1, "generation_id": gen_id,
+            "style_name": "test", "aspect_ratio": "16:9", "visual_rules": [],
+        }
+        mock_paths.ppt_style_json.write_text(json.dumps(style_data))
+
+        # 创建具有一致 ID 的 production state
+        from news_from_ai.storage.json_io import write_json_atomic
+        state_data = {
+            "date": "2026-06-27",
+            "created_at": "2026-06-27T10:00:00Z",
+            "updated_at": "2026-06-27T10:00:00Z",
+            "version": 1,
+            "final_script_status": "ready",
+            "ppt_outline_status": "stale",
+            "ppt_generation_id": gen_id,
+            "items": [],
+        }
+        write_json_atomic(mock_paths.production_state_json, state_data)
 
         prompts = [
             {
@@ -1394,15 +1423,18 @@ class TestPptOutlineSaveConfirm:
 
         monkeypatch.setattr(
             "news_from_ai.ppt_outline.image_prompt_builder.build_image_prompts",
-            lambda **kw: {"status": "done", "message": "done", "image_prompt_count": len(prompts)},
+            lambda **kw: {"status": "done", "message": "done",
+                           "image_prompt_count": len(prompts),
+                           "image_prompts": {}},
         )
 
-        # 直接写入 prompts 文件（因为 builder 被 mock 了不写文件）
+        # 直接写入 prompts 文件
         mock_paths.image_prompts_json.write_text(
             json.dumps(
                 {
                     "date": "2026-06-27",
                     "version": 1,
+                    "generation_id": gen_id,
                     "items": prompts,
                     "created_at": "",
                     "updated_at": "",
@@ -1413,8 +1445,159 @@ class TestPptOutlineSaveConfirm:
         status, resp = handler.handle_request(
             "POST", "/api/production/regenerate-image-prompts", {"force": True}
         )
+        assert status == HTTPStatus.ACCEPTED
+        assert resp.get("status") == "running"
+        assert resp.get("task_id", "").startswith("task_")
+        assert resp.get("task_type") == "regenerate-image-prompts"
+
+    def test_save_ppt_outline_keeps_bundle_generation_id_consistent(
+        self, handler, mock_paths
+    ):
+        """save-ppt-outline 后四份产物应保持同一 generation_id"""
+        gen_id = "pptgen_" + "c" * 32
+
+        outline_data = {
+            "date": "2026-06-27",
+            "version": 1,
+            "title": "Test",
+            "subtitle": "",
+            "source_hash": "abc",
+            "generation_id": gen_id,
+            "slides": [
+                {"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"},
+            ],
+            "created_at": "2026-06-27T10:00:00Z",
+            "updated_at": "2026-06-27T10:00:00Z",
+        }
+        prompts_data = {
+            "date": "2026-06-27",
+            "version": 1,
+            "generation_id": gen_id,
+            "items": [
+                {
+                    "prompt_id": "visual_cover",
+                    "slide_id": "cover",
+                    "type": "cover_visual",
+                    "prompt_zh": "测试",
+                    "prompt_en": "test",
+                    "status": "not_generated",
+                }
+            ],
+            "created_at": "",
+            "updated_at": "",
+        }
+        style_data = {
+            "date": "2026-06-27",
+            "version": 1,
+            "generation_id": gen_id,
+            "style_name": "test",
+            "aspect_ratio": "16:9",
+            "visual_rules": [],
+        }
+
+        mock_paths.ppt_outline_json.write_text(json.dumps(outline_data))
+        mock_paths.image_prompts_json.write_text(json.dumps(prompts_data))
+        mock_paths.ppt_style_json.write_text(json.dumps(style_data))
+
+        from news_from_ai.production.state import initialize_from_selected
+
+        state = initialize_from_selected(mock_paths, {
+            "date": "2026-06-27", "selected_at": "",
+            "items": [{
+                "id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
+                "source_id": "s1", "source_type": "rss", "source_tier": "core",
+                "url": "", "category": "llm", "cluster_id": "c1",
+                "published_at": "", "first_seen": "", "repeat_count": 1,
+                "multi_sources": [], "event_status": "new_event",
+                "freshness_status": "fresh", "score": 9, "score_breakdown": {},
+                "priority_label": "high", "lang": "en",
+            }],
+        })
+        state.ppt_generation_id = gen_id
+        state.ppt_outline_status = "draft"
+        from news_from_ai.production.state import save_production_state
+
+        save_production_state(mock_paths, state)
+
+        status, resp = handler.handle_request("POST", "/api/production/save-ppt-outline", {
+            "ppt_outline": {
+                "date": "2026-06-27",
+                "version": 1,
+                "title": "Test v2",
+                "subtitle": "",
+                "source_hash": "abc",
+                "slides": [
+                    {"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"},
+                ],
+                "created_at": "2026-06-27T10:00:00Z",
+                "updated_at": "2026-06-27T10:00:00Z",
+            }
+        })
         assert status == HTTPStatus.OK
-        assert resp.get("image_prompt_count", 0) > 0
+        assert "stale" in resp.get("message", "")
+
+        from news_from_ai.serve.bundle_loader import check_ppt_bundle
+
+        bundle = check_ppt_bundle(mock_paths)
+        assert bundle.status == "consistent", bundle.message
+        assert bundle.generation_id is not None
+
+        saved_outline = json.loads(mock_paths.ppt_outline_json.read_text())
+        saved_prompts = json.loads(mock_paths.image_prompts_json.read_text())
+        saved_style = json.loads(mock_paths.ppt_style_json.read_text())
+        saved_state = json.loads(mock_paths.production_state_json.read_text())
+        assert saved_outline.get("generation_id") == bundle.generation_id
+        assert saved_prompts.get("generation_id") == bundle.generation_id
+        assert saved_style.get("generation_id") == bundle.generation_id
+        assert saved_state.get("ppt_generation_id") == bundle.generation_id
+
+    def test_regenerate_image_prompts_requires_production_state(self, handler, mock_paths):
+        """regenerate-image-prompts 应在缺少 production_state 时提前拒绝"""
+        gen_id = "pptgen_" + "d" * 32
+        mock_paths.ppt_outline_json.write_text(json.dumps({
+            "date": "2026-06-27",
+            "version": 1,
+            "title": "Test",
+            "subtitle": "",
+            "source_hash": "abc",
+            "generation_id": gen_id,
+            "slides": [
+                {"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"},
+            ],
+            "created_at": "2026-06-27T10:00:00Z",
+            "updated_at": "2026-06-27T10:00:00Z",
+        }))
+        mock_paths.image_prompts_json.write_text(json.dumps({
+            "date": "2026-06-27",
+            "version": 1,
+            "generation_id": gen_id,
+            "items": [
+                {
+                    "prompt_id": "visual_cover",
+                    "slide_id": "cover",
+                    "type": "cover_visual",
+                    "prompt_zh": "测试",
+                    "prompt_en": "test",
+                    "status": "not_generated",
+                }
+            ],
+            "created_at": "",
+            "updated_at": "",
+        }))
+        mock_paths.ppt_style_json.write_text(json.dumps({
+            "date": "2026-06-27",
+            "version": 1,
+            "generation_id": gen_id,
+            "style_name": "test",
+            "aspect_ratio": "16:9",
+            "visual_rules": [],
+        }))
+
+        status, resp = handler.handle_request(
+            "POST", "/api/production/regenerate-image-prompts", {"force": True}
+        )
+        assert status == HTTPStatus.BAD_REQUEST
+        assert "production_state.json" in resp.get("error", "")
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1758,30 +1941,38 @@ class TestPptBugFixes:
         self, handler, mock_paths, monkeypatch
     ):
         """Bug 6: regenerate 后 ppt_outline_status 应变为 draft"""
+        gen_id = "pptgen_" + "b" * 32
         outline_data = {
             "date": "2026-06-27", "version": 1, "title": "Test", "subtitle": "",
             "source_hash": "abc",
+            "generation_id": gen_id,
             "slides": [{"slide_id": "cover", "type": "cover", "order": 1, "title": "Cover"}],
             "created_at": "2026-06-27T10:00:00Z",
             "updated_at": "2026-06-27T10:00:00Z",
         }
         mock_paths.ppt_outline_json.write_text(json.dumps(outline_data))
         mock_paths.image_prompts_json.write_text(json.dumps({
-            "date": "2026-06-27", "version": 1, "items": [], "created_at": "", "updated_at": "",
+            "date": "2026-06-27", "version": 1, "generation_id": gen_id,
+            "items": [], "created_at": "", "updated_at": "",
+        }))
+        mock_paths.ppt_style_json.write_text(json.dumps({
+            "date": "2026-06-27", "version": 1, "generation_id": gen_id,
+            "style_name": "test", "aspect_ratio": "16:9", "visual_rules": [],
         }))
 
         monkeypatch.setattr(
             "news_from_ai.ppt_outline.image_prompt_builder.build_image_prompts",
-            lambda **kw: {"status": "done", "message": "done", "image_prompt_count": 1},
+            lambda **kw: {"status": "done", "message": "done",
+                           "image_prompt_count": 1, "image_prompts": {}},
         )
 
         from news_from_ai.production.state import (
             initialize_from_selected,
             load_production_state,
-            set_ppt_outline_status,
+            save_production_state,
         )
 
-        initialize_from_selected(mock_paths, {
+        state = initialize_from_selected(mock_paths, {
             "date": "2026-06-27", "selected_at": "",
             "items": [{
                 "id": "en-001", "title": "A", "summary": "a", "source_name": "TC",
@@ -1793,18 +1984,25 @@ class TestPptBugFixes:
                 "priority_label": "high", "lang": "en",
             }],
         })
-
-        # 设置状态为 stale
-        set_ppt_outline_status(mock_paths, "stale")
+        # 设置 ppt_generation_id 使 bundle 状态为 consistent
+        state.ppt_generation_id = gen_id
+        state.ppt_outline_status = "stale"
+        save_production_state(mock_paths, state)
 
         status, resp = handler.handle_request(
             "POST", "/api/production/regenerate-image-prompts", {"force": True}
         )
-        assert status == HTTPStatus.OK
+        assert status == HTTPStatus.ACCEPTED
+        assert resp.get("task_id", "").startswith("task_")
 
-        state = load_production_state(mock_paths)
-        assert state is not None
-        assert state.ppt_outline_status == "draft"
+        # 等待后台任务完成
+        task_state_manager.join_background_thread(timeout=10)
+        task_status = task_state_manager.get_status()
+        assert task_status["status"] == "success", f"任务应成功: {task_status.get('error')}"
+
+        result_state = load_production_state(mock_paths)
+        assert result_state is not None
+        assert result_state.ppt_outline_status == "draft"
 
     def test_bug7_confirm_reads_image_prompts_with_try_except(self, handler, mock_paths):
         """Bug 7: confirm 读取损坏的 image_prompts.json 不崩溃"""

@@ -143,9 +143,10 @@ class ProductionStateFile:
     final_script_status: str = "not_started"  # not_started / ready / stale / failed
     ppt_outline_status: str = "not_started"  # not_started / draft / ready / stale / failed
     items: list[ProductionItemState] = field(default_factory=list)
+    ppt_generation_id: str | None = None  # v0.14.6: 关联 PPT 生成批次
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d = {
             "date": self.date,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
@@ -154,6 +155,9 @@ class ProductionStateFile:
             "ppt_outline_status": self.ppt_outline_status,
             "items": [item.to_dict() for item in self.items],
         }
+        if self.ppt_generation_id is not None:
+            d["ppt_generation_id"] = self.ppt_generation_id
+        return d
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProductionStateFile:
@@ -183,6 +187,18 @@ class ProductionStateFile:
                 f"items: expected list, got {type(raw_items).__name__}"
             )
         items = [ProductionItemState.from_dict(it) for it in raw_items]
+
+        ppt_generation_id = data.get("ppt_generation_id")
+        if ppt_generation_id is not None:
+            if not isinstance(ppt_generation_id, str):
+                raise TypeError(
+                    f"ppt_generation_id: expected str/None, "
+                    f"got {type(ppt_generation_id).__name__} ({ppt_generation_id!r})"
+                )
+            # 允许空字符串 — 但非字符串必须拒绝
+            if not ppt_generation_id:
+                raise ValueError("ppt_generation_id: must not be empty when present")
+
         return cls(
             date=date,
             created_at=created_at,
@@ -191,6 +207,7 @@ class ProductionStateFile:
             final_script_status=final_script_status,
             ppt_outline_status=ppt_outline_status,
             items=items,
+            ppt_generation_id=ppt_generation_id,
         )
 
 

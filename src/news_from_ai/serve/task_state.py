@@ -28,6 +28,7 @@ class TaskState:
         current_step_index: 当前步骤索引（从 1 开始）
         total_steps: 总步骤数
         step_label: 当前步骤标签（如"正在生成 PPT"）
+        task_id: 可选任务身份标识，用于后台线程隔离更新
     """
 
     status: str = "idle"
@@ -43,6 +44,8 @@ class TaskState:
     current_step_index: int | None = None
     total_steps: int | None = None
     step_label: str | None = None
+    # v0.14.6 task identity fields
+    task_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """转换为字典格式"""
@@ -63,6 +66,8 @@ class TaskState:
             d["total_steps"] = self.total_steps
         if self.result is not None:
             d["result"] = self.result
+        if self.task_id is not None:
+            d["task_id"] = self.task_id
         return d
 
     @classmethod
@@ -207,6 +212,15 @@ class TaskState:
             )
         state.step_label = raw_step_label
 
+        # task_id: must be str or None
+        raw_task_id = data.get("task_id")
+        if raw_task_id is not None and not isinstance(raw_task_id, str):
+            raise TypeError(
+                f"task_id: expected str/None, "
+                f"got {type(raw_task_id).__name__} ({raw_task_id!r})"
+            )
+        state.task_id = raw_task_id
+
         return state
 
     def reset(self) -> None:
@@ -222,6 +236,7 @@ class TaskState:
         self.current_step_index = None
         self.total_steps = None
         self.step_label = None
+        self.task_id = None
 
     def update(
         self,
@@ -377,7 +392,7 @@ class TaskStateManager:
         total_steps: int | None = None,
         step_label: str | None = None,
     ) -> None:
-        """更新状态
+        """更新状态（无身份校验）
 
         Args:
             result: 结构化结果。传入 dict 设置结果，传入 None 清除结果，
@@ -390,6 +405,41 @@ class TaskStateManager:
                 status, task_type, step, message, error, result,
                 progress_percent, current_step_index, total_steps, step_label,
             )
+
+    def update_for_task(
+        self,
+        task_id: str,
+        status: str | None = None,
+        task_type: str | None = None,
+        step: str | None = None,
+        message: str | None = None,
+        error: Any = _UNSET,
+        result: Any = _UNSET,
+        progress_percent: int | None = None,
+        current_step_index: int | None = None,
+        total_steps: int | None = None,
+        step_label: str | None = None,
+    ) -> bool:
+        """按任务身份更新状态
+
+        仅当当前 task_id 匹配时才执行更新，防止迟到线程覆盖状态。
+
+        Returns:
+            是否成功执行了更新
+        """
+        with self._lock:
+            if self._state.task_id != task_id:
+                return False
+            self._state.update(
+                status, task_type, step, message, error, result,
+                progress_percent, current_step_index, total_steps, step_label,
+            )
+            return True
+
+    def set_task_id(self, task_id: str | None) -> None:
+        """设置当前任务身份 ID"""
+        with self._lock:
+            self._state.task_id = task_id
 
     def reset(self) -> None:
         """重置状态"""

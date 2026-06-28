@@ -48,6 +48,19 @@ IMAGE_PROMPT_STATUSES = frozenset(
     }
 )
 SLIDE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+GENERATION_ID_PATTERN = re.compile(r"^pptgen_[0-9a-f]{32}$")
+
+
+def _ensure_generation_id(value: Any, field_name: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError(f"{field_name}: expected str/None, got {type(value).__name__}")
+    if not GENERATION_ID_PATTERN.fullmatch(value):
+        raise ValueError(
+            f"{field_name}: must match 'pptgen_<32hex>' or be None, got {value!r}"
+        )
+    return value
 
 
 def _validate_enum(value: str, allowed: frozenset[str], field_name: str) -> str:
@@ -214,9 +227,10 @@ class PptOutlineFile:
     slides: list[PptSlide]
     created_at: str
     updated_at: str
+    generation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d = {
             "date": self.date,
             "version": self.version,
             "title": self.title,
@@ -226,6 +240,9 @@ class PptOutlineFile:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+        if self.generation_id is not None:
+            d["generation_id"] = self.generation_id
+        return d
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PptOutlineFile:
@@ -251,6 +268,7 @@ class PptOutlineFile:
 
         created_at = _ensure_iso_datetime(data.get("created_at", ""), "created_at")
         updated_at = _ensure_iso_datetime(data.get("updated_at", ""), "updated_at")
+        generation_id = _ensure_generation_id(data.get("generation_id"), "generation_id")
 
         return cls(
             date=date,
@@ -261,6 +279,7 @@ class PptOutlineFile:
             slides=slides,
             created_at=created_at,
             updated_at=updated_at,
+            generation_id=generation_id,
         )
 
 
@@ -344,15 +363,19 @@ class ImagePromptsFile:
     items: list[ImagePromptItem] = field(default_factory=list)
     created_at: str = ""
     updated_at: str = ""
+    generation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d = {
             "date": self.date,
             "version": self.version,
             "items": [it.to_dict() for it in self.items],
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+        if self.generation_id is not None:
+            d["generation_id"] = self.generation_id
+        return d
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ImagePromptsFile:
@@ -366,12 +389,14 @@ class ImagePromptsFile:
         items = [ImagePromptItem.from_dict(it) for it in raw_items]
         created_at = _ensure_str(data.get("created_at", ""), "created_at")
         updated_at = _ensure_str(data.get("updated_at", ""), "updated_at")
+        generation_id = _ensure_generation_id(data.get("generation_id"), "generation_id")
         return cls(
             date=date,
             version=version,
             items=items,
             created_at=created_at,
             updated_at=updated_at,
+            generation_id=generation_id,
         )
 
 
@@ -413,9 +438,10 @@ class PptStyleFile:
     animation_preference: str = "minimal"
     created_at: str = ""
     updated_at: str = ""
+    generation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d = {
             "date": self.date,
             "version": self.version,
             "style_name": self.style_name,
@@ -429,6 +455,9 @@ class PptStyleFile:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+        if self.generation_id is not None:
+            d["generation_id"] = self.generation_id
+        return d
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PptStyleFile:
@@ -461,6 +490,7 @@ class PptStyleFile:
         )
         created_at = _ensure_str(data.get("created_at", ""), "created_at")
         updated_at = _ensure_str(data.get("updated_at", ""), "updated_at")
+        generation_id = _ensure_generation_id(data.get("generation_id"), "generation_id")
 
         return cls(
             date=date,
@@ -475,4 +505,5 @@ class PptStyleFile:
             animation_preference=animation_preference,
             created_at=created_at,
             updated_at=updated_at,
+            generation_id=generation_id,
         )

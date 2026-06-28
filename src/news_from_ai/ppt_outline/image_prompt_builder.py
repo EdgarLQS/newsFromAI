@@ -59,10 +59,20 @@ def build_image_prompts(
     ppt_style: dict[str, Any] | None,
     config: dict[str, Any],
     paths: Any,
+    persist: bool = True,
+    generation_id: str | None = None,
+    progress_callback: Any = None,
+    should_stop: Any = None,
 ) -> dict[str, Any]:
     """生成图片提示词
 
     为 PPT 大纲中的每个 slide 生成对应的图片提示词。
+
+    Args:
+        persist: 是否写入文件（False 时只返回内存数据）
+        generation_id: 生成批次 ID
+        progress_callback: 可选回调，签名 (current, total, slide_id)
+        should_stop: 可选函数，返回 True 时终止生成
 
     Returns:
         {"status": "done", ...} 或 {"status": "failed", "message": "..."}
@@ -127,7 +137,12 @@ def build_image_prompts(
         return {"status": "failed", "message": f"环境变量 {api_key_env} 未设置"}
 
     # 逐个 slide 生成提示词
-    for desc in slide_descriptions:
+    total_descs = len(slide_descriptions)
+    for idx, desc in enumerate(slide_descriptions):
+        # 生成前检查停止标志
+        if should_stop is not None and should_stop():
+            return {"status": "cancelled", "message": "任务已取消"}
+
         slide_type = desc.get("type", "")
         slide_id = desc.get("slide_id", "")
         title = desc.get("title", "")
@@ -196,6 +211,14 @@ def build_image_prompts(
         )
 
         prompt = "\n".join(prompt_lines)
+
+        # 生成后再次检查停止标志
+        if should_stop is not None and should_stop():
+            return {"status": "cancelled", "message": "任务已取消"}
+
+        # 回调进度
+        if progress_callback is not None:
+            progress_callback(idx + 1, total_descs, slide_id)
 
         # 调用 LLM
         result = None
@@ -268,13 +291,18 @@ def build_image_prompts(
         items=prompts,
         created_at=now,
         updated_at=now,
+        generation_id=generation_id,
     )
 
-    paths.ensure_output_dir()
-    write_json_atomic(paths.image_prompts_json, image_prompts.to_dict())
+    prompts_dict = image_prompts.to_dict()
+
+    if persist:
+        paths.ensure_output_dir()
+        write_json_atomic(paths.image_prompts_json, prompts_dict)
 
     return {
         "status": "done",
         "message": "图片提示词已生成",
         "image_prompt_count": len(prompts),
+        "image_prompts": prompts_dict,
     }

@@ -82,10 +82,16 @@ def build_ppt_outline(
     paths: Any,
     slide_mode: str = "standard",
     style_name: str = "ai_news_editorial",
+    persist: bool = True,
+    generation_id: str | None = None,
 ) -> dict[str, Any]:
     """生成 PPT 大纲
 
     使用 LLM 从已确认新闻和播报稿生成 PPT 内容结构。
+
+    Args:
+        persist: 是否写入文件（False 时只返回内存数据）
+        generation_id: 生成批次 ID
 
     Returns:
         {"status": "done", ...} 或 {"status": "failed", "message": "..."}
@@ -421,20 +427,27 @@ def build_ppt_outline(
         slides=slides,
         created_at=now,
         updated_at=now,
+        generation_id=generation_id,
     )
 
-    # 保存文件
-    paths.ensure_output_dir()
-    write_json_atomic(paths.ppt_outline_json, outline.to_dict())
-    write_json_atomic(paths.ppt_style_json, style_raw)
+    outline_dict = outline.to_dict()
+    style_with_gen = dict(style_raw)
+    if generation_id:
+        style_with_gen["generation_id"] = generation_id
+
+    if persist:
+        # 保存文件
+        paths.ensure_output_dir()
+        write_json_atomic(paths.ppt_outline_json, outline_dict)
+        write_json_atomic(paths.ppt_style_json, style_with_gen)
 
     return {
         "status": "done",
         "message": "PPT 大纲已生成",
         "slide_count": len(slides),
         "news_slide_count": len(news_inputs),
-        "outline": outline.to_dict(),
-        "style": style_raw,
+        "outline": outline_dict,
+        "style": style_with_gen,
     }
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from datetime import datetime
 
 try:
@@ -1610,17 +1611,27 @@ class APIHandler:
     # ── v0.14 PPT Outline API Handlers ────────────────────────────────────
 
     def _production_generate_ppt_outline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-        """POST /api/production/generate-ppt-outline - 生成 PPT 大纲
-
-        v0.14 MVP: 同步执行，使用 TaskState 写锁。
-        """
+        """POST /api/production/generate-ppt-outline - 生成 PPT 大纲（后台）"""
         if not task_state_manager.try_acquire_write_lock():
             return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
-        try:
-            force = body.get("force", False)
-            slide_mode = body.get("slide_mode", "standard")
-            style_name = body.get("style_name", "ai_news_editorial")
 
+        # 校验请求参数
+        force = body.get("force", False)
+        if not isinstance(force, bool):
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "force 必须是布尔值"}
+
+        slide_mode = body.get("slide_mode", "standard")
+        if not isinstance(slide_mode, str) or not slide_mode:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "slide_mode 必须是非空字符串"}
+
+        style_name = body.get("style_name", "ai_news_editorial")
+        if not isinstance(style_name, str) or not style_name:
+            task_state_manager.release_write_lock()
+            return HTTPStatus.BAD_REQUEST, {"error": "style_name 必须是非空字符串"}
+
+        try:
             from news_from_ai.production.state import (
                 build_progress,
                 load_production_state,
@@ -1643,92 +1654,78 @@ class APIHandler:
                     "progress": progress,
                 }
 
-            if not force and state.ppt_outline_status in ("draft", "ready"):
-                return HTTPStatus.OK, {
-                    "message": "PPT 大纲已存在，无需重复生成",
-                    "ppt_outline_status": state.ppt_outline_status,
-                    "slide_count": 0,
-                    "image_prompt_count": 0,
-                }
-
-            from news_from_ai.storage.json_io import read_json
-
-            selected_data = None
-            if self.paths.selected_json.exists():
-                try:
-                    selected_data = read_json(self.paths.selected_json)
-                except (FileNotFoundError, ValueError):
-                    pass
-
-            materials_by_item_id: dict[str, Any] = {}
-            if selected_data:
-                detail_resp = self._get_production_detail()
-                if detail_resp[0] == HTTPStatus.OK:
-                    detail_data = detail_resp[1]
-                    if isinstance(detail_data, dict):
-                        materials_by_item_id = detail_data.get("materials_by_item_id", {})
-
-            script_parts = None
-            if self.paths.script_parts_json.exists():
-                try:
-                    script_parts = read_json(self.paths.script_parts_json)
-                except (FileNotFoundError, ValueError):
-                    pass
-
-            event_scripts = None
-            if self.paths.event_scripts_json.exists():
-                try:
-                    event_scripts = read_json(self.paths.event_scripts_json)
-                except (FileNotFoundError, ValueError):
-                    pass
-
-            from news_from_ai.ppt_outline.outline_builder import build_ppt_outline
-
-            result = build_ppt_outline(
-                production_state=state.to_dict() if state else None,
-                event_scripts=event_scripts,
-                script_parts=script_parts,
-                materials_by_item_id=materials_by_item_id,
-                selected_data=selected_data,
-                config=self.config,
-                paths=self.paths,
-                slide_mode=slide_mode,
-                style_name=style_name,
+            # 检查是否已有可用大纲
+            from news_from_ai.serve.bundle_loader import (
+                check_ppt_bundle,
+                is_bundle_usable,
             )
 
-            if result.get("status") != "done":
-                from news_from_ai.production.state import set_ppt_outline_status
+            if not force:
+                bundle = check_ppt_bundle(self.paths)
+                if is_bundle_usable(bundle.status) and \
+                        state.ppt_outline_status in ("draft", "ready"):
+                    return HTTPStatus.OK, {
+                        "status": "unchanged",
+                        "message": "PPT 大纲已存在，无需重复生成",
+                        "ppt_outline_status": state.ppt_outline_status,
+                        "slide_count": 0,
+                        "image_prompt_count": 0,
+                    }
 
-                set_ppt_outline_status(self.paths, "failed")
+            # 创建任务身份
+            from news_from_ai.serve.generation_coordinator import (
+                TASK_TYPE_GENERATE_OUTLINE,
+                _generate_generation_id,
+                _generate_task_id,
+                run_generate_ppt_outline,
+            )
+
+            task_id = _generate_task_id()
+            generation_id = _generate_generation_id()
+
+            # 初始化 TaskState
+            task_state_manager.reset()
+            task_state_manager.set_task_id(task_id)
+            task_state_manager.update(
+                status="running",
+                task_type=TASK_TYPE_GENERATE_OUTLINE,
+                step="initializing",
+                progress_percent=0,
+                step_label="正在启动 PPT 大纲生成任务",
+            )
+
+            # 创建并启动后台线程
+            try:
+                thread = threading.Thread(
+                    target=run_generate_ppt_outline,
+                    args=(
+                        task_id, generation_id, self.paths, self.config,
+                        force, slide_mode, style_name,
+                    ),
+                    daemon=True,
+                )
+                task_state_manager.set_background_thread(thread)
+                thread.start()
+            except Exception:
+                task_state_manager.set_task_id(None)
+                task_state_manager.release_write_lock()
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {
-                    "error": result.get("message", "PPT 大纲生成失败"),
+                    "error": "启动后台任务失败",
                 }
 
-            from news_from_ai.ppt_outline.image_prompt_builder import build_image_prompts
-
-            style_raw = result.get("style", {})
-            outline_raw = result.get("outline", {})
-
-            prompts_result = build_image_prompts(
-                ppt_outline=outline_raw,
-                materials_by_item_id=materials_by_item_id,
-                ppt_style=style_raw if isinstance(style_raw, dict) else None,
-                config=self.config,
-                paths=self.paths,
-            )
-
-            from news_from_ai.production.state import set_ppt_outline_status
-
-            set_ppt_outline_status(self.paths, "draft")
-
-            return HTTPStatus.OK, {
-                "message": "PPT 大纲已生成",
-                "ppt_outline_status": "draft",
-                "slide_count": result.get("slide_count", 0),
-                "image_prompt_count": prompts_result.get("image_prompt_count", 0),
+            return HTTPStatus.ACCEPTED, {
+                "status": "running",
+                "task_id": task_id,
+                "task_type": TASK_TYPE_GENERATE_OUTLINE,
+                "message": "已开始生成 PPT 大纲",
             }
-        finally:
+
+        except Exception as e:
             task_state_manager.release_write_lock()
+            logger.exception("启动 PPT 大纲生成时异常: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"启动任务失败: {e}",
+            }
 
     def _production_save_ppt_outline(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         """POST /api/production/save-ppt-outline - 保存人工编辑后的 PPT 大纲"""
@@ -1781,20 +1778,44 @@ class APIHandler:
             self.paths.ensure_output_dir()
             write_json_atomic(self.paths.ppt_outline_json, ppt_outline_data)
 
-            from news_from_ai.production.state import set_ppt_outline_status
+            # v0.14.6: 生成新 generation_id 同步状态
+            from news_from_ai.serve.generation_coordinator import _generate_generation_id
 
-            set_ppt_outline_status(self.paths, "draft")
+            generation_id = _generate_generation_id()
+            ppt_outline_data["generation_id"] = generation_id
+            write_json_atomic(self.paths.ppt_outline_json, ppt_outline_data)
+
+            from news_from_ai.production.state import load_production_state, save_production_state
+
+            state = load_production_state(self.paths)
+            if state:
+                state.ppt_generation_id = generation_id
+                state.ppt_outline_status = "draft"
+                save_production_state(self.paths, state)
+
+            # 同时更新 ppt_style.json 的 generation_id
+            if self.paths.ppt_style_json.exists():
+                try:
+                    from news_from_ai.storage.json_io import read_json as _rjs
+
+                    style_data = _rjs(self.paths.ppt_style_json)
+                    if isinstance(style_data, dict):
+                        style_data["generation_id"] = generation_id
+                        write_json_atomic(self.paths.ppt_style_json, style_data)
+                except (FileNotFoundError, ValueError):
+                    pass
 
             # 标记所有 image prompt 为 stale
             if self.paths.image_prompts_json.exists():
                 try:
-                    from news_from_ai.storage.json_io import read_json
+                    from news_from_ai.storage.json_io import read_json as _rjp
 
-                    prompts_data = read_json(self.paths.image_prompts_json)
+                    prompts_data = _rjp(self.paths.image_prompts_json)
                     if isinstance(prompts_data, dict):
+                        prompts_data["generation_id"] = generation_id
+                        changed = True
                         items = prompts_data.get("items", [])
                         if isinstance(items, list):
-                            changed = False
                             for item in items:
                                 if isinstance(item, dict):
                                     item["status"] = "stale"
@@ -1909,58 +1930,87 @@ class APIHandler:
     def _production_regenerate_image_prompts(
         self, body: dict[str, Any]
     ) -> tuple[int, dict[str, Any]]:
-        """POST /api/production/regenerate-image-prompts - 重新生成图片提示词"""
+        """POST /api/production/regenerate-image-prompts - 重新生成图片提示词（后台）"""
         if not task_state_manager.try_acquire_write_lock():
             return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+
         try:
             if not self.paths.ppt_outline_json.exists():
                 return HTTPStatus.BAD_REQUEST, {
                     "error": "ppt_outline.json 不存在，请先生成 PPT 大纲"
                 }
 
-            from news_from_ai.storage.json_io import read_json
-
-            outline_data = read_json(self.paths.ppt_outline_json)
-            if not isinstance(outline_data, dict):
-                return HTTPStatus.BAD_REQUEST, {"error": "ppt_outline.json 结构异常"}
-
-            detail_resp = self._get_production_detail()
-            materials_by_item_id: dict[str, Any] = {}
-            if detail_resp[0] == HTTPStatus.OK:
-                detail_data = detail_resp[1]
-                if isinstance(detail_data, dict):
-                    materials_by_item_id = detail_data.get("materials_by_item_id", {})
-
-            ppt_style = None
-            if self.paths.ppt_style_json.exists():
-                ppt_style = read_json(self.paths.ppt_style_json)
-
-            from news_from_ai.ppt_outline.image_prompt_builder import build_image_prompts
-
-            result = build_image_prompts(
-                ppt_outline=outline_data,
-                materials_by_item_id=materials_by_item_id,
-                ppt_style=ppt_style if isinstance(ppt_style, dict) else None,
-                config=self.config,
-                paths=self.paths,
+            # 检查 bundle 状态
+            from news_from_ai.serve.bundle_loader import (
+                check_ppt_bundle,
+                is_bundle_invalid,
             )
 
-            if result.get("status") != "done":
-                return HTTPStatus.INTERNAL_SERVER_ERROR, {
-                    "error": result.get("message", "图片提示词重新生成失败"),
+            bundle = check_ppt_bundle(self.paths)
+            if is_bundle_invalid(bundle.status):
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "当前 PPT 产物状态不完整/不一致，请执行强制完整生成",
+                    "ppt_artifact_state": bundle.to_dict(),
                 }
 
-            # 更新状态为 draft（允许重新确认）
-            from news_from_ai.production.state import set_ppt_outline_status
+            from news_from_ai.production.state import load_production_state
 
-            set_ppt_outline_status(self.paths, "draft")
+            if load_production_state(self.paths) is None:
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": "production_state.json 不存在或结构异常，请先完成制作初始化",
+                }
 
-            return HTTPStatus.OK, {
-                "message": "图片提示词已重新生成",
-                "image_prompt_count": result.get("image_prompt_count", 0),
+            # 创建任务身份
+            from news_from_ai.serve.generation_coordinator import (
+                TASK_TYPE_REGENERATE_PROMPTS,
+                _generate_generation_id,
+                _generate_task_id,
+                run_regenerate_image_prompts,
+            )
+
+            task_id = _generate_task_id()
+            generation_id = _generate_generation_id()
+
+            task_state_manager.reset()
+            task_state_manager.set_task_id(task_id)
+            task_state_manager.update(
+                status="running",
+                task_type=TASK_TYPE_REGENERATE_PROMPTS,
+                step="initializing",
+                progress_percent=0,
+                step_label="正在启动图片提示词重新生成任务",
+            )
+
+            try:
+                thread = threading.Thread(
+                    target=run_regenerate_image_prompts,
+                    args=(
+                        task_id, generation_id, self.paths, self.config,
+                    ),
+                    daemon=True,
+                )
+                task_state_manager.set_background_thread(thread)
+                thread.start()
+            except Exception:
+                task_state_manager.set_task_id(None)
+                task_state_manager.release_write_lock()
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                    "error": "启动后台任务失败",
+                }
+
+            return HTTPStatus.ACCEPTED, {
+                "status": "running",
+                "task_id": task_id,
+                "task_type": TASK_TYPE_REGENERATE_PROMPTS,
+                "message": "已开始重新生成图片提示词",
             }
-        finally:
+
+        except Exception as e:
             task_state_manager.release_write_lock()
+            logger.exception("启动图片提示词重生成时异常: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "error": f"启动任务失败: {e}",
+            }
 
     def _get_production_detail(self) -> tuple[int, dict[str, Any]]:
         """GET /api/production-detail - 获取制作详情"""
@@ -2243,6 +2293,11 @@ class APIHandler:
                 logger.warning(f"读取 script_parts.json 失败: {e}")
                 script_parts = []
 
+        # v0.14.6: 通过统一 Bundle Loader 获取产物一致性状态
+        from news_from_ai.serve.bundle_loader import check_ppt_bundle
+
+        ppt_artifact_state = check_ppt_bundle(self.paths).to_dict()
+
         response = {
             "selected_exists": selected_exists,
             "selected": selected_data,
@@ -2262,6 +2317,8 @@ class APIHandler:
             "ppt_style": ppt_style,
             "ppt_outline_status": ppt_outline_status,
             "ppt_progress": ppt_progress,
+            # v0.14.6 产物一致性状态
+            "ppt_artifact_state": ppt_artifact_state,
         }
 
         violations = check_production_detail_response(response)
