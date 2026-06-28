@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化到播报、PPT 大纲、图片提示词与 PPT 制作交接的完整工作流。
 
-> 当前状态：`v0.14.6` 产品化收口与稳定化实施中，下一步计划是 `v0.15` PPT 项目生成。
+> 当前状态：`v0.14.7` 产品工作台已实施；正在规划 `v0.14.8` 产品工作台收口与服务模块化，完成后进入 `v0.15` PPT 项目生成。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-27-v0.14.6-productization-stabilization-plan.md](docs/2026-06-27-v0.14.6-productization-stabilization-plan.md)
-- 上一计划：[docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md](docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md)
+- 当前计划：[docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md](docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md)
+- 上一计划：[docs/2026-06-28-v0.14.7-product-workbench-plan.md](docs/2026-06-28-v0.14.7-product-workbench-plan.md)
 
 ## 数据流
 

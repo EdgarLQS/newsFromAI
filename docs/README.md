@@ -12,6 +12,14 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
   - 适用场景：排查历史包袱、理解某个设计为什么存在、回忆某个阶段的坑。
 
+- [2026-06-28-v0.14.8-product-workbench-closure-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md)
+  - 用途：当前 v0.14.8 产品工作台收口与服务模块化实施计划。
+  - 适用场景：补齐设置与稿件偏好契约、完成能力注册、迁移真实 API 路由并清理前端遗留实现。
+
+- [2026-06-28-v0.14.7-product-workbench-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-28-v0.14.7-product-workbench-plan.md)
+  - 用途：v0.14.7 选题工作台、设置页和播报稿配置的实施依据。
+  - 适用场景：理解 v0.14.8 所收口能力的原始产品契约。
+
 - [2026-06-27-v0.14.6-productization-stabilization-plan.md](/Users/edgarlqs/Downloads/newsFromAI/docs/2026-06-27-v0.14.6-productization-stabilization-plan.md)
   - 用途：产品化收口与稳定化计划。
   - 适用场景：理解 v0.14.6 的服务生命周期管理、诊断命令、配置合并、能力检查等功能。

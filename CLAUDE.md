@@ -6,7 +6,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.14.7` 选题工作台升级（三列布局、兴趣匹配、预览面板）+ 设置页（7 个标签页、偏好 API、config.local.yaml 写入）+ 播报稿长度预设器。760 项测试通过，ruff/mypy 零告警；下一步是 `v0.15` PPT 项目生成。
+- 当前状态：`v0.14.7` 产品工作台已实施；`v0.14.8` 计划收口设置与稿件偏好契约、真实能力注册、API 路由模块化和前端遗留清理，完成后进入 `v0.15` PPT 项目生成。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -95,7 +95,7 @@ PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_s
 - 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。
 - PPT 大纲图片提示词已实施但尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围），当前 image_prompts.json 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
 - `image_prompt_builder.py` 逐 slide 调用 LLM，新闻数量多时耗时可能较长，且当前未实现批量并发。
-- `v0.14.7` `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（v0.15 路由重构）。
+- `v0.14.7` `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（转入 v0.14.8 路由重构）。
 - `v0.14.7` PluginRegistry + ServeContext 已接入 server.py（`_init_serve_context` + register_routes 注册 7 个 API 模块）。
 - `v0.14.7` `selection_generation_id` 已写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
 
@@ -108,6 +108,6 @@ PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_s
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-28-v0.14.7-product-workbench-plan.md`
-- 上一计划：`docs/2026-06-27-v0.13-production-composer-plan.md`
+- 当前计划：`docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md`
+- 上一计划：`docs/2026-06-28-v0.14.7-product-workbench-plan.md`
 - 下一计划：待定（v0.15 PPT 项目生成）
