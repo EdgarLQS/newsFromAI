@@ -1,6 +1,8 @@
 # CLAUDE.md
 
 本文件为 Claude Code 在本仓库中协作时的快速上下文摘要，只保留当前仍生效的信息。
+更完整、长期生效的协作规则请优先查看 [AGENTS.md](./AGENTS.md)。
+如果两份文件内容出现冲突，以 [AGENTS.md](./AGENTS.md) 为准。
 
 ## 当前版本快照
 
