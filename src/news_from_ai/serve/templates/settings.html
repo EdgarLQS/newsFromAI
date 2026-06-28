@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设置 - AI 资讯工作台</title>
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/settings.css">
+</head>
+<body>
+    <div class="container">
+        <header style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>⚙️ 设置</h1>
+                <p>管理偏好、能力和环境配置</p>
+            </div>
+            <div>
+                <a href="/" style="color: white; text-decoration: none; font-size: 0.9em;">← 返回工作台</a>
+            </div>
+        </header>
+
+        <!-- Settings Navigation -->
+        <div class="settings-nav" id="settingsNav">
+            <button class="settings-nav-btn active" data-section="interests">🎯 兴趣偏好</button>
+            <button class="settings-nav-btn" data-section="llm">🤖 大模型</button>
+            <button class="settings-nav-btn" data-section="tts">🔊 语音</button>
+            <button class="settings-nav-btn" data-section="agent">🤖 Agent</button>
+            <button class="settings-nav-btn" data-section="ppt-master">📦 PPT 导出</button>
+            <button class="settings-nav-btn" data-section="script">📝 播报稿</button>
+            <button class="settings-nav-btn" data-section="sources">📡 新闻来源</button>
+        </div>
+
+        <!-- Section: Interests -->
+        <div class="settings-section active" id="section-interests">
+            <div class="settings-group">
+                <h3>🎯 兴趣偏好</h3>
+                <p style="color: #6b7280; font-size: 0.9em; margin-bottom: 15px;">
+                    设置兴趣标签权重，高权重的标签会让相关新闻优先展示。
+                </p>
+                <div id="interestTags"></div>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <input type="text" id="newTagName" placeholder="新标签名称" style="flex:1; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px;">
+                    <input type="number" id="newTagWeight" placeholder="权重" value="5" min="-10" max="10" style="width: 80px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px;">
+                    <button class="btn btn-secondary" id="btnAddTag">添加</button>
+                </div>
+            </div>
+            <div class="settings-group">
+                <h3>🚫 屏蔽标签</h3>
+                <p style="color: #6b7280; font-size: 0.9em; margin-bottom: 15px;">
+                    含有这些标签的新闻将被降低排序。
+                </p>
+                <div id="blockedTags"></div>
+                <div style="margin-top: 10px;">
+                    <input type="text" id="newBlockedTag" placeholder="输入标签名" style="width: 200px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px;">
+                    <button class="btn btn-secondary btn-sm" id="btnAddBlockedTag" style="margin-left: 8px;">添加</button>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="btnSaveInterests" style="margin-top: 10px;">💾 保存兴趣偏好</button>
+            <div id="interestsSaveMessage" class="message hidden" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- Section: LLM -->
+        <div class="settings-section" id="section-llm">
+            <div class="settings-group">
+                <h3>🤖 大模型配置</h3>
+                <div class="form-row">
+                    <label>提供商预设</label>
+                    <select id="llmPreset">
+                        <option value="siliconflow">硅基流动 SiliconFlow</option>
+                        <option value="deepseek">DeepSeek</option>
+                        <option value="custom">自定义 OpenAI-Compatible</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>Base URL</label>
+                    <input type="text" id="llmBaseUrl" placeholder="https://api.siliconflow.cn/v1">
+                </div>
+                <div class="form-row">
+                    <label>模型</label>
+                    <input type="text" id="llmModel" placeholder="deepseek-ai/DeepSeek-V3.2">
+                </div>
+                <div class="form-row">
+                    <label>API Key</label>
+                    <input type="password" id="llmApiKey" placeholder="••••••••••••••••">
+                    <div class="form-hint">密钥仅本次会话使用，不会保存到配置文件</div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" id="btnTestLLM">🔌 测试连接</button>
+                    <button class="btn btn-primary" id="btnSaveLLM">💾 保存配置</button>
+                </div>
+                <div id="llmTestResult" class="message hidden" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+
+        <!-- Section: TTS -->
+        <div class="settings-section" id="section-tts">
+            <div class="settings-group">
+                <h3>🔊 语音配置</h3>
+                <div class="form-row">
+                    <label>语音合成引擎</label>
+                    <select id="ttsProvider">
+                        <option value="siliconflow">硅基流动 TTS</option>
+                        <option value="edge_tts">Edge TTS</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>模型</label>
+                    <input type="text" id="ttsModel" value="FunAudioLLM/CosyVoice2-0.5B">
+                </div>
+                <div class="form-row">
+                    <label>语音</label>
+                    <select id="ttsVoice">
+                        <option value="alex">Alex</option>
+                        <option value="bella">Bella</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>API Key</label>
+                    <input type="password" id="ttsApiKey" placeholder="••••••••••••••••">
+                    <div class="form-hint">密钥仅本次会话使用，不会保存到配置文件</div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" id="btnTestTTS">🔌 测试连接</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section: Agent -->
+        <div class="settings-section" id="section-agent">
+            <div class="settings-group">
+                <h3>🤖 Agent 配置</h3>
+                <div class="form-row">
+                    <label>启用 Agent Runner</label>
+                    <select id="agentEnabled">
+                        <option value="true">启用</option>
+                        <option value="false">禁用</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>Agent 命令</label>
+                    <input type="text" id="agentCommand" placeholder="claude">
+                    <div class="form-hint">用于运行 PPT 生成的命令路径</div>
+                </div>
+                <button class="btn btn-primary" id="btnSaveAgent">💾 保存配置</button>
+            </div>
+        </div>
+
+        <!-- Section: ppt-master -->
+        <div class="settings-section" id="section-ppt-master">
+            <div class="settings-group">
+                <h3>📦 PPT 导出配置</h3>
+                <div class="form-row">
+                    <label>ppt-master 根目录</label>
+                    <input type="text" id="pptMasterRoot" placeholder="/path/to/ppt-master">
+                    <div class="form-hint">ppt-master 项目目录，用于导出 PPT 项目包</div>
+                </div>
+                <button class="btn btn-primary" id="btnSavePptMaster">💾 保存配置</button>
+            </div>
+        </div>
+
+        <!-- Section: Script -->
+        <div class="settings-section" id="section-script">
+            <div class="settings-group">
+                <h3>📝 播报稿默认配置</h3>
+                <div class="form-row">
+                    <label>默认输出用途</label>
+                    <select id="defaultPurpose">
+                        <option value="brief">快讯 (120 字)</option>
+                        <option value="daily_briefing" selected>日报播报 (200 字)</option>
+                        <option value="detailed">深度播报 (350 字)</option>
+                        <option value="article_material">文章素材 (800 字)</option>
+                        <option value="ppt_speaker_note">PPT 讲稿 (150 字)</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>自定义目标字数</label>
+                    <input type="number" id="customTargetLength" value="200" min="50" max="2000">
+                    <div class="form-hint">范围: 50-2000 字</div>
+                </div>
+                <p style="font-size: 0.85em; color: #9ca3af; margin-bottom: 15px;">
+                    修改默认值只影响后续首次生成的稿件，不会修改已有稿件。
+                </p>
+                <button class="btn btn-primary" id="btnSaveScriptPrefs">💾 保存默认值</button>
+                <div id="scriptSaveMessage" class="message hidden" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+
+        <!-- Section: Sources -->
+        <div class="settings-section" id="section-sources">
+            <div class="settings-group">
+                <h3>📡 新闻来源</h3>
+                <p style="color: #6b7280; font-size: 0.9em;">当前来源配置在 config.yaml 中管理，暂不支持通过 Web 界面编辑。</p>
+            </div>
+        </div>
+
+        <div class="card" style="text-align: center; margin-top: 20px;">
+            <div id="prefsSaveMessage" class="message hidden"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/static/js/pages/settings.js"></script>
+</body>
+</html>

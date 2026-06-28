@@ -234,3 +234,60 @@
   - PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
   - `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值，v0.14 未实际写入。
   - `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长，未实现批量并发。
+
+## v0.14.7 选题工作台与设置页（已实施 ✅）
+
+- 目标：升级选题工作台（三列布局、兴趣匹配、预览面板），新增设置页（7 个标签页），增加播报稿长度预设器。
+- 状态：已实施。760 项测试通过，ruff/mypy 零告警。新增 26 个测试。
+- 新增模块：
+  - `features/selection/` — SelectionService（保存决策、发布选择、候选快照校验）、InterestMatcher（标签权重评分 0-10，屏蔽标签扣 5 分）
+  - `features/settings/` — save_user_preferences/load_user_preferences（三级回退：user_preferences.json → 空）、save_config_local（config.local.yaml 原子写入，白名单控制），load_script_preferences（预设设计器）
+  - `serve/api/status.py`、`pipeline.py`、`selection.py`、`production.py`、`audio.py`、`ppt_project.py`、`settings.py` — 占位模块，预留路由迁移（实际逻辑仍在 handlers.py）
+  - `serve/context.py` — PluginRegistry + ServeContext + create_serve_context（已接入 server.py）
+  - `serve/router.py` — register_routes 函数（已接入 server.py `_init_serve_context`）
+- 新增 API 端点：
+  - `GET /api/selection/candidates` — 返回带兴趣评分的候选列表
+  - `GET /api/selection/decisions` — 返回已保存的评选决策列表
+  - `POST /api/selection/decision` — 保存单条决定（added/not_interested/later），支持 tags_feedback
+  - `POST /api/selection/publish` — 发布选择（生成 selected.json + review_decisions.json），含 candidate 快照校验
+  - `POST /api/selection/migrate` — 从旧 selected.json 迁移到新 review_decisions 格式
+  - `GET /api/settings/preferences` — 读取用户偏好（兴趣权重、屏蔽标签、播报稿预设）
+  - `POST /api/settings/preferences` — 保存用户偏好到 data/user_preferences.json
+  - `GET /api/settings/capabilities/test` — 测试 LLM/TTS 连接（LLM 和 TTS 均改为真实 HTTP 调用）
+  - `POST /api/settings/config` — 保存白名单配置到 config.local.yaml（ppt_master/agent_runner/interests/llm）
+- 新增文件（前端）：
+  - `serve/static/js/core/api.js` — apiGet/apiPost 封装
+  - `serve/static/js/core/dom.js` — $/$$ 选择器封装
+  - `serve/static/js/core/toast.js` — showToast 工具
+  - `serve/static/js/pages/workbench.js` — 三列工作台（筛选面板、候选列表、预览面板），兴趣徽章，决策按钮
+  - `serve/static/js/pages/settings.js` — 7 个标签页（兴趣/LLM/TTS/Agent/PPT/播报稿/来源），配置保存
+  - `serve/static/js/pages/production.js` — 制作页 JS（从 production.html inline 提取为独立文件）
+  - `serve/static/css/base.css`、`workbench.css`、`production.css`、`settings.css`
+  - `serve/templates/settings.html` — 设置页模板
+- 新增产物路径：
+  - `data/user_preferences.json` — 用户偏好（兴趣权重、屏蔽标签、播报稿预设）
+  - `output/YYYY-MM-DD/review_decisions.json` — 评选决策列表（含 selection_generation_id）
+- 关键决策：
+  - `config.yaml` 管人工配置，SQLite 运行库管运行态，不混在一起。
+  - 候选池边界固定为 `raw -> candidate -> selected`，下游只依赖候选 schema。
+  - Review decisions 采用 list 结构（非 dict），方便前端筛选和排序。
+  - SelectionService 在 publish 时校验 candidate 快照，防止决策过期。
+  - InterestMatcher 基于标签权重打分，blocked_tags 标签权重强制 -5。
+  - `config.local.yaml` 配置写入采用白名单（CONFIG_LOCAL_WHITELIST），防止非法 key 污染配置文件。
+  - Config 优先级链：`config.yaml` → `config.local.yaml` → `data/user_preferences.json`。
+  - settings 页的 API key 仅本次会话使用，不会保存到配置文件（提示已写在 UI 上）。
+  - 静态文件服务采用 MIME 白名单，拒绝 `.exe`/`.sh`/`.py`/`.env`，路径遍历通过 `Path.resolve()` + 前缀检查防御。
+  - 生产页 JS 因大量依赖 inline onclick 属性，提取为普通 `<script>`（非 module）；后续改用事件委托后再升级为 ES 模块。
+- 踩坑与修复：
+  1. **do_HEAD 缺失**：服务器缺少 HEAD 请求处理，客户端检测失败。新增 `do_HEAD()` 方法，返回正确的 Content-Type 和 Content-Length。
+  2. **_test_tts 仅为 key 存在性检查**：原实现只检查 API key 是否存在，不实际调用 TTS 服务。改为真实 HTTP GET `{base_url}/models`。
+  3. **production.html 硬编码 200 字**：稿件长度固化为 200 字。新增 `<select id="scriptLengthSelector">`，通过 `target_length`/`output_purpose` 参数传给后端。
+  4. **workbench.js 未使用新 selection API**：仍用旧 `/api/candidate` 和 `/api/selected`。改为调用 `/api/selection/candidates` 和 `/api/selection/publish`，增加兴趣徽章、决策按钮、预览面板。
+  5. **_test_tts 测试非环境隔离**：测试访问真实环境变量导致 HTTP 调用失败。改用 `patch.dict("os.environ", {}, clear=True)` 隔离。
+  6. **save_config_local 前端未接线**：settings.js 中 LLM/Agent/PPT 保存按钮只显示 toast，不实际保存。新增 `POST /api/settings/config` 端点 + 接线。
+  7. **production.js 不存在**：所有生产页 JS 内联在 production.html 中。提取为独立 `/static/js/pages/production.js` 文件。
+- 遗留问题：
+  - `serve/api/*.py` 仍为占位模块，实际逻辑全部在 `handlers.py`（v0.15 迁移）。
+  - PluginRegistry + ServeContext 已在 v0.14.7 接入 server.py（`_init_serve_context` + register_routes），但路由逻辑迁移到 api/* 模块仍待 v0.15。
+  - `selection_generation_id` 已在 v0.14.7 写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
+  - 文档（CLAUDE.md / architecture.md）需持续同步。无需再次更新本文档。

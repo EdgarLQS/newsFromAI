@@ -601,7 +601,7 @@ class TestProductionDetail:
         assert status_code == HTTPStatus.OK
         assert isinstance(response, str)
         assert "制作台" in response
-        assert "loadProductionDetail" in response
+        assert "static/js/pages/production.js" in response
 
     def test_detail_materials_from_news_context_json(self, handler, mock_paths):
         """news_context.json 存在时素材能按 item_id 正确合并"""

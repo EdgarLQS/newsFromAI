@@ -614,6 +614,32 @@ class TestFrontendDOMResilience:
                     f"Line {line_num}: audioPlayer.load() should have null check"
                 )
 
+    def test_workbench_html_uses_module_bootstrap(self):
+        """Test that the workbench page disables the legacy inline controller."""
+        workbench_path = (
+            Path(__file__).parent.parent
+            / "src/news_from_ai/serve/templates/workbench.html"
+        )
+        if not workbench_path.exists():
+            pytest.skip("workbench.html not found")
+
+        content = workbench_path.read_text(encoding="utf-8")
+        assert 'script type="module" src="/static/js/pages/workbench.js"' in content
+        assert "window.__WORKBENCH_USE_LEGACY__" in content
+
+    def test_workbench_module_auto_bootstraps(self):
+        """Test that the workbench JS module initializes itself."""
+        workbench_js = (
+            Path(__file__).parent.parent
+            / "src/news_from_ai/serve/static/js/pages/workbench.js"
+        )
+        if not workbench_js.exists():
+            pytest.skip("workbench.js not found")
+
+        content = workbench_js.read_text(encoding="utf-8")
+        assert "DOMContentLoaded" in content
+        assert "init();" in content
+
 
 class TestServerStatusPidVerification:
     """Test that server status removal verifies PID"""

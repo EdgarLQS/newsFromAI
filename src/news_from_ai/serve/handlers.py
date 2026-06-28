@@ -87,10 +87,20 @@ class APIHandler:
             return self._get_production_state()
         elif path_base == "/api/production/progress":
             return self._get_production_progress()
+        # v0.14.7: Selection API
+        elif path_base == "/api/selection/candidates":
+            return self._selection_candidates()
+        elif path_base == "/api/selection/decisions":
+            return self._selection_decisions()
+        # v0.14.7: Settings API
+        elif path_base == "/api/settings/preferences":
+            return self._get_preferences()
         elif path_base == "/":
             return self._get_workbench()
         elif path_base == "/production":
             return self._get_production_page()
+        elif path_base == "/settings":
+            return self._get_settings_page()
         elif path_base == "/ppt.html":
             return self._get_ppt()
         else:
@@ -98,7 +108,21 @@ class APIHandler:
 
     def _handle_post(self, path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any] | str]:
         """处理 POST 请求"""
-        if path == "/api/run-pipeline":
+        # v0.14.7: Selection API
+        if path == "/api/selection/decision":
+            return self._save_selection_decision(body)
+        elif path == "/api/selection/publish":
+            return self._publish_selection(body)
+        elif path == "/api/selection/migrate":
+            return self._migrate_selection(body)
+        # v0.14.7: Settings API
+        elif path == "/api/settings/preferences":
+            return self._save_preferences(body)
+        elif path == "/api/settings/capabilities/test":
+            return self._test_capability(body)
+        elif path == "/api/settings/config":
+            return self._save_config(body)
+        elif path == "/api/run-pipeline":
             return self._run_pipeline(body)
         elif path == "/api/run-step":
             return self._run_step(body)
@@ -160,6 +184,8 @@ class APIHandler:
             "audio_manifest_json": self.paths.audio_manifest_json.exists(),
             "audio_mp3": self.paths.audio_mp3.exists(),
             "ppt_project_dir": self.paths.ppt_project_dir.exists(),
+            # v0.14.7
+            "review_decisions_json": self.paths.review_decisions_json.exists(),
         }
 
         # 获取任务状态
@@ -584,6 +610,319 @@ class APIHandler:
             }
         finally:
             task_state_manager.release_write_lock()
+
+    # ── v0.14.7 Selection API ─────────────────────────────────────────────────
+
+    def _selection_candidates(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/selection/candidates - 获取候选新闻（含兴趣匹配）"""
+        try:
+            svc = self._get_selection_service()
+            result = svc.list_candidates()
+            if result.get("status") == "not_found":
+                return HTTPStatus.NOT_FOUND, {"error": "候选数据不存在"}
+            return HTTPStatus.OK, result
+        except Exception as e:
+            logger.exception("获取候选新闻失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    def _selection_decisions(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/selection/decisions - 获取已有决定"""
+        try:
+            svc = self._get_selection_service()
+            decisions = svc.list_decisions()
+            if decisions is None:
+                return HTTPStatus.OK, {"items": [], "date": self.paths.date}
+            return HTTPStatus.OK, decisions.to_dict()
+        except Exception as e:
+            logger.exception("获取决定失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    def _save_selection_decision(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/selection/decision - 保存决定"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            item_id = body.get("item_id", "")
+            decision = body.get("decision", "")
+            reason = body.get("reason", "")
+            tags_feedback = body.get("tags_feedback")
+
+            if not item_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "item_id 不能为空"}
+            if not decision:
+                return HTTPStatus.BAD_REQUEST, {"error": "decision 不能为空"}
+
+            valid_decisions = {"added", "not_interested", "later", "skipped"}
+            if decision not in valid_decisions:
+                return HTTPStatus.BAD_REQUEST, {"error": f"无效的决定: {decision}"}
+
+            if tags_feedback is not None and not isinstance(tags_feedback, list):
+                return HTTPStatus.BAD_REQUEST, {"error": "tags_feedback 必须是列表"}
+
+            svc = self._get_selection_service()
+            result = svc.save_decision(
+                item_id=item_id,
+                decision=decision,
+                reason=reason,
+                tags_feedback=tags_feedback,
+            )
+
+            if result.get("status") == "error":
+                return HTTPStatus.BAD_REQUEST, {"error": result["error"]}
+            if result.get("status") == "conflict":
+                return HTTPStatus.CONFLICT, {"error": result["error"]}
+
+            return HTTPStatus.OK, result
+        except Exception as e:
+            logger.exception("保存决定失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _publish_selection(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/selection/publish - 发布选择到 selected.json"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            svc = self._get_selection_service()
+            result = svc.publish_selection()
+            if result.get("status") == "error":
+                return HTTPStatus.BAD_REQUEST, {"error": result["error"]}
+
+            # Initialize production state from new selection
+            if result.get("count", 0) > 0:
+                from news_from_ai.storage.json_io import read_json
+
+                try:
+                    selected = read_json(self.paths.selected_json)
+                    from news_from_ai.production.state import initialize_from_selected
+
+                    initialize_from_selected(self.paths, selected)
+                except Exception:
+                    logger.warning("初始化 production_state 失败", exc_info=True)
+
+            return HTTPStatus.OK, result
+        except Exception as e:
+            logger.exception("发布选择失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _migrate_selection(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/selection/migrate - 迁移旧版本选择"""
+        if not task_state_manager.try_acquire_write_lock():
+            return HTTPStatus.CONFLICT, {"error": "已有任务正在运行，请等待完成"}
+        try:
+            svc = self._get_selection_service()
+            result = svc.migrate_legacy_selection()
+            if result.get("status") == "error":
+                return HTTPStatus.BAD_REQUEST, {"error": result["error"]}
+            return HTTPStatus.OK, result
+        except Exception as e:
+            logger.exception("迁移选择失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+        finally:
+            task_state_manager.release_write_lock()
+
+    def _get_selection_service(self) -> Any:
+        """Get SelectionService instance."""
+        from news_from_ai.features.selection.service import SelectionService
+
+        return SelectionService(paths=self.paths, config=self.config)
+
+    # ── v0.14.7 Settings API ──────────────────────────────────────────────────
+
+    def _get_preferences(self) -> tuple[int, dict[str, Any]]:
+        """GET /api/settings/preferences - 获取用户偏好"""
+        try:
+            from news_from_ai.features.settings.service import (
+                load_script_preferences,
+                load_user_preferences,
+            )
+
+            prefs = load_user_preferences(self.paths.root)
+            script_gen = load_script_preferences(self.paths.root)
+
+            # Build response (no API keys or paths returned)
+            return HTTPStatus.OK, {
+                "preferences": {
+                    "interest_weights": prefs.get("interest_weights", {}),
+                    "blocked_tags": prefs.get("blocked_tags", []),
+                    "script_generation": script_gen,
+                },
+            }
+        except Exception as e:
+            logger.exception("获取偏好失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    def _save_preferences(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/settings/preferences - 保存用户偏好"""
+        try:
+            from news_from_ai.features.settings.service import save_user_preferences
+
+            preferences = body.get("preferences", body)
+            if not isinstance(preferences, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "preferences 必须是对象"}
+
+            save_user_preferences(self.paths.root, preferences)
+            return HTTPStatus.OK, {"message": "偏好已保存"}
+        except ValueError as e:
+            return HTTPStatus.BAD_REQUEST, {"error": str(e)}
+        except Exception as e:
+            logger.exception("保存偏好失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    def _save_config(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/settings/config - 保存配置到 config.local.yaml
+
+        Only saves whitelisted top-level keys. API keys are NOT saved.
+        """
+        try:
+            from news_from_ai.features.settings.service import save_config_local
+
+            if not isinstance(body, dict):
+                return HTTPStatus.BAD_REQUEST, {"error": "请求体必须是对象"}
+
+            ok = save_config_local(self.paths.root, body)
+            if ok:
+                return HTTPStatus.OK, {"message": "配置已保存"}
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "保存配置失败"}
+        except Exception as e:
+            logger.exception("保存配置失败: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+
+    # ── v0.14.7 Capability Test API ──────────────────────────────────────────
+
+    def _test_capability(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """POST /api/settings/capabilities/test - 测试能力连接"""
+        cap_type = body.get("type", "")
+        if not cap_type:
+            return HTTPStatus.BAD_REQUEST, {"error": "type 不能为空"}
+
+        if cap_type == "llm":
+            return self._test_llm(body)
+        elif cap_type == "tts":
+            return self._test_tts(body)
+        else:
+            return HTTPStatus.BAD_REQUEST, {"error": f"不支持的能力类型: {cap_type}"}
+
+    def _test_llm(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """测试 LLM 连接（临时使用提交的密钥）"""
+        import os
+
+        api_key = body.get("api_key")
+        if not api_key:
+            llm_config = self.config.get("llm", {})
+            api_key_env = llm_config.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY")
+            api_key = os.environ.get(api_key_env)
+
+        base_url = body.get("base_url", self.config.get("llm", {}).get("base_url", ""))
+        model = body.get("model", self.config.get("llm", {}).get("model", ""))
+
+        if not api_key:
+            return HTTPStatus.OK, {
+                "status": "unconfigured",
+                "message": "未提供 API Key",
+                "detail": None,
+            }
+
+        # Simple connectivity test - try to list models
+        import urllib.error
+        import urllib.request
+
+        try:
+            req = urllib.request.Request(
+                f"{base_url.rstrip('/')}/models",
+                headers={"Authorization": f"Bearer {api_key}"},
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    return HTTPStatus.OK, {
+                        "status": "ok",
+                        "message": f"连接成功（{base_url}）",
+                        "detail": {"provider": base_url, "model": model},
+                    }
+                return HTTPStatus.OK, {
+                    "status": "error",
+                    "message": f"连接失败: HTTP {resp.status}",
+                    "detail": None,
+                }
+        except urllib.error.URLError as e:
+            return HTTPStatus.OK, {
+                "status": "error",
+                "message": f"连接失败: {e.reason}",
+                "detail": None,
+            }
+        except Exception as e:
+            return HTTPStatus.OK, {
+                "status": "error",
+                "message": f"连接失败: {e}",
+                "detail": None,
+            }
+
+    def _test_tts(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """测试 TTS 连接（临时使用提交的密钥，真实调用 TTS 服务 API）"""
+        import os
+
+        api_key = body.get("api_key")
+        if not api_key:
+            tts_config = self.config.get("tts", {})
+            tts_key_env = tts_config.get("api_key_env", "NEWS_FROM_AI_TTS_API_KEY")
+            api_key = os.environ.get(tts_key_env)
+        if not api_key:
+            # Try LLM key as fallback
+            llm_config = self.config.get("llm", {})
+            api_key_env = llm_config.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY")
+            api_key = os.environ.get(api_key_env)
+
+        if not api_key:
+            return HTTPStatus.OK, {
+                "status": "unconfigured",
+                "message": "未提供 API Key",
+                "detail": None,
+            }
+
+        base_url = body.get("base_url", self.config.get("tts", {}).get("base_url", ""))
+        if not base_url:
+            # Fallback to LLM base URL for providers that share the same endpoint
+            base_url = body.get("base_url", self.config.get("llm", {}).get("base_url", ""))
+
+        # Real connectivity test — try listing models (most TTS providers support this)
+        import urllib.error
+        import urllib.request
+
+        try:
+            test_url = f"{base_url.rstrip('/')}/models"
+            req = urllib.request.Request(
+                test_url,
+                headers={"Authorization": f"Bearer {api_key}"},
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    return HTTPStatus.OK, {
+                        "status": "ok",
+                        "message": f"TTS 连接成功（{base_url}）",
+                        "detail": {"provider": base_url},
+                    }
+                return HTTPStatus.OK, {
+                    "status": "error",
+                    "message": f"TTS 连接失败: HTTP {resp.status}",
+                    "detail": None,
+                }
+        except urllib.error.URLError as e:
+            return HTTPStatus.OK, {
+                "status": "error",
+                "message": f"TTS 连接失败: {e.reason}",
+                "detail": None,
+            }
+        except Exception as e:
+            return HTTPStatus.OK, {
+                "status": "error",
+                "message": f"TTS 连接失败: {e}",
+                "detail": None,
+            }
 
     def _render_output(self) -> tuple[int, dict[str, Any]]:
         """POST /api/render-output - 生成 PPT 和文稿"""
@@ -2345,6 +2684,14 @@ class APIHandler:
         if not template_path.exists():
             return HTTPStatus.INTERNAL_SERVER_ERROR, "工作台模板不存在"
 
+        html = template_path.read_text(encoding="utf-8")
+        return HTTPStatus.OK, html
+
+    def _get_settings_page(self) -> tuple[int, str]:
+        """GET /settings - 返回设置页"""
+        template_path = Path(__file__).parent / "templates" / "settings.html"
+        if not template_path.exists():
+            return HTTPStatus.NOT_FOUND, "设置页模板不存在，请先创建"
         html = template_path.read_text(encoding="utf-8")
         return HTTPStatus.OK, html
 

@@ -34,6 +34,10 @@ PPT 大纲层（v0.14）
   -> output/YYYY-MM-DD/ppt_outline.json
   -> output/YYYY-MM-DD/image_prompts.json
   -> output/YYYY-MM-DD/ppt_style.json
+
+选题与设置层（v0.14.7）
+  -> data/user_preferences.json
+  -> output/YYYY-MM-DD/review_decisions.json
 ```
 
 ## 各层职责
@@ -61,6 +65,9 @@ PPT 大纲层（v0.14）
 展示层：
 
 - 根工作台 `/` 作为唯一人工入口，负责采集、整理、本地化、选题和保存选择
+- 选题工作台（v0.14.7）采用三列布局：左侧筛选面板（类别/标签/兴趣）→ 中间候选列表（兴趣徽章、决策按钮）→ 右侧预览面板
+- 选题决策通过 SelectionService 保存到 `review_decisions.json`，发布时合并到 `selected.json`
+- 兴趣匹配通过 InterestMatcher 基于标签权重打分（0-10），blocked_tags 标签自动扣 5 分
 - 生成 PPT HTML、播报稿、音频
 - 导出 `ppt-master` 项目包，并跟踪 PPT 产物状态
 
@@ -76,6 +83,16 @@ PPT 大纲层（v0.14）：
 - `image_prompts.json` 存储每页的视觉提示词（中英文）
 - `ppt_style.json` 存储风格规范（颜色、字体、视觉规则）
 - 状态统一由 `production_state.ppt_outline_status` 管理（not_started/draft/ready/stale/failed）
+
+选题与设置层（v0.14.7）：
+
+- 核心服务：SelectionService（保存决策、发布选择、候选快照校验）、InterestMatcher（标签权重评分）
+- `review_decisions.json` 存储评选决策列表（含 selection_generation_id），与 selected.json 保持一致性
+- `user_preferences.json` 存储用户偏好（兴趣权重、屏蔽标签、播报稿预设）
+- 多文件一致性协议：`review_decisions.json` ↔ `selected.json` ↔ `production_state.json` 共享 selection_generation_id
+- 设置页 `/settings` 提供 7 个标签页：兴趣偏好、大模型、语音、Agent、PPT 导出、播报稿、新闻来源
+- 配置优先级链：`config.yaml` → `config.local.yaml` → `data/user_preferences.json`
+- `save_config_local()` 仅写入 CONFIG_LOCAL_WHITELIST 白名单内的 key，防止非法 key 污染配置
 
 ## 关键数据与状态
 
@@ -120,13 +137,14 @@ PPT 分析素材：
 
 1. `news-ai serve --date YYYY-MM-DD`
 2. 在根工作台执行 `collect -> curate -> localize`
-3. 勾选新闻并保存 `selected.json`（自动进入 `/production` 制作页）
-4. 在 `/production` 页完成：翻译 → 生成播报稿 → 确认每条新闻
-5. 生成总播报稿（`script.md` + `script_parts.json`）
-6. 生成 PPT 大纲与图片提示词（`ppt_outline.json` + `image_prompts.json`）
-7. 生成 `ppt.html`
-8. 如需音频，生成 `audio.mp3`
-9. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
+3. 浏览候选池（带兴趣评分🌠），对每条新闻做决策（`added` / `not_interested` / `later`）
+4. 点击"保存选择"发布到 `selected.json`（自动进入制作页 `/production`）
+5. 在 `/production` 页完成：翻译 → 生成播报稿 → 确认每条新闻
+6. 生成总播报稿（`script.md` + `script_parts.json`）
+7. 生成 PPT 大纲与图片提示词（`ppt_outline.json` + `image_prompts.json`）
+8. 生成 `ppt.html`
+9. 如需音频，生成 `audio.mp3`
+10. 如需可编辑 PPT，导出 `ppt-master` 项目包并运行后续 PPT 流程
 
 ## 关键设计决策
 
@@ -139,6 +157,12 @@ PPT 分析素材：
 - v0.14 根工作台与制作页职责拆分：根工作台只负责采集/整理/选题，制作能力统一归属 `/production`。
 - v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，`ppt_outline.json` 不含 outline_status 字段。
 - v0.14 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
+- v0.14.7 选题决策使用 SelectionService，候选池快照校验确保决策不过期。
+- v0.14.7 兴趣匹配基于标签权重评分（0-10），blocked_tags 自动扣 5 分。
+- v0.14.7 配置文件写入采用白名单（CONFIG_LOCAL_WHITELIST），防止非法 key 污染 config.local.yaml。
+- v0.14.7 `config.local.yaml` 优先级高于 `config.yaml`：`config.yaml` → `config.local.yaml` → `user_preferences.json`。
+- v0.14.7 根工作台采用三列布局（筛选/候选/预览），移动端适配待补充。
+- v0.14.7 静态文件服务采用 MIME 白名单，路径遍历通过 `Path.resolve()` + 前缀检查防御。
 
 ## 当前已知风险
 
@@ -148,3 +172,7 @@ PPT 分析素材：
 - v0.14 PPT 大纲/图片提示词尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围）。
 - `image_prompts.json` 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
 - `image_prompt_builder` 逐 slide 串行调用 LLM，新闻数量多时耗时较长。
+- v0.14.7 `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（v0.15 路由重构）。
+- v0.14.7 PluginRegistry + ServeContext 已接入 server.py（`_init_serve_context` + register_routes 注册 7 个 API 模块）。
+- v0.14.7 `selection_generation_id` 已写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
+- v0.14.7 生产页 JS 因大量依赖 inline onclick，提取为普通 `<script>` 而非 ES module（v0.15 事件委托改造）。

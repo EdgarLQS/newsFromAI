@@ -6,13 +6,15 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.14` PPT 大纲与图片提示词已实施（新模块 ppt_outline、4 个新 API、stale 级联、阶段式三栏制作台、工作台职责拆分），545 项测试通过，ruff/mypy 零告警；下一步是 `v0.15` PPT 项目生成。
+- 当前状态：`v0.14.7` 选题工作台升级（三列布局、兴趣匹配、预览面板）+ 设置页（7 个标签页、偏好 API、config.local.yaml 写入）+ 播报稿长度预设器。760 项测试通过，ruff/mypy 零告警；下一步是 `v0.15` PPT 项目生成。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
   - `data/YYYY-MM-DD/candidate.json`
   - `data/YYYY-MM-DD/localized_candidate.json`
+  - `data/user_preferences.json`
   - `output/YYYY-MM-DD/selected.json`
+  - `output/YYYY-MM-DD/review_decisions.json`
   - `output/YYYY-MM-DD/ppt.html`
   - `output/YYYY-MM-DD/script.md`
   - `output/YYYY-MM-DD/script_parts.json`
@@ -47,20 +49,22 @@ news-ai render-audio --date 2026-06-25
 
 ## 当前架构
 
-四层数据流：
+五层数据流：
 
 ```text
-采集层      -> data/YYYY-MM-DD/raw.json
-整理层      -> data/YYYY-MM-DD/candidate.json
-本地化层    -> data/YYYY-MM-DD/localized_candidate.json
-展示层      -> output/YYYY-MM-DD/{selected.json,ppt.html,script.md,script_parts.json}
-制作层      -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json}
-PPT 大纲层  -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_style.json}
+采集层        -> data/YYYY-MM-DD/raw.json
+整理层        -> data/YYYY-MM-DD/candidate.json
+本地化层      -> data/YYYY-MM-DD/localized_candidate.json
+展示层        -> output/YYYY-MM-DD/{selected.json,review_decisions.json,ppt.html,script.md,script_parts.json}
+制作层        -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json}
+PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_style.json}
+选题与设置层  -> data/user_preferences.json
 ```
 
 工作台与制作详情页分工明确：
 
-- 根工作台 `/` 负责：采集、整理、本地化、选题、保存选择
+- 根工作台 `/` 负责：采集、整理、本地化、选题（三列布局：筛选/候选/预览）、兴趣匹配、保存选择
+- 设置页 `/settings` 负责：兴趣偏好、大模型/TTS 配置、Agent、PPT 导出、播报稿预设
 - 制作页 `/production` 负责：新闻确认、单条播报稿、总播报稿、PPT 大纲与图片提示词
 - 后续阶段（v0.15 PPT 项目、v0.16 音频、v0.17 视频）按独立阶段接入 `/production`
 
@@ -77,6 +81,12 @@ PPT 大纲层  -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_sty
 - `v0.14` ppt_outline_status 以 `production_state.json` 为唯一权威源，`ppt_outline.json` 不含 outline_status 字段。
 - `v0.14` 阶段式三栏原则：顶部显示全局状态和阶段导航，左侧导航当前阶段对象，中间展示当前对象内容，右侧只展示当前阶段可执行动作。
 - `v0.14` 制作能力统一归属 `/production`，根工作台不再承载生成播报、音频、PPT 项目、Agent 制作及后处理等生产控制按钮。
+- `v0.14.7` SelectionService 管理选题决策，InterestMatcher 基于标签权重评分（0-10），blocked_tags 自动扣 5 分。
+- `v0.14.7` 根工作台采用三列布局（筛选/候选/预览），选题决策通过 review_decisions.json 持久化。
+- `v0.14.7` 配置文件写入采用 CONFIG_LOCAL_WHITELIST 白名单控制，防止非法 key 污染。
+- `v0.14.7` 配置优先级链：`config.yaml` → `config.local.yaml` → `data/user_preferences.json`。
+- `v0.14.7` 静态文件服务采用 MIME 白名单 + `Path.resolve()` 前缀检查防御路径遍历。
+- `v0.14.7` 生产页 JS 因大量依赖 inline onclick 属性，提取为普通 `<script>` 而非 ES module。
 
 ## 当前已知风险
 
@@ -85,6 +95,9 @@ PPT 大纲层  -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_sty
 - 总稿生成的回归测试仍需补充（成功总稿、批量部分失败、reconcile 内容变化、news_context 素材读取）。
 - PPT 大纲图片提示词已实施但尚未与 `ppt-master` 项目包生成对接（属于 v0.15 范围），当前 image_prompts.json 的 `generated`/`selected`/`rejected` 状态为预留值未实际写入。
 - `image_prompt_builder.py` 逐 slide 调用 LLM，新闻数量多时耗时可能较长，且当前未实现批量并发。
+- `v0.14.7` `serve/api/*.py` 仍为占位模块，实际逻辑全部集中在 `handlers.py`（v0.15 路由重构）。
+- `v0.14.7` PluginRegistry + ServeContext 已接入 server.py（`_init_serve_context` + register_routes 注册 7 个 API 模块）。
+- `v0.14.7` `selection_generation_id` 已写入 `production_state.json`（模型字段 + to_dict/from_dict + initialize_from_selected/reconcile 传播）。
 
 ## 守则
 
@@ -95,6 +108,6 @@ PPT 大纲层  -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_sty
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-28-v0.14-ppt-outline-image-prompt-plan.md`
+- 当前计划：`docs/2026-06-28-v0.14.7-product-workbench-plan.md`
 - 上一计划：`docs/2026-06-27-v0.13-production-composer-plan.md`
 - 下一计划：待定（v0.15 PPT 项目生成）

@@ -144,6 +144,7 @@ class ProductionStateFile:
     ppt_outline_status: str = "not_started"  # not_started / draft / ready / stale / failed
     items: list[ProductionItemState] = field(default_factory=list)
     ppt_generation_id: str | None = None  # v0.14.6: 关联 PPT 生成批次
+    selection_generation_id: str | None = None  # v0.14.7: 关联选题生成批次
 
     def to_dict(self) -> dict[str, Any]:
         d = {
@@ -157,6 +158,8 @@ class ProductionStateFile:
         }
         if self.ppt_generation_id is not None:
             d["ppt_generation_id"] = self.ppt_generation_id
+        if self.selection_generation_id is not None:
+            d["selection_generation_id"] = self.selection_generation_id
         return d
 
     @classmethod
@@ -195,9 +198,21 @@ class ProductionStateFile:
                     f"ppt_generation_id: expected str/None, "
                     f"got {type(ppt_generation_id).__name__} ({ppt_generation_id!r})"
                 )
-            # 允许空字符串 — 但非字符串必须拒绝
             if not ppt_generation_id:
                 raise ValueError("ppt_generation_id: must not be empty when present")
+
+        selection_generation_id = data.get("selection_generation_id")
+        if selection_generation_id is not None:
+            if not isinstance(selection_generation_id, str):
+                raise TypeError(
+                    f"selection_generation_id: expected str/None, "
+                    f"got {type(selection_generation_id).__name__} "
+                    f"({selection_generation_id!r})"
+                )
+            if not selection_generation_id:
+                raise ValueError(
+                    "selection_generation_id: must not be empty when present"
+                )
 
         return cls(
             date=date,
@@ -208,6 +223,7 @@ class ProductionStateFile:
             ppt_outline_status=ppt_outline_status,
             items=items,
             ppt_generation_id=ppt_generation_id,
+            selection_generation_id=selection_generation_id,
         )
 
 

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI 资讯日报工作台</title>
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/workbench.css">
     <style>
         * {
             margin: 0;
@@ -521,7 +523,10 @@
 <body>
     <div class="container">
         <header>
-            <h1>🤖 AI 资讯日报工作台</h1>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>🤖 AI 资讯日报工作台</h1>
+                <a href="/settings" class="settings-link">⚙️ 设置</a>
+            </div>
             <div class="status-bar" id="statusBar">
                 <div class="status-item">
                     <div class="status-icon" id="statusRaw"></div>
@@ -671,35 +676,55 @@
             </div>
         </div>
 
-        <!-- 候选数据 -->
-        <div class="card" id="candidateCard" style="display: none;">
-            <h2>📰 候选新闻</h2>
-
-            <!-- v0.5.1: 健康信息卡片 -->
-            <div class="health-card" id="healthCard" style="display: none;">
-                <div class="health-toggle" id="healthToggle">
-                    <span>📊 候选池健康信息</span>
-                    <span id="healthArrow">▼</span>
+        <!-- 候选数据 - v0.14.7 三列布局 -->
+        <div class="workbench-three-col" id="workbenchMainArea" style="display: none;">
+            <!-- Left: filter panel -->
+            <div class="filter-panel" id="filterPanel">
+              <h3>🎯 筛选</h3>
+              <div class="filter-section">
+                <div class="filter-section-title">兴趣</div>
+                <div class="filter-buttons" id="interestFilters">
+                  <button class="filter-btn active" data-interest="all">全部</button>
+                  <button class="filter-btn" data-interest="high">⭐ 高兴趣</button>
+                  <button class="filter-btn" data-interest="medium">📊 中等</button>
+                  <button class="filter-btn" data-interest="low">📋 低兴趣</button>
                 </div>
-                <div class="health-content" id="healthContent">
-                    <div class="health-grid" id="healthGrid"></div>
+              </div>
+            </div>
+            <!-- Middle: candidate list -->
+            <div class="card" id="candidateCard">
+                <h2>📰 候选新闻
+                    <span id="candidateCount" style="font-size: 0.9em; color: #666; margin-left: 10px;"></span>
+                    <span class="loading" id="candidateLoading" style="display: none; margin-left: 10px;">
+                        <div class="spinner" style="width: 16px; height: 16px;"></div>
+                    </span>
+                </h2>
+
+                <!-- v0.5.1: 健康信息卡片 -->
+                <div class="health-card" id="healthCard" style="display: none;">
+                    <div class="health-toggle" id="healthToggle">
+                        <span>📊 候选池健康信息</span>
+                        <span id="healthArrow">▼</span>
+                    </div>
+                    <div class="health-content" id="healthContent">
+                        <div class="health-grid" id="healthGrid"></div>
+                    </div>
                 </div>
-            </div>
 
-            <div class="message message-info" id="selectionHint">
-                请选择 3-8 条新闻进行播报
-            </div>
-
-            <div id="candidateList" class="candidate-list">
-                <div class="loading">
-                    <div class="spinner"></div>
-                    <div>加载中...</div>
+                <div class="message message-info" id="selectionHint">
+                    请点击"加入"按钮选择 3-8 条新闻
                 </div>
-            </div>
 
-            <div class="btn-group" style="margin-top: 20px;">
-                <button class="btn btn-success" id="btnSaveSelection" disabled>
-                    💾 保存选择
+                <div id="candidateList" class="candidate-list">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <div>加载中...</div>
+                    </div>
+                </div>
+
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn btn-success" id="btnSaveSelection" disabled>
+                        📋 发布选择到制作页
                 </button>
                 <a href="/production" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">
                     🎬 制作详情页 →
@@ -708,9 +733,19 @@
 
             <div id="saveMessage" class="message hidden" style="margin-top: 15px;"></div>
         </div>
+        <!-- Right: preview panel -->
+        <div class="preview-card" id="previewCard" style="display: none;">
+            <h3>👁️ 新闻预览</h3>
+            <div id="previewContent">
+                <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
+                    <p>点击左侧新闻查看详情</p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
+        if (window.__WORKBENCH_USE_LEGACY__) {
         // 状态管理
         const state = {
             pipeline: {
@@ -1436,7 +1471,8 @@
             const element = document.getElementById(elementId);
             element.classList.add('hidden');
         }
-
+        }
     </script>
+    <script type="module" src="/static/js/pages/workbench.js"></script>
 </body>
 </html>

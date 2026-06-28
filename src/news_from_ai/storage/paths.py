@@ -91,6 +91,11 @@ class DatePaths:
     def ppt_style_json(self) -> Path:
         return self.output_dir / "ppt_style.json"
 
+    # v0.14.7 review decisions path
+    @property
+    def review_decisions_json(self) -> Path:
+        return self.output_dir / "review_decisions.json"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

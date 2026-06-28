@@ -1,0 +1,200 @@
+/* Settings page CSS - v0.14.7 */
+.settings-nav {
+  display: flex;
+  gap: 2px;
+  background: #e5e7eb;
+  border-radius: 8px;
+  padding: 2px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  flex-wrap: wrap;
+}
+
+.settings-nav-btn {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: #6b7280;
+  transition: all 0.2s;
+}
+
+.settings-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.5);
+  color: #374151;
+}
+
+.settings-nav-btn.active {
+  background: white;
+  color: #667eea;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.settings-section {
+  display: none;
+}
+
+.settings-section.active {
+  display: block;
+}
+
+.settings-group {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.settings-group h3 {
+  font-size: 1.1em;
+  margin-bottom: 15px;
+  color: #374151;
+}
+
+.form-row {
+  margin-bottom: 15px;
+}
+
+.form-row label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.9em;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.form-row input[type="text"],
+.form-row input[type="password"],
+.form-row input[type="number"],
+.form-row select,
+.form-row textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.9em;
+  transition: border-color 0.2s;
+}
+
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.form-row select {
+  appearance: auto;
+}
+
+.form-hint {
+  font-size: 0.8em;
+  color: #9ca3af;
+  margin-top: 4px;
+}
+
+/* Interest tag editor */
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.tag-row:last-child {
+  border-bottom: none;
+}
+
+.tag-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.tag-weight {
+  width: 80px;
+  text-align: center;
+}
+
+.tag-weight input {
+  width: 60px;
+  padding: 4px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  text-align: center;
+}
+
+/* Preset selector */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.preset-card {
+  padding: 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.preset-card:hover {
+  border-color: #667eea;
+}
+
+.preset-card.selected {
+  border-color: #667eea;
+  background: #eef2ff;
+}
+
+.preset-card .preset-label {
+  font-weight: 500;
+  font-size: 0.9em;
+  margin-bottom: 4px;
+}
+
+.preset-card .preset-length {
+  font-size: 0.8em;
+  color: #6b7280;
+}
+
+/* Capability status cards */
+.cap-status-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.cap-status-card .cap-icon {
+  font-size: 1.5em;
+}
+
+.cap-status-card .cap-info {
+  flex: 1;
+}
+
+.cap-status-card .cap-name {
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+.cap-status-card .cap-status {
+  font-size: 0.85em;
+  color: #6b7280;
+}
+
+.cap-status-card .cap-action {
+  font-size: 0.85em;
+}

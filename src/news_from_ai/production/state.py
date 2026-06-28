@@ -123,11 +123,15 @@ def initialize_from_selected(paths: Any, selected_data: dict[str, Any]) -> Produ
             source_hash=_compute_source_hash(item),
         ))
 
+    # v0.14.7: 从 selected_data 提取 selection_generation_id
+    selection_gen_id = selected_data.get("selection_generation_id")
+
     state = ProductionStateFile(
         date=date,
         created_at=now,
         updated_at=now,
         items=production_items,
+        selection_generation_id=selection_gen_id,
     )
     save_production_state(paths, state)
     return state
@@ -226,7 +230,17 @@ def reconcile_production_state(
     if changed:
         if existing.final_script_status == "ready":
             existing.final_script_status = "stale"
+        # v0.14.7: 同步 selection_generation_id
+        new_gen_id = selected_data.get("selection_generation_id")
+        if new_gen_id:
+            existing.selection_generation_id = new_gen_id
         save_production_state(paths, existing)
+    else:
+        # v0.14.7: 即使无其他变化也同步 selection_generation_id
+        new_gen_id = selected_data.get("selection_generation_id")
+        if new_gen_id and existing.selection_generation_id != new_gen_id:
+            existing.selection_generation_id = new_gen_id
+            save_production_state(paths, existing)
 
     return existing
 

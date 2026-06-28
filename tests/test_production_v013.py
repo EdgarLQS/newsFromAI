@@ -760,7 +760,7 @@ class TestProductionApi:
         assert status == HTTPStatus.OK
         assert isinstance(response, str)
         assert "制作台" in response
-        assert "loadProductionDetail" in response
+        assert "static/js/pages/production.js" in response
 
     def test_disable_nonexistent_item_returns_404(self, handler, mock_paths):
         """禁用不存在的 item 返回 404"""

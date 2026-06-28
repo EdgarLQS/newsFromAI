@@ -10,12 +10,80 @@ import socket
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from typing import Any
 
 from news_from_ai.serve.handlers import APIHandler
 from news_from_ai.serve.task_state import task_state_manager
 
 logger = logging.getLogger(__name__)
+
+# Static file configuration
+STATIC_ROOT = Path(__file__).parent / "static"
+
+# v0.14.6.5: safe MIME types for static file serving
+STATIC_MIME_TYPES: dict[str, str] = {
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".html": "text/html",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".ttf": "font/ttf",
+    ".map": "application/json",
+}
+
+
+def _serve_static_file(path: str, handler: BaseHTTPRequestHandler) -> bool:
+    """Serve a file from the static directory.
+
+    Returns True if the file was served (including 404), False if the path
+    is not a static route.
+    """
+    if not path.startswith("/static/"):
+        return False
+
+    # Build relative path and resolve to prevent traversal
+    try:
+        rel_path = path[len("/static/"):].lstrip("/")
+        # Reject empty path (directory listing)
+        if not rel_path:
+            handler.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+            return True
+        resolved = (STATIC_ROOT / rel_path).resolve()
+        # Security: reject traversal outside static root
+        if not str(resolved).startswith(str(STATIC_ROOT.resolve())):
+            handler.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+            return True
+        # Security: reject directory reads
+        if resolved.is_dir():
+            handler.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+            return True
+        if not resolved.exists():
+            handler.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+            return True
+    except (ValueError, OSError):
+        handler.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+        return True
+
+    # Determine MIME type
+    ext = resolved.suffix.lower()
+    mime_type = STATIC_MIME_TYPES.get(ext, "application/octet-stream")
+
+    data = resolved.read_bytes()
+    handler.send_response(HTTPStatus.OK)
+    handler.send_header("Content-Type", mime_type)
+    handler.send_header("Content-Length", str(len(data)))
+    handler.send_header("Cache-Control", "no-cache")
+    handler.end_headers()
+    handler.wfile.write(data)
+    return True
 
 
 class NewsRequestHandler(BaseHTTPRequestHandler):
@@ -28,6 +96,10 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         """处理 GET 请求"""
         try:
+            # v0.14.6.5: serve static files first
+            if _serve_static_file(self.path, self):
+                return
+
             # Handle binary audio file directly (before APIHandler delegation)
             if self.path == "/audio.mp3":
                 paths = self.server.paths  # type: ignore[attr-defined]
@@ -61,6 +133,58 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
             logger.exception(f"处理 GET 请求时发生错误: {e}")
             self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
 
+    def do_HEAD(self) -> None:
+        """处理 HEAD 请求 — 与 GET 相同但不写入响应体"""
+        try:
+            # v0.14.7: reuse static file serving logic without body
+            if self.path.startswith("/static/"):
+                rel_path = self.path[len("/static/"):].lstrip("/")
+                if not rel_path:
+                    self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+                    return
+                resolved = (STATIC_ROOT / rel_path).resolve()
+                if not str(resolved).startswith(str(STATIC_ROOT.resolve())):
+                    self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+                    return
+                if resolved.is_dir() or not resolved.exists():
+                    self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+                    return
+                ext = resolved.suffix.lower()
+                mime_type = STATIC_MIME_TYPES.get(ext, "application/octet-stream")
+                file_size = resolved.stat().st_size
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", mime_type)
+                self.send_header("Content-Length", str(file_size))
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                return
+
+            # Audio HEAD
+            if self.path == "/audio.mp3":
+                paths = self.server.paths  # type: ignore[attr-defined]
+                if not paths.audio_mp3.exists():
+                    self.send_error(HTTPStatus.NOT_FOUND, "音频文件不存在")
+                    return
+                file_size = paths.audio_mp3.stat().st_size
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(file_size))
+                self.end_headers()
+                return
+
+            handler = APIHandler(self.server.config, self.server.paths)  # type: ignore[attr-defined]
+            status_code, response = handler.handle_request("GET", self.path)
+            self.send_response(status_code)
+            if isinstance(response, str):
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+            else:
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+
+        except Exception as e:
+            logger.exception(f"处理 HEAD 请求时发生错误: {e}")
+            self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
+
     def do_POST(self) -> None:
         """处理 POST 请求"""
         try:
@@ -91,6 +215,20 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
 
 
+def _init_serve_context(config: dict[str, Any], paths: Any) -> Any:
+    """Create and initialize the ServeContext with built-in plugins.
+
+    Returns the ServeContext instance.
+    """
+    from news_from_ai.serve.context import create_serve_context
+    from news_from_ai.serve.router import register_routes
+
+    context = create_serve_context(config, paths)
+    register_routes(APIHandler, context)
+    logger.info("ServeContext initialized with built-in plugins")
+    return context
+
+
 class NewsServer(HTTPServer):
     """自定义 HTTP 服务器"""
 
@@ -104,6 +242,7 @@ class NewsServer(HTTPServer):
         super().__init__(server_address, handler_class)
         self.config = config
         self.paths = paths
+        self.serve_context: Any = None
 
 
 def check_port_available(host: str, port: int) -> bool:
@@ -145,6 +284,9 @@ def run_server(
 
     # 创建服务器
     server = NewsServer((host, port), NewsRequestHandler, config, paths)
+
+    # v0.14.7: 初始化 ServeContext + 注册内置插件
+    server.serve_context = _init_serve_context(config, paths)
 
     # 写入服务器状态文件（绑定成功后）
     from news_from_ai.serve.server_status import remove_server_status, write_server_status
