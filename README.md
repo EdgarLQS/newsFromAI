@@ -1,8 +1,8 @@
-# AI 资讯日报播报系统
+# AI 信息获取与整合工作台
 
-每日 AI 资讯从采集、整理、本地化到播报、PPT 大纲、图片提示词与 PPT 制作交接的完整工作流。
+每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。播报稿、音频、PPT 与其他内容成品后续作为可选输出适配器或独立下游项目承接。
 
-> 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` PPT 项目生成。
+> 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` 信息获取与整合工作台调整。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md](docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md)
-- 上一计划：[docs/2026-06-28-v0.14.7-product-workbench-plan.md](docs/2026-06-28-v0.14.7-product-workbench-plan.md)
+- 当前计划：[docs/2026-06-28-v0.15-information-intake-synthesis-plan.md](docs/2026-06-28-v0.15-information-intake-synthesis-plan.md)
+- 上一计划：[docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md](docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md)
 
 ## 数据流
 
@@ -19,17 +19,18 @@
 采集层      -> data/YYYY-MM-DD/raw.json
 整理层      -> data/YYYY-MM-DD/candidate.json
 本地化层    -> data/YYYY-MM-DD/localized_candidate.json
-展示层      -> output/YYYY-MM-DD/selected.json
-            -> output/YYYY-MM-DD/ppt.html
-            -> output/YYYY-MM-DD/script.md
-            -> output/YYYY-MM-DD/script_parts.json
-            -> output/YYYY-MM-DD/audio.mp3
-制作层      -> output/YYYY-MM-DD/production_state.json
-            -> output/YYYY-MM-DD/event_translations.json
-            -> output/YYYY-MM-DD/event_scripts.json
-PPT 大纲层  -> output/YYYY-MM-DD/ppt_outline.json
-            -> output/YYYY-MM-DD/image_prompts.json
-            -> output/YYYY-MM-DD/ppt_style.json
+评审层      -> output/YYYY-MM-DD/review_decisions.json
+             -> output/YYYY-MM-DD/selected.json
+整合层      -> output/YYYY-MM-DD/synthesis_pack.json
+             -> output/YYYY-MM-DD/topic_index.json
+             -> output/YYYY-MM-DD/evidence_index.json
+输出适配器  -> output/YYYY-MM-DD/script.md
+             -> output/YYYY-MM-DD/script_parts.json
+             -> output/YYYY-MM-DD/audio.mp3
+             -> output/YYYY-MM-DD/ppt.html
+             -> output/YYYY-MM-DD/ppt_outline.json
+             -> output/YYYY-MM-DD/image_prompts.json
+             -> output/YYYY-MM-DD/ppt_style.json
 ```
 
 ## 本地开发
@@ -76,16 +77,16 @@ HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 ```bash
 ./status.sh              # 查看服务状态
 ./stop.sh                # 停止服务
-./doctor.sh              # 诊断环境问题
+doctor.sh                # 诊断环境问题
 ```
 
-自动日报：
+自动采集与整理：
 
 ```bash
 news-ai daily --date 2026-06-27 --mode auto --count 8
 ```
 
-PPT 与音频相关：
+可选输出适配器：
 
 ```bash
 news-ai export-ppt-project --date 2026-06-27
@@ -94,5 +95,6 @@ news-ai render-audio --date 2026-06-27
 
 ## 说明
 
-- 默认人工入口是工作台，不再推荐手动拼接多条 CLI 作为主路径。
+- 默认人工入口是信息工作台，不再推荐手动拼接多条 CLI 作为主路径。
+- 本项目主线只负责信息获取、筛选与整合；具体输出形态建议由独立下游项目承接。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。
