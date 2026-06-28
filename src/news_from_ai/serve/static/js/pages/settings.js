@@ -23,6 +23,8 @@ function initSettings() {
   // Load preferences and config snapshot
   loadPreferences();
   loadConfigSnapshot();
+  // Apply preset defaults after config loads (config snapshot overrides if saved)
+  onLLMPresetChange();
 
   // Save interests
   $('#btnSaveInterests')?.addEventListener('click', saveInterests);
@@ -290,7 +292,7 @@ function onLLMPresetChange() {
 
   const presets = {
     siliconflow: { base_url: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3.2' },
-    deepseek: { base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    deepseek: { base_url: 'https://api.deepseek.com/v1', model: 'deepseek-v4-flash' },
     custom: { base_url: '', model: '' },
   };
 
@@ -362,6 +364,27 @@ async function loadConfigSnapshot() {
     }
     if (data.llm?.model) {
       $('#llmModel').value = data.llm.model;
+    }
+
+    // Sync preset dropdown after config load
+    const preset = $('#llmPreset');
+    if (preset) {
+      // If config has saved base_url, try to match it to a preset.
+      // Unknown providers should fall back to custom.
+      let matchedPreset = 'custom';
+      if (data.llm?.base_url) {
+        const presets = {
+          siliconflow: 'https://api.siliconflow.cn/v1',
+          deepseek: 'https://api.deepseek.com/v1',
+        };
+        for (const [key, url] of Object.entries(presets)) {
+          if (data.llm.base_url.startsWith(url)) {
+            matchedPreset = key;
+            break;
+          }
+        }
+      }
+      preset.value = matchedPreset;
     }
 
     // TTS

@@ -313,6 +313,7 @@
   - 删除 workbench.html 的 730 行 `window.__WORKBENCH_USE_LEGACY__` 内联旧脚本。
   - production.js（1254 行）拆分为 4 个 ES module：`production-state.js`（状态管理）、`production-api.js`（API 层）、`production-render.js`（渲染）、`production.js`（入口 + 事件委托）。
   - production.html 移除全部内联 onclick（8+ 处），改用 `data-action` 属性 + 事件委托；script 标签从普通 `<script>` 升级为 `<script type="module">`。
+  - DeepSeek 预设默认模型统一为 `deepseek-v4-flash`；SiliconFlow 预设继续使用 `deepseek-ai/DeepSeek-V3.2`，设置页预设回填与配置快照保持一致。
 - 关键决策：
   - 路由表作为过渡方案：先注册已有 handlers 的方法名，后续逐步把逻辑迁移到 api/* 模块。
   - 稿件参数优先级链明确分层，不把长度反推用途的逻辑留在前端。

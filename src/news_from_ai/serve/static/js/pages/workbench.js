@@ -40,8 +40,8 @@ let pollingInFlight = false;
 export default function init() {
   bindEvents();
   loadStatus();
-  loadCapabilities();
   startPolling();
+  loadModelConfig();
 }
 
 if (document.readyState === "loading") {
@@ -61,7 +61,6 @@ function bindEvents() {
   byId("btnRunCurate").addEventListener("click", () => runStep("curate"));
   byId("btnRunLocalize").addEventListener("click", () => runStep("localize"));
   byId("btnSaveSelection").addEventListener("click", saveSelection);
-  byId("btnRefreshCapabilities").addEventListener("click", loadCapabilities);
 
   byId("advancedToggle").addEventListener("click", () => {
     byId("advancedContent").classList.toggle("show");
@@ -114,56 +113,6 @@ function bindEvents() {
       });
       renderCandidateList();
     });
-  }
-}
-
-// ─── Capabilities ─────────────────────────────────────────
-
-async function loadCapabilities() {
-  const keys = ["llm", "tts", "ppt-master", "claude-cli"];
-  keys.forEach((key) => {
-    const el = document.getElementById(`capability-${key}`);
-    const st = document.getElementById(`capability-${key}-status`);
-    if (el) el.className = "capability-item";
-    if (st) st.textContent = "检查中...";
-  });
-
-  try {
-    const data = await apiGet("/api/capabilities");
-    updateCapabilitiesUI(data.capabilities);
-  } catch {
-    keys.forEach((key) => {
-      const el = document.getElementById(`capability-${key}`);
-      const st = document.getElementById(`capability-${key}-status`);
-      if (el) el.className = "capability-item error";
-      if (st) st.textContent = "检查失败";
-    });
-  }
-}
-
-function updateCapabilitiesUI(capabilities) {
-  const statusMap = {
-    configured: { text: "已配置", cls: "ok" },
-    unconfigured: { text: "未配置", cls: "warning" },
-    misconfigured: { text: "配置错误", cls: "error" },
-    unavailable: { text: "不可用", cls: "warning" },
-  };
-  const keyMap = {
-    llm: "llm",
-    tts: "tts",
-    ppt_master: "ppt-master",
-    claude_cli: "claude-cli",
-  };
-
-  for (const [apiKey, cap] of Object.entries(capabilities)) {
-    const htmlKey = keyMap[apiKey] || apiKey;
-    const el = document.getElementById(`capability-${htmlKey}`);
-    const st = document.getElementById(`capability-${htmlKey}-status`);
-    if (!el || !st) continue;
-    const info = statusMap[cap.status] || { text: "未知", cls: "" };
-    st.textContent = info.text;
-    el.className = `capability-item ${info.cls}`;
-    if (cap.description) el.title = cap.description;
   }
 }
 
@@ -301,6 +250,51 @@ function updateTaskStatus(data) {
     indicator.classList.add("hidden");
     disableWriteButtons(false);
   }
+}
+
+// ─── Model Config Card ────────────────────────────────────
+
+async function loadModelConfig() {
+  try {
+    const data = await apiGet("/api/settings/config");
+    const el = document.getElementById("modelConfigContent");
+    if (!el || !data.llm) return;
+    const model = data.llm.model || "未设置";
+    const baseUrl = data.llm.base_url || "";
+    const configured = data.llm.configured;
+    const statusIcon = configured ? "✅" : "⚠️";
+    const statusText = configured ? "API Key 已配置" : "API Key 未配置";
+    el.replaceChildren(
+      makeLine("🤖 模型:", model, true),
+      makeLine("🔗", baseUrl || "未设置 Base URL"),
+      makeLine("", `${statusIcon} ${statusText}`),
+    );
+  } catch (e) {
+    // Config snapshot is best-effort
+  }
+}
+
+function makeLine(prefix, value, emphasize = false) {
+  const row = document.createElement("div");
+  if (prefix) {
+    row.append(document.createTextNode(`${prefix} `));
+  }
+  if (emphasize) {
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+    row.appendChild(strong);
+  } else {
+    row.appendChild(document.createTextNode(value));
+  }
+  if (prefix === "🔗") {
+    row.style.fontSize = "0.85em";
+    row.style.marginTop = "4px";
+  }
+  if (!prefix) {
+    row.style.marginTop = "8px";
+    row.style.fontSize = "0.85em";
+  }
+  return row;
 }
 
 // ─── Write Button Control ────────────────────────────────

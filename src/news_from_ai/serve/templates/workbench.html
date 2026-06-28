@@ -525,7 +525,6 @@
         <header>
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <h1>🤖 AI 资讯日报工作台</h1>
-                <a href="/settings" class="settings-link">⚙️ 设置</a>
             </div>
             <div class="status-bar" id="statusBar">
                 <div class="status-item">
@@ -555,72 +554,17 @@
             </div>
         </header>
 
-        <!-- 能力状态 -->
-        <div class="card" id="capabilitiesCard">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <h2 style="margin: 0;">🔧 环境能力</h2>
-                <button class="btn btn-secondary btn-sm" id="btnRefreshCapabilities" style="padding: 4px 12px; font-size: 12px;">
-                    🔄 刷新检查
-                </button>
+        <!-- 模型设置 -->
+        <div class="card" id="modelConfigCard">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin: 0;">⚙️ 模型设置</h2>
+                <a href="/settings" class="btn btn-primary" style="text-decoration: none; padding: 8px 20px; font-size: 1em;">
+                    🛠️ 完整设置 →
+                </a>
             </div>
-            <div id="capabilitiesContent" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                <div class="capability-item" id="capability-llm">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 20px;">🤖</span>
-                        <div>
-                            <div style="font-weight: 600; font-size: 14px;">LLM</div>
-                            <div style="font-size: 12px; color: #666;" id="capability-llm-status">检查中...</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="capability-item" id="capability-tts">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 20px;">🔊</span>
-                        <div>
-                            <div style="font-weight: 600; font-size: 14px;">TTS</div>
-                            <div style="font-size: 12px; color: #666;" id="capability-tts-status">检查中...</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="capability-item" id="capability-ppt-master">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 20px;">📦</span>
-                        <div>
-                            <div style="font-weight: 600; font-size: 14px;">ppt-master</div>
-                            <div style="font-size: 12px; color: #666;" id="capability-ppt-master-status">检查中...</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="capability-item" id="capability-claude-cli">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 20px;">🤖</span>
-                        <div>
-                            <div style="font-weight: 600; font-size: 14px;">Claude CLI</div>
-                            <div style="font-size: 12px; color: #666;" id="capability-claude-cli-status">检查中...</div>
-                        </div>
-                    </div>
-                </div>
+            <div id="modelConfigContent" style="margin-top: 12px; color: #666; font-size: 0.9em;">
+                加载中...
             </div>
-            <style>
-                .capability-item {
-                    padding: 12px;
-                    border: 1px solid #e0e0e0;
-                    border-radius: 6px;
-                    background: #f9f9f9;
-                }
-                .capability-item.ok {
-                    border-color: #4caf50;
-                    background: #e8f5e9;
-                }
-                .capability-item.warning {
-                    border-color: #ff9800;
-                    background: #fff3e0;
-                }
-                .capability-item.error {
-                    border-color: #f44336;
-                    background: #ffebee;
-                }
-            </style>
         </div>
 
         <!-- 流程控制 -->
