@@ -24,7 +24,7 @@
 整合层      -> output/YYYY-MM-DD/synthesis_pack.json
              -> output/YYYY-MM-DD/topic_index.json
              -> output/YYYY-MM-DD/evidence_index.json
-输出适配器  -> output/YYYY-MM-DD/script.md
+兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
              -> output/YYYY-MM-DD/ppt.html

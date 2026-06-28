@@ -6,7 +6,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` PPT 项目生成。
+- 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` 信息获取与整合工作台调整。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -15,13 +15,16 @@
   - `data/user_preferences.json`
   - `output/YYYY-MM-DD/selected.json`
   - `output/YYYY-MM-DD/review_decisions.json`
+  - `output/YYYY-MM-DD/synthesis_pack.json`
+  - `output/YYYY-MM-DD/topic_index.json`
+  - `output/YYYY-MM-DD/evidence_index.json`
+  - `output/YYYY-MM-DD/production_state.json`
+  - `output/YYYY-MM-DD/event_translations.json`
+  - `output/YYYY-MM-DD/event_scripts.json`
   - `output/YYYY-MM-DD/ppt.html`
   - `output/YYYY-MM-DD/script.md`
   - `output/YYYY-MM-DD/script_parts.json`
   - `output/YYYY-MM-DD/audio.mp3`
-  - `output/YYYY-MM-DD/production_state.json`
-  - `output/YYYY-MM-DD/event_translations.json`
-  - `output/YYYY-MM-DD/event_scripts.json`
   - `output/YYYY-MM-DD/ppt_outline.json`
   - `output/YYYY-MM-DD/image_prompts.json`
   - `output/YYYY-MM-DD/ppt_style.json`
@@ -52,25 +55,25 @@ news-ai render-audio --date 2026-06-25
 五层数据流：
 
 ```text
-采集层        -> data/YYYY-MM-DD/raw.json
-整理层        -> data/YYYY-MM-DD/candidate.json
-本地化层      -> data/YYYY-MM-DD/localized_candidate.json
-展示层        -> output/YYYY-MM-DD/{selected.json,review_decisions.json,ppt.html,script.md,script_parts.json}
-制作层        -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json}
-PPT 大纲层    -> output/YYYY-MM-DD/{ppt_outline.json,image_prompts.json,ppt_style.json}
-选题与设置层  -> data/user_preferences.json
+采集层          -> data/YYYY-MM-DD/raw.json
+整理层          -> data/YYYY-MM-DD/candidate.json
+本地化层        -> data/YYYY-MM-DD/localized_candidate.json
+评审层          -> output/YYYY-MM-DD/{review_decisions.json,selected.json}
+整合层          -> output/YYYY-MM-DD/{synthesis_pack.json,topic_index.json,evidence_index.json}
+兼容输出适配器  -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json,ppt.html,script.md,script_parts.json,audio.mp3,ppt_outline.json,image_prompts.json,ppt_style.json}
+选题与设置层    -> data/user_preferences.json
 ```
 
 工作台与制作详情页分工明确：
 
-- 根工作台 `/` 负责：采集、整理、本地化、选题（三列布局：筛选/候选/预览）、兴趣匹配、保存选择
-- 设置页 `/settings` 负责：兴趣偏好、大模型/TTS 配置、Agent、PPT 导出、播报稿预设
-- 制作页 `/production` 负责：新闻确认、单条播报稿、总播报稿、PPT 大纲与图片提示词
-- 后续阶段（v0.15 PPT 项目、v0.16 音频、v0.17 视频）按独立阶段接入 `/production`
+- 根工作台 `/` 负责：采集、整理、本地化、选题（三列布局：筛选/候选/预览）、兴趣匹配、保存选择、生成信息整合包
+- 设置页 `/settings` 负责：新闻来源、兴趣偏好、大模型、信息整合、输出适配器、高级环境
+- 制作页 `/production` 负责：旧内容制作流程与兼容输出适配
+- 后续阶段按独立计划推进，当前优先完成 v0.15 信息获取与整合
 
 Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.py` 承担真实路由注册：
 - `status.py`（2 路由）/ `settings.py`（5 路由）/ `selection.py`（5 路由）已迁移为独立实现
-- `pipeline.py`（3 路由）/ `audio.py`（1 路由）/ `ppt_project.py`（10 路由）/ `production.py`（14 路由）指向 handlers.py 方法
+  - `pipeline.py`（3 路由）/ `audio.py`（1 路由）/ `ppt_project.py`（10 路由）/ `production.py`（14 路由）指向 handlers.py 方法
 - 未注册路径回退到 `handlers.py` 的旧 if/elif 兼容分支
 
 ## 当前仍生效的关键决策
@@ -97,6 +100,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - `v0.14.8` PluginRegistry 注册 5 个内置能力（llm/tts/agent/ppt_export/interest）。
 - `v0.14.8` 配置快照不返回 API Key、绝对路径或命令路径。
 - `v0.14.8` 生产页 JS 拆分为 4 个 ES module（事件委托替换内联 onclick）。
+- `v0.14.8` DeepSeek 预设默认模型统一为 `deepseek-v4-flash`；SiliconFlow 继续使用 `deepseek-ai/DeepSeek-V3.2`，设置页回填与配置快照保持一致。
 
 ## 当前已知风险
 
@@ -107,7 +111,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - `handlers.py` 仍包含业务逻辑；`api/*` 模块从指向 handlers 方法到包含完整逻辑的迁移属于 v0.15+。
 - 浏览器真实验证（hash 导航、任务恢复、阶段切换）尚未自动化。
 - `window._transTabData` 模式后续可通过 Store 或 Reactivity 替代。
-- 文档（CLAUDE.md / architecture.md）需持续同步。
+- 文档（CLAUDE.md / architecture.md）需持续同步；v0.15 主线已转向信息获取与整合，不再继续把 PPT 项目生成当作下一阶段主目标。
 
 ## 守则
 
@@ -120,4 +124,4 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 文档索引：`docs/README.md`
 - 当前计划：`docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md`
 - 上一计划：`docs/2026-06-28-v0.14.7-product-workbench-plan.md`
-- 下一计划：待定（v0.15 PPT 项目生成）
+- 下一计划：`docs/2026-06-28-v0.15-information-intake-synthesis-plan.md`

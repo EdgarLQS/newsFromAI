@@ -14,7 +14,7 @@
 
 - [2026-06-28-v0.15-information-intake-synthesis-plan.md](2026-06-28-v0.15-information-intake-synthesis-plan.md)
   - 用途：当前 v0.15 信息获取与整合工作台调整计划。
-  - 适用场景：把产品主线从播报/PPT 制作转向来源、候选、事实、证据链和信息整合包。
+  - 适用场景：把产品主线从播报/PPT 制作转向来源、候选、事实、证据链和信息整合包；旧输出仅作为兼容层保留。
 
 - [2026-06-28-v0.14.8-product-workbench-closure-plan.md](2026-06-28-v0.14.8-product-workbench-closure-plan.md)
   - 用途：v0.14.8 产品工作台收口与服务模块化实施计划。
@@ -55,6 +55,26 @@
 - [2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md](2026-06-25-v0.9-ppt-workbench-claude-runner-plan.md)
   - 用途：PPT 工作台与 Claude Runner 的真实链路计划。
   - 适用场景：处理 `v0.9 / v0.9.1` PPT 真实链路问题。
+
+## 已归档 / 废弃文档
+
+这些文档保留在仓库中作为历史痕迹，但不再作为新协作者入口，也不再维护为“当前事实”。
+
+- `2026-06-27-productization-stabilization-plan.md`
+  - 状态：已删除，旧稿内容已由 `2026-06-27-v0.14.6-productization-stabilization-plan.md` 吸收。
+  - 建议：不要再作为入口引用。
+
+- `2026-06-29-v0.14.5-codebase-foundation-check-plan.md`
+  - 状态：已删除，一次性检查计划内容已吸收到历史文档。
+  - 建议：仅在回看 v0.14.5 起点时参考历史摘要。
+
+- `reports/v0.14.5-codebase-check-report.md`
+  - 状态：已删除，报告型一次性文档。
+  - 建议：不作为日常入口。
+
+- `v0.14.5-completion-summary.md`
+  - 状态：已删除，完成总结型一次性文档。
+  - 建议：版本事实以 `history.md` 为准。
 
 ## 入口建议
 
