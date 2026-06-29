@@ -106,6 +106,7 @@ def register_routes(app: Any, context: Any) -> None:
     from news_from_ai.serve.api.audio import register_audio_routes
     from news_from_ai.serve.api.pipeline import register_pipeline_routes
     from news_from_ai.serve.api.ppt_project import register_ppt_project_routes
+    from news_from_ai.serve.api.presentation import register_presentation_routes
     from news_from_ai.serve.api.production import register_production_routes
     from news_from_ai.serve.api.selection import register_selection_routes
     from news_from_ai.serve.api.settings import register_settings_routes
@@ -118,6 +119,7 @@ def register_routes(app: Any, context: Any) -> None:
     register_production_routes(app, context)
     register_audio_routes(app, context)
     register_ppt_project_routes(app, context)
+    register_presentation_routes(app, context)
     register_settings_routes(app, context)
     register_synthesis_routes(app, context)
 

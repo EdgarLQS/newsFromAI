@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演示策划包审阅</title>
+<link rel="stylesheet" href="/static/css/base.css">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
+    .container { height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Top Header ───────────────────────────────── */
+    .top-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .top-header h1 { font-size: 18px; }
+    .top-header .date { font-size: 13px; color: #666; }
+    .top-header .back-link { text-decoration: none; color: #1976D2; font-size: 13px; margin-left: 16px; }
+    .top-header .back-link:hover { text-decoration: underline; }
+
+    /* ── Status Bar ───────────────────────────────── */
+    .status-bar { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 8px 20px; display: flex; align-items: center; gap: 16px; font-size: 13px; flex-shrink: 0; flex-wrap: wrap; }
+    .status-item { display: flex; align-items: center; gap: 4px; }
+    .status-label { color: #666; }
+    .status-value { font-weight: 600; }
+    .status-value.draft { color: #e65100; }
+    .status-value.ready { color: #2e7d32; }
+    .status-value.stale { color: #c62828; }
+    .status-value.failed { color: #c62828; }
+    .status-value.generating { color: #1976D2; }
+    .status-btn { padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .status-btn:disabled { background: #b0bec5; cursor: not-allowed; }
+    .status-btn:hover:not(:disabled) { background: #1565C0; }
+    .status-btn.danger { background: #d32f2f; }
+    .status-btn.danger:hover:not(:disabled) { background: #b71c1c; }
+
+    /* ── Stale Banner ─────────────────────────────── */
+    .stale-banner { display: none; background: #fff3e0; border-bottom: 2px solid #ff9800; padding: 8px 20px; font-size: 13px; color: #e65100; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* ── Main 3-Column Layout ────────────────────── */
+    .main-area { flex: 1; display: flex; overflow: hidden; }
+
+    /* Left: Slide List */
+    .left-panel { width: 280px; min-width: 240px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-title { padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fafafa; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+    .slide-list { flex: 1; overflow-y: auto; }
+    .slide-item { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.15s; display: flex; align-items: center; gap: 8px; }
+    .slide-item:hover { background: #f5f8ff; }
+    .slide-item.active { background: #e3f2fd; }
+    .slide-item .slide-index { font-size: 11px; color: #888; min-width: 20px; }
+    .slide-item .slide-type-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #e8eaf6; color: #283593; }
+    .slide-item .slide-title-text { font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slide-item .slide-evidence-indicator { color: #4caf50; font-size: 11px; }
+    .slide-move-up, .slide-move-down { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 5px; color: #555; }
+    .slide-move-up:hover, .slide-move-down:hover { background: #e3f2fd; }
+
+    /* Center: Detail Panel */
+    .center-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f5f5; }
+    .tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; }
+    .tab-btn { padding: 10px 18px; font-size: 13px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 2px solid transparent; }
+    .tab-btn:hover { color: #1976D2; background: #f5f8ff; }
+    .tab-btn.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
+    .tab-content { flex: 1; overflow-y: auto; padding: 16px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── Detail Fields ────────────────────────────── */
+    .detail-field { margin-bottom: 12px; }
+    .detail-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
+    .detail-value { font-size: 14px; }
+    .detail-input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+    .detail-input:focus, .detail-textarea:focus { outline: none; border-color: #1976D2; }
+    .detail-textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; line-height: 1.5; font-family: inherit; resize: vertical; }
+    .detail-select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; background: #fff; }
+
+    /* ── Content Block Editor ─────────────────────── */
+    .block-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; margin-bottom: 8px; }
+    .block-card .block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .block-card .block-type-label { font-size: 11px; font-weight: 600; color: #1976D2; text-transform: uppercase; }
+    .block-card .block-evidence { font-size: 11px; color: #888; }
+    .block-remove { background: none; border: 1px solid #e57373; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 6px; color: #d32f2f; }
+    .block-add-btn { padding: 6px 12px; background: #e8f5e9; color: #2e7d32; border: 1px dashed #a5d6a7; border-radius: 4px; cursor: pointer; font-size: 12px; }
+
+    /* ── Validation Errors ────────────────────────── */
+    .validation-errors { margin-top: 12px; }
+    .validation-error-item { padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-bottom: 4px; }
+    .validation-error { background: #ffebee; color: #c62828; border-left: 3px solid #c62828; }
+    .validation-warning { background: #fff8e1; color: #e65100; border-left: 3px solid #ff9800; }
+
+    /* ── Toast Messages ───────────────────────────── */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #323232; color: #fff; padding: 12px 24px; border-radius: 6px; font-size: 14px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none; }
+    .toast.error { background: #d32f2f; }
+    .toast.success { background: #388e3c; }
+
+    /* ── Evidence Search ──────────────────────────── */
+    .evidence-search { margin-bottom: 8px; }
+    .evidence-search input { width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+    .evidence-results { max-height: 120px; overflow-y: auto; font-size: 12px; }
+    .evidence-result-item { padding: 4px 6px; cursor: pointer; border-radius: 3px; }
+    .evidence-result-item:hover { background: #e3f2fd; }
+    .evidence-tag { display: inline-block; padding: 1px 5px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 10px; margin: 1px 2px; cursor: pointer; }
+    .evidence-tag:hover { background: #bbdefb; }
+
+    /* ── Responsive ───────────────────────────────── */
+    @media (max-width: 900px) {
+        .left-panel { width: 200px; min-width: 160px; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <!-- Top Header -->
+    <div class="top-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <h1>📋 演示策划包</h1>
+            <span class="date" id="displayDate"></span>
+        </div>
+        <div>
+            <a class="back-link" href="/">← 返回工作台</a>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="statusBar">
+        <div class="status-item">
+            <span class="status-label">状态：</span>
+            <span class="status-value" id="packStatus">—</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">修订：</span>
+            <span class="status-value" id="packRevision">—</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">幻灯片：</span>
+            <span class="status-value" id="slideCount">—</span>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+            <button class="status-btn" id="btnReplan" title="从当前整合包重新生成策划包">🔄 重新规划</button>
+            <button class="status-btn" id="btnSave" title="保存当前草稿">💾 保存草稿</button>
+            <button class="status-btn" id="btnValidate">✓ 校验</button>
+            <button class="status-btn success" id="btnFinalize" title="定稿后不可直接编辑（需重新规划）">📌 定稿</button>
+        </div>
+    </div>
+
+    <!-- Stale Banner -->
+    <div class="stale-banner" id="staleBanner">
+        ⚠️ 整合包已更新，当前策划包已过时。请点击「重新规划」生成新草稿。
+    </div>
+
+    <!-- Main Area -->
+    <div class="main-area">
+        <!-- Left: Slide List -->
+        <div class="left-panel">
+            <div class="panel-title">
+                <span>幻灯片列表</span>
+                <span id="slideListCount" style="font-size:12px;color:#888;">0</span>
+            </div>
+            <div class="slide-list" id="slideList"></div>
+        </div>
+
+        <!-- Center: Detail -->
+        <div class="center-panel">
+            <div class="tab-bar">
+                <button class="tab-btn active" data-tab="slides">幻灯片编辑</button>
+                <button class="tab-btn" data-tab="intent">意图设定</button>
+                <button class="tab-btn" data-tab="narrative">叙事结构</button>
+                <button class="tab-btn" data-tab="validation">校验结果</button>
+            </div>
+            <div class="tab-content">
+                <!-- Slides Tab -->
+                <div class="tab-pane active" id="tabSlides">
+                    <div id="noSelectionMessage" style="text-align:center;padding:40px;color:#888;">
+                        ← 从左侧选择一张幻灯片开始编辑
+                    </div>
+                    <div id="slideEditor" style="display:none;">
+                        <div class="detail-field">
+                            <div class="detail-label">幻灯片类型</div>
+                            <select class="detail-select" id="editSlideType">
+                                <option value="cover">封面</option>
+                                <option value="agenda">议程</option>
+                                <option value="overview">概览</option>
+                                <option value="insight">洞察</option>
+                                <option value="impact">影响</option>
+                                <option value="recommendation">建议</option>
+                                <option value="conclusion">结论</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                        </div>
+                        <div class="detail-field">
+                            <div class="detail-label">标题</div>
+                            <input class="detail-input" id="editSlideTitle" placeholder="幻灯片标题">
+                        </div>
+                        <div class="detail-field">
+                            <div class="detail-label">副标题</div>
+                            <input class="detail-input" id="editSlideSubtitle" placeholder="副标题（可选）">
+                        </div>
+                        <div class="detail-field">
+                            <div class="detail-label">视觉描述</div>
+                            <textarea class="detail-textarea" id="editVisualBrief" placeholder="需要什么样的视觉表达"></textarea>
+                        </div>
+                        <div class="detail-field">
+                            <div class="detail-label">演讲备注</div>
+                            <textarea class="detail-textarea" id="editSlideNotes" placeholder="演讲备注（可选）"></textarea>
+                        </div>
+                        <div class="detail-field">
+                            <div class="detail-label">内容块</div>
+                            <div id="blocksContainer"></div>
+                            <button class="block-add-btn" id="btnAddBlock">+ 添加内容块</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intent Tab -->
+                <div class="tab-pane" id="tabIntent">
+                    <div class="detail-field">
+                        <div class="detail-label">受众</div>
+                        <input class="detail-input" id="editIntentAudience" placeholder="general / executive / technical">
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">目标</div>
+                        <select class="detail-select" id="editIntentGoal">
+                            <option value="inform">信息通报</option>
+                            <option value="persuade">说服</option>
+                            <option value="educate">教育</option>
+                            <option value="decision">决策支持</option>
+                        </select>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">场景</div>
+                        <input class="detail-input" id="editIntentScene" placeholder="daily_briefing">
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">时长单位</div>
+                        <select class="detail-select" id="editIntentTimeUnit">
+                            <option value="slides">幻灯片</option>
+                            <option value="pages">页</option>
+                            <option value="minutes">分钟</option>
+                        </select>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">时长值</div>
+                        <input class="detail-input" id="editIntentTimeValue" type="number" min="1" max="999">
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">语气</div>
+                        <select class="detail-select" id="editIntentTone">
+                            <option value="professional">专业</option>
+                            <option value="casual">轻松</option>
+                            <option value="formal">正式</option>
+                            <option value="excited">兴奋</option>
+                        </select>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">输出偏好</div>
+                        <input class="detail-input" id="editIntentOutputPref" placeholder="slides">
+                    </div>
+                </div>
+
+                <!-- Narrative Tab -->
+                <div class="tab-pane" id="tabNarrative">
+                    <div class="detail-field">
+                        <div class="detail-label">核心观点</div>
+                        <textarea class="detail-textarea" id="editNarrativeCore" placeholder="本次演示的核心观点"></textarea>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">逻辑顺序</div>
+                        <input class="detail-input" id="editNarrativeOrder" placeholder="topic_based / chronological">
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">预期收获</div>
+                        <div id="takeawaysContainer"></div>
+                        <button class="block-add-btn" id="btnAddTakeaway" style="margin-top:4px;">+ 添加收获</button>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">叙事流程</div>
+                        <textarea class="detail-textarea" id="editNarrativeFlow" placeholder="整体叙事结构描述"></textarea>
+                    </div>
+                </div>
+
+                <!-- Validation Tab -->
+                <div class="tab-pane" id="tabValidation">
+                    <div class="detail-field">
+                        <div class="detail-label">校验结果</div>
+                        <div id="validationSummary"></div>
+                        <div class="validation-errors" id="validationErrorsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────
+let packData = null;
+let packState = null;
+let selectedSlideId = null;
+
+// ─── Helper: escape HTML to prevent XSS ──────────────────────
+function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function clearNode(node) {
+    while (node.firstChild) {
+        node.removeChild(node.firstChild);
+    }
+}
+let currentPackIntents = null;
+let currentPackNarrative = null;
+let isDirty = false;
+let POLL_INTERVAL = 5000;
+
+// ─── API Helpers ────────────────────────────────────────────
+
+async function api(method, path, body) {
+    const opts = { method, headers: {} };
+    if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+    }
+    const resp = await fetch(path, opts);
+    const text = await resp.text();
+    try { return { status: resp.status, data: JSON.parse(text) }; }
+    catch { return { status: resp.status, data: text }; }
+}
+
+function showToast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast ' + (type || '');
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+// ─── Render Functions ───────────────────────────────────────
+
+function renderStatus() {
+    if (!packState) {
+        document.getElementById('packStatus').textContent = '—';
+        document.getElementById('packRevision').textContent = '—';
+        document.getElementById('slideCount').textContent = '—';
+        return;
+    }
+    const statusEl = document.getElementById('packStatus');
+    const statusMap = {
+        'not_started': { label: '未开始', cls: '' },
+        'generating': { label: '生成中…', cls: 'generating' },
+        'draft': { label: '草稿', cls: 'draft' },
+        'ready': { label: '已定稿', cls: 'ready' },
+        'stale': { label: '已过时', cls: 'stale' },
+        'failed': { label: '失败', cls: 'failed' },
+    };
+    const s = statusMap[packState.status] || { label: packState.status, cls: '' };
+    statusEl.textContent = s.label;
+    statusEl.className = 'status-value ' + s.cls;
+
+    document.getElementById('packRevision').textContent = packState.revision;
+    document.getElementById('slideCount').textContent = packData ? packData.slides.length : '—';
+
+    // Buttons
+    const isDraftOrReady = packState.status === 'draft' || packState.status === 'ready';
+    document.getElementById('btnReplan').disabled = false;
+    document.getElementById('btnSave').disabled = !(packData && packState.status === 'draft');
+    document.getElementById('btnFinalize').disabled = !(packData && packState.status === 'draft');
+    document.getElementById('btnValidate').disabled = !packData;
+
+    // Stale banner
+    const banner = document.getElementById('staleBanner');
+    banner.style.display = packState.status === 'stale' ? 'flex' : 'none';
+
+    // Date
+    const date = new URLSearchParams(location.search).get('date') || '';
+    document.getElementById('displayDate').textContent = date;
+}
+
+function renderSlideList() {
+    const list = document.getElementById('slideList');
+    const count = document.getElementById('slideListCount');
+    const typeMap = {
+        'cover': '封面', 'agenda': '议程', 'overview': '概览', 'insight': '洞察',
+        'impact': '影响', 'recommendation': '建议', 'conclusion': '结论', 'custom': '自定义',
+    };
+    clearNode(list);
+    if (!packData || !packData.slides) {
+        const empty = document.createElement('div');
+        empty.style.padding = '20px';
+        empty.style.textAlign = 'center';
+        empty.style.color = '#888';
+        empty.textContent = '—';
+        list.appendChild(empty);
+        count.textContent = '0';
+        return;
+    }
+    count.textContent = packData.slides.length;
+    const frag = document.createDocumentFragment();
+    packData.slides.forEach((slide, idx) => {
+        const item = document.createElement('div');
+        item.className = 'slide-item' + (slide.slide_id === selectedSlideId ? ' active' : '');
+        item.dataset.slideId = slide.slide_id || '';
+
+        const index = document.createElement('span');
+        index.className = 'slide-index';
+        index.textContent = `#${idx + 1}`;
+        item.appendChild(index);
+
+        const typeBadge = document.createElement('span');
+        typeBadge.className = 'slide-type-badge';
+        typeBadge.textContent = typeMap[slide.slide_type] || String(slide.slide_type || '');
+        item.appendChild(typeBadge);
+
+        const title = document.createElement('span');
+        title.className = 'slide-title-text';
+        title.textContent = slide.title || '无标题';
+        item.appendChild(title);
+
+        const evidence = document.createElement('span');
+        evidence.className = 'slide-evidence-indicator';
+        evidence.textContent = slide.has_evidence ? '📎' : '';
+        item.appendChild(evidence);
+
+        if (idx > 0) {
+            const up = document.createElement('button');
+            up.className = 'slide-move-up';
+            up.dataset.slideId = slide.slide_id || '';
+            up.dataset.dir = 'up';
+            up.textContent = '↑';
+            up.addEventListener('click', (e) => {
+                e.stopPropagation();
+                moveSlide(up.dataset.slideId, up.dataset.dir);
+            });
+            item.appendChild(up);
+        }
+
+        if (idx < packData.slides.length - 1) {
+            const down = document.createElement('button');
+            down.className = 'slide-move-down';
+            down.dataset.slideId = slide.slide_id || '';
+            down.dataset.dir = 'down';
+            down.textContent = '↓';
+            down.addEventListener('click', (e) => {
+                e.stopPropagation();
+                moveSlide(down.dataset.slideId, down.dataset.dir);
+            });
+            item.appendChild(down);
+        }
+
+        item.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            selectSlide(item.dataset.slideId);
+        });
+        frag.appendChild(item);
+    });
+    list.appendChild(frag);
+}
+
+function renderSlideEditor() {
+    const container = document.getElementById('slideEditor');
+    const noSel = document.getElementById('noSelectionMessage');
+    if (!selectedSlideId || !packData) {
+        container.style.display = 'none';
+        noSel.style.display = 'block';
+        return;
+    }
+    noSel.style.display = 'none';
+    container.style.display = 'block';
+
+    const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+    if (!slide) return;
+
+    document.getElementById('editSlideType').value = slide.slide_type;
+    document.getElementById('editSlideTitle').value = slide.title || '';
+    document.getElementById('editSlideSubtitle').value = slide.subtitle || '';
+    document.getElementById('editVisualBrief').value = slide.visual_brief || '';
+    document.getElementById('editSlideNotes').value = slide.notes || '';
+
+    // Render blocks
+    renderBlocks(slide);
+
+    // Track changes
+    setupDirtyTracking('editSlideType', 'editSlideTitle', 'editSlideSubtitle', 'editVisualBrief', 'editSlideNotes');
+}
+
+function renderBlocks(slide) {
+    const container = document.getElementById('blocksContainer');
+    clearNode(container);
+    if (!slide.blocks || slide.blocks.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.color = '#888';
+        empty.style.fontSize = '12px';
+        empty.style.textAlign = 'center';
+        empty.style.padding = '12px';
+        empty.textContent = '尚无内容块';
+        container.appendChild(empty);
+        return;
+    }
+    const frag = document.createDocumentFragment();
+    slide.blocks.forEach((block) => {
+        const card = document.createElement('div');
+        card.className = 'block-card';
+        card.dataset.blockId = block.block_id || '';
+
+        const header = document.createElement('div');
+        header.className = 'block-header';
+
+        const left = document.createElement('span');
+        const select = document.createElement('select');
+        select.className = 'block-type-select';
+        select.style.fontSize = '11px';
+        select.style.padding = '2px';
+        select.style.border = '1px solid #ddd';
+        select.style.borderRadius = '3px';
+        select.dataset.blockId = block.block_id || '';
+        ['paragraph', 'bullets', 'quote', 'metric', 'table'].forEach((t) => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            if (block.block_type === t) opt.selected = true;
+            select.appendChild(opt);
+        });
+        select.addEventListener('change', () => {
+            const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+            const target = slide && slide.blocks.find(b => b.block_id === select.dataset.blockId);
+            if (target) {
+                target.block_type = select.value;
+                isDirty = true;
+            }
+        });
+        left.appendChild(select);
+
+        const evidenceWrap = document.createElement('span');
+        evidenceWrap.className = 'block-evidence';
+        (block.evidence_refs || []).forEach((ref) => {
+            const tag = document.createElement('span');
+            tag.className = 'evidence-tag';
+            tag.dataset.ref = ref;
+            tag.textContent = `${ref} ✕`;
+            tag.addEventListener('click', () => {
+                const blockCard = tag.closest('.block-card');
+                if (!blockCard) return;
+                const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+                const target = slide && slide.blocks.find(b => b.block_id === blockCard.dataset.blockId);
+                if (target && target.evidence_refs) {
+                    target.evidence_refs = target.evidence_refs.filter(r => r !== ref);
+                    isDirty = true;
+                    renderSlideEditor();
+                }
+            });
+            evidenceWrap.appendChild(tag);
+        });
+        left.appendChild(evidenceWrap);
+        header.appendChild(left);
+
+        const remove = document.createElement('button');
+        remove.className = 'block-remove';
+        remove.dataset.blockId = block.block_id || '';
+        remove.textContent = '✕ 删除';
+        remove.addEventListener('click', () => {
+            const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+            if (!slide) return;
+            slide.blocks = slide.blocks.filter(b => b.block_id !== remove.dataset.blockId);
+            isDirty = true;
+            renderSlideEditor();
+        });
+        header.appendChild(remove);
+        card.appendChild(header);
+
+        const content = document.createElement('textarea');
+        content.className = 'detail-textarea';
+        content.dataset.blockId = block.block_id || '';
+        content.dataset.field = 'content';
+        content.style.minHeight = '40px';
+        content.placeholder = '内容';
+        content.value = block.content || '';
+        content.addEventListener('change', () => {
+            const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+            const target = slide && slide.blocks.find(b => b.block_id === content.dataset.blockId);
+            if (target) {
+                target.content = content.value;
+                isDirty = true;
+            }
+        });
+        card.appendChild(content);
+
+        if (block.block_type === 'bullets' || block.block_type === 'table') {
+            const items = document.createElement('textarea');
+            items.className = 'detail-textarea';
+            items.dataset.blockId = block.block_id || '';
+            items.dataset.field = 'items';
+            items.style.minHeight = '40px';
+            items.style.marginTop = '4px';
+            items.placeholder = '每行一条，JSON 数组或纯文本每行一项';
+            items.value = (block.items || []).join('\n');
+            items.addEventListener('change', () => {
+                const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+                const target = slide && slide.blocks.find(b => b.block_id === items.dataset.blockId);
+                if (target) {
+                    target.items = items.value.split('\n').filter(l => l.trim());
+                    isDirty = true;
+                }
+            });
+            card.appendChild(items);
+        }
+
+        if (block.block_type === 'metric') {
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.gap = '8px';
+            row.style.marginTop = '4px';
+
+            const metricName = document.createElement('input');
+            metricName.className = 'detail-input';
+            metricName.dataset.blockId = block.block_id || '';
+            metricName.dataset.field = 'metric_name';
+            metricName.placeholder = '指标名';
+            metricName.style.flex = '1';
+            metricName.value = block.metric_name || '';
+            metricName.addEventListener('change', () => {
+                const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+                const target = slide && slide.blocks.find(b => b.block_id === metricName.dataset.blockId);
+                if (target) {
+                    target.metric_name = metricName.value;
+                    isDirty = true;
+                }
+            });
+
+            const metricValue = document.createElement('input');
+            metricValue.className = 'detail-input';
+            metricValue.dataset.blockId = block.block_id || '';
+            metricValue.dataset.field = 'metric_value';
+            metricValue.placeholder = '值';
+            metricValue.style.flex = '1';
+            metricValue.value = block.metric_value || '';
+            metricValue.addEventListener('change', () => {
+                const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+                const target = slide && slide.blocks.find(b => b.block_id === metricValue.dataset.blockId);
+                if (target) {
+                    target.metric_value = metricValue.value;
+                    isDirty = true;
+                }
+            });
+
+            row.appendChild(metricName);
+            row.appendChild(metricValue);
+            card.appendChild(row);
+        }
+
+        const evidenceRow = document.createElement('div');
+        evidenceRow.style.marginTop = '4px';
+
+        const evidenceInput = document.createElement('input');
+        evidenceInput.className = 'detail-input';
+        evidenceInput.dataset.blockId = block.block_id || '';
+        evidenceInput.dataset.field = 'evidence_add';
+        evidenceInput.placeholder = '添加证据引用 (item_id)';
+        evidenceInput.style.fontSize = '11px';
+        evidenceInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const ref = evidenceInput.value.trim();
+                if (!ref) return;
+                const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+                const target = slide && slide.blocks.find(b => b.block_id === evidenceInput.dataset.blockId);
+                if (target) {
+                    if (!target.evidence_refs) target.evidence_refs = [];
+                    if (!target.evidence_refs.includes(ref)) {
+                        target.evidence_refs.push(ref);
+                        isDirty = true;
+                        renderSlideEditor();
+                    }
+                }
+            }
+        });
+
+        const evidenceResults = document.createElement('div');
+        evidenceResults.className = 'evidence-results';
+        evidenceResults.dataset.blockId = block.block_id || '';
+
+        evidenceRow.appendChild(evidenceInput);
+        evidenceRow.appendChild(evidenceResults);
+        card.appendChild(evidenceRow);
+
+        frag.appendChild(card);
+    });
+    container.appendChild(frag);
+}
+
+function setupDirtyTracking(...ids) {
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', () => { isDirty = true; });
+            el.addEventListener('input', () => { isDirty = true; });
+        }
+    });
+}
+
+function renderIntentTab() {
+    if (!packData) return;
+    const intent = packData.intent || {};
+    document.getElementById('editIntentAudience').value = intent.audience || '';
+    document.getElementById('editIntentGoal').value = intent.goal || 'inform';
+    document.getElementById('editIntentScene').value = intent.scene || '';
+    document.getElementById('editIntentTimeUnit').value = intent.time_unit || 'slides';
+    document.getElementById('editIntentTimeValue').value = intent.time_value || 10;
+    document.getElementById('editIntentTone').value = intent.tone || 'professional';
+    document.getElementById('editIntentOutputPref').value = intent.output_preference || '';
+    setupDirtyTracking('editIntentAudience', 'editIntentGoal', 'editIntentScene', 'editIntentTimeUnit', 'editIntentTimeValue', 'editIntentTone', 'editIntentOutputPref');
+}
+
+function renderNarrativeTab() {
+    if (!packData) return;
+    const narr = packData.narrative || {};
+    document.getElementById('editNarrativeCore').value = narr.core_message || '';
+    document.getElementById('editNarrativeOrder').value = narr.logical_order || '';
+    document.getElementById('editNarrativeFlow').value = narr.narrative_flow || '';
+
+    const container = document.getElementById('takeawaysContainer');
+    const takeaways = narr.expected_takeaways || [];
+    clearNode(container);
+    const frag = document.createDocumentFragment();
+    takeaways.forEach((t, idx) => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '4px';
+        row.style.marginBottom = '4px';
+
+        const input = document.createElement('input');
+        input.className = 'detail-input';
+        input.dataset.takeawayIdx = String(idx);
+        input.value = t || '';
+        input.placeholder = '预期收获';
+        input.addEventListener('change', () => {
+            updateNarrativeFromUI();
+            isDirty = true;
+        });
+
+        const btn = document.createElement('button');
+        btn.className = 'block-remove';
+        btn.dataset.takeawayIdx = String(idx);
+        btn.textContent = '✕';
+        btn.addEventListener('click', () => {
+            const removeIdx = parseInt(btn.dataset.takeawayIdx, 10);
+            if (packData.narrative && packData.narrative.expected_takeaways) {
+                packData.narrative.expected_takeaways.splice(removeIdx, 1);
+                isDirty = true;
+                renderNarrativeTab();
+            }
+        });
+
+        row.appendChild(input);
+        row.appendChild(btn);
+        frag.appendChild(row);
+    });
+    container.appendChild(frag);
+    setupDirtyTracking('editNarrativeCore', 'editNarrativeOrder', 'editNarrativeFlow');
+}
+
+function updateNarrativeFromUI() {
+    if (!packData) return;
+    const container = document.getElementById('takeawaysContainer');
+    const takeaways = [];
+    container.querySelectorAll('[data-takeaway-idx]').forEach(inp => {
+        const val = inp.value.trim();
+        if (val) takeaways.push(val);
+    });
+    packData.narrative = packData.narrative || {};
+    packData.narrative.expected_takeaways = takeaways;
+}
+
+// ─── Actions ─────────────────────────────────────────────────
+
+function selectSlide(slideId) {
+    // Save current edits first
+    if (selectedSlideId) {
+        saveCurrentSlideEdits();
+    }
+    selectedSlideId = slideId;
+    renderSlideList();
+    renderSlideEditor();
+}
+
+function saveCurrentSlideEdits() {
+    if (!selectedSlideId || !packData) return;
+    const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+    if (!slide) return;
+    slide.slide_type = document.getElementById('editSlideType').value;
+    slide.title = document.getElementById('editSlideTitle').value;
+    slide.subtitle = document.getElementById('editSlideSubtitle').value;
+    slide.visual_brief = document.getElementById('editVisualBrief').value;
+    slide.notes = document.getElementById('editSlideNotes').value;
+}
+
+function saveIntentFromUI() {
+    if (!packData) return;
+    packData.intent = packData.intent || {};
+    packData.intent.audience = document.getElementById('editIntentAudience').value;
+    packData.intent.goal = document.getElementById('editIntentGoal').value;
+    packData.intent.scene = document.getElementById('editIntentScene').value;
+    packData.intent.time_unit = document.getElementById('editIntentTimeUnit').value;
+    packData.intent.time_value = parseInt(document.getElementById('editIntentTimeValue').value) || 10;
+    packData.intent.tone = document.getElementById('editIntentTone').value;
+    packData.intent.output_preference = document.getElementById('editIntentOutputPref').value;
+}
+
+function saveNarrativeFromUI() {
+    if (!packData) return;
+    packData.narrative = packData.narrative || {};
+    packData.narrative.core_message = document.getElementById('editNarrativeCore').value;
+    packData.narrative.logical_order = document.getElementById('editNarrativeOrder').value;
+    packData.narrative.narrative_flow = document.getElementById('editNarrativeFlow').value;
+    updateNarrativeFromUI();
+}
+
+function gatherPackData() {
+    if (selectedSlideId) saveCurrentSlideEdits();
+    saveIntentFromUI();
+    saveNarrativeFromUI();
+    // Ensure validation is a proper object
+    if (!packData.validation || typeof packData.validation !== 'object') {
+        packData.validation = { is_valid: false, is_structural_ok: false, is_semantic_ok: false, issues: [] };
+    }
+    return packData;
+}
+
+function moveSlide(slideId, dir) {
+    if (!packData) return;
+    const idx = packData.slides.findIndex(s => s.slide_id === slideId);
+    if (idx < 0) return;
+    const newIdx = dir === 'up' ? idx - 1 : idx + 1;
+    if (newIdx < 0 || newIdx >= packData.slides.length) return;
+    [packData.slides[idx], packData.slides[newIdx]] = [packData.slides[newIdx], packData.slides[idx]];
+    isDirty = true;
+    renderSlideList();
+}
+
+// ─── API Calls ──────────────────────────────────────────────
+
+async function loadState() {
+    const res = await api('GET', '/api/presentation/state');
+    if (res.status === 200) {
+        packState = res.data;
+        // If stale, check if we also have pack data
+        if (packState.status === 'stale') {
+            const packRes = await api('GET', '/api/presentation/pack');
+            if (packRes.status === 200) {
+                packData = packRes.data;
+            }
+        }
+        renderStatus();
+        if (packData) {
+            renderSlideList();
+        }
+    } else {
+        packState = null;
+        packData = null;
+        renderStatus();
+    }
+}
+
+async function loadPack() {
+    const res = await api('GET', '/api/presentation/pack');
+    if (res.status === 200) {
+        packData = res.data;
+        // Reset UI state
+        selectedSlideId = null;
+        isDirty = false;
+        renderSlideList();
+        renderSlideEditor();
+        renderStatus();
+        renderIntentTab();
+        renderNarrativeTab();
+    } else {
+        if (res.status === 404) {
+            packData = null;
+            renderSlideList();
+            renderStatus();
+        }
+        showToast('无法加载策划包: ' + (res.data?.error || res.data), 'error');
+    }
+}
+
+async function planPack() {
+    const res = await api('POST', '/api/presentation/plan');
+    if (res.status === 200 || res.status === 201) {
+        showToast('策划包已生成', 'success');
+        packState = res.data;
+        await loadPack();
+    } else {
+        showToast('规划失败: ' + (res.data?.error || res.status), 'error');
+    }
+}
+
+async function savePack() {
+    const currentRevision = packState ? packState.revision : 0;
+    const packObj = gatherPackData();
+    const res = await api('PUT', '/api/presentation/pack', {
+        pack: packObj,
+        expected_revision: currentRevision,
+    });
+    if (res.status === 200) {
+        showToast('保存成功', 'success');
+        packState = res.data.state;
+        isDirty = false;
+        renderStatus();
+    } else if (res.status === 422) {
+        showToast('保存失败: ' + (res.data?.error || '数据验证失败'), 'error');
+    } else if (res.status === 409) {
+        showToast('版本冲突，已重新加载最新数据', 'error');
+        await loadPack();
+    } else {
+        showToast('保存失败: ' + (res.data?.error || res.status), 'error');
+    }
+}
+
+async function validatePack() {
+    const res = await api('POST', '/api/presentation/validate');
+    if (res.status === 200) {
+        const validation = res.data.validation || {};
+        const summary = document.getElementById('validationSummary');
+        const list = document.getElementById('validationErrorsList');
+        const issues = validation.issues || [];
+
+        clearNode(summary);
+        const summaryBox = document.createElement('div');
+        summaryBox.style.padding = '8px';
+        summaryBox.style.background = '#f5f5f5';
+        summaryBox.style.borderRadius = '4px';
+        summaryBox.style.marginBottom = '8px';
+        [
+            `结构校验: ${validation.is_structural_ok ? '✅ 通过' : '❌ 失败'}`,
+            `语义校验: ${validation.is_semantic_ok ? '✅ 通过' : '⚠️ 有警告'}`,
+            `总体: ${validation.is_valid ? '✅ 有效' : '❌ 无效'}`,
+            `问题数: ${issues.length}`,
+        ].forEach((text) => {
+            const row = document.createElement('div');
+            row.textContent = text;
+            summaryBox.appendChild(row);
+        });
+        summary.appendChild(summaryBox);
+
+        clearNode(list);
+        if (issues.length === 0) {
+            const ok = document.createElement('div');
+            ok.style.color = '#2e7d32';
+            ok.textContent = '✓ 未发现校验问题';
+            list.appendChild(ok);
+        } else {
+            const frag = document.createDocumentFragment();
+            issues.forEach((i) => {
+                const row = document.createElement('div');
+                row.className = `validation-error-item ${i.severity === 'error' ? 'validation-error' : 'validation-warning'}`;
+                const strong = document.createElement('strong');
+                strong.textContent = `[${i.severity}]`;
+                row.appendChild(strong);
+                row.appendChild(document.createTextNode(` ${i.path || ''}: ${i.message}`));
+                frag.appendChild(row);
+            });
+            list.appendChild(frag);
+        }
+
+        // Switch to validation tab
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelector('[data-tab="validation"]').classList.add('active');
+        document.getElementById('tabValidation').classList.add('active');
+
+        showToast('校验完成', 'success');
+    } else {
+        showToast('校验失败: ' + (res.data?.error || res.status), 'error');
+    }
+}
+
+async function finalizePack() {
+    if (!confirm('定稿后不可直接编辑，如需修改需重新规划。确认定稿？')) return;
+
+    const currentRevision = packState ? packState.revision : 0;
+    const res = await api('POST', '/api/presentation/finalize', {
+        expected_revision: currentRevision,
+    });
+    if (res.status === 200) {
+        showToast('定稿成功', 'success');
+        packState = res.data.state;
+        renderStatus();
+    } else if (res.status === 422) {
+        showToast('定稿失败: ' + (res.data?.error || '校验不通过'), 'error');
+        // Show validation results
+        await validatePack();
+    } else if (res.status === 409) {
+        showToast('版本冲突，已重新加载最新数据', 'error');
+        await loadPack();
+    } else {
+        showToast('定稿失败: ' + (res.data?.error || res.status), 'error');
+    }
+}
+
+// ─── Tab Switching ──────────────────────────────────────────
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const tabId = btn.dataset.tab;
+        const tabEl = tabId === 'slides' ? document.getElementById('tabSlides')
+                     : tabId === 'intent' ? document.getElementById('tabIntent')
+                     : tabId === 'narrative' ? document.getElementById('tabNarrative')
+                     : document.getElementById('tabValidation');
+        if (tabEl) tabEl.classList.add('active');
+    });
+});
+
+// ─── Button Handlers ───────────────────────────────────────
+
+document.getElementById('btnReplan').addEventListener('click', async () => {
+    if (isDirty && !confirm('当前有未保存的修改，重新规划将丢失修改。确认？')) return;
+    await planPack();
+});
+
+document.getElementById('btnSave').addEventListener('click', savePack);
+document.getElementById('btnValidate').addEventListener('click', validatePack);
+document.getElementById('btnFinalize').addEventListener('click', finalizePack);
+
+// Add block button
+document.getElementById('btnAddBlock').addEventListener('click', () => {
+    if (!selectedSlideId || !packData) return;
+    const slide = packData.slides.find(s => s.slide_id === selectedSlideId);
+    if (!slide) return;
+    if (!slide.blocks) slide.blocks = [];
+    // Find max existing block index to avoid ID collision after deletions
+    const maxBlockIdx = slide.blocks.reduce((max, b) => {
+        const match = b.block_id && b.block_id.match(/-block-(\d{4})$/);
+        return match ? Math.max(max, parseInt(match[1], 10)) : max;
+    }, 0);
+    const blockId = slide.slide_id + '-block-' + String(maxBlockIdx + 1).padStart(4, '0');
+    slide.blocks.push({
+        block_id: blockId,
+        block_type: 'paragraph',
+        content: '',
+        items: [],
+        metric_name: '',
+        metric_value: '',
+        evidence_refs: [],
+        caption: '',
+    });
+    isDirty = true;
+    renderSlideEditor();
+});
+
+// Add takeaway button
+document.getElementById('btnAddTakeaway').addEventListener('click', () => {
+    if (!packData) return;
+    if (!packData.narrative) packData.narrative = {};
+    if (!packData.narrative.expected_takeaways) packData.narrative.expected_takeaways = [];
+    packData.narrative.expected_takeaways.push('');
+    isDirty = true;
+    renderNarrativeTab();
+});
+
+// ─── Polling & Init ─────────────────────────────────────────
+
+async function poll() {
+    await loadState();
+    if (!packState) return;
+    // Only poll frequently for transient states
+    if (packState.status === 'generating') {
+        setTimeout(poll, 2000);
+    } else if (packState.status === 'draft' || packState.status === 'ready'
+               || packState.status === 'stale' || packState.status === 'failed') {
+        // Stable states: don't poll (state only changes on user action)
+        return;
+    } else {
+        setTimeout(poll, POLL_INTERVAL);
+    }
+}
+
+async function init() {
+    await loadState();
+    if (packState && packState.status !== 'not_started' && packState.status !== 'failed') {
+        await loadPack();
+        if (packData) {
+            renderIntentTab();
+            renderNarrativeTab();
+            // Check hash for auto-selecting a slide
+            const hash = location.hash.slice(1);
+            if (hash) {
+                const slide = packData.slides.find(s => s.slide_id === hash);
+                if (slide) selectSlide(hash);
+            }
+        }
+    } else if (packState && packState.status === 'not_started') {
+        // Auto-generate if synthesis exists
+        if (packState.error !== '无信息整合包') {
+            showToast('尚无策划包，正在自动生成…', '');
+            await planPack();
+        }
+    }
+    setTimeout(poll, POLL_INTERVAL);
+}
+
+// Handle hash navigation for auto-selecting a slide
+window.addEventListener('hashchange', () => {
+    const hash = location.hash.slice(1);
+    if (hash && packData) {
+        const slide = packData.slides.find(s => s.slide_id === hash);
+        if (slide) selectSlide(hash);
+    }
+});
+
+init();
+</script>
+</body>
+</html>

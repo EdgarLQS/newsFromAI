@@ -30,10 +30,14 @@
   -> output/YYYY-MM-DD/review_decisions.json
   -> output/YYYY-MM-DD/selected.json
 
-整合层（当前主线）
+整合层（当前主线 v0.15）
   -> output/YYYY-MM-DD/synthesis_pack.json
   -> output/YYYY-MM-DD/topic_index.json
   -> output/YYYY-MM-DD/evidence_index.json
+
+演示策划层（v0.16 新增）
+  -> output/YYYY-MM-DD/presentation_pack.json
+  -> output/YYYY-MM-DD/presentation_pack_state.json
 
 输出适配器（兼容能力）
   -> output/YYYY-MM-DD/production_state.json
@@ -92,6 +96,17 @@
 - 输出主题、事实、来源证据、未解问题和推荐用途。
 - 不承诺最终文体，不直接生成文章、PPT、音频或视频。
 - 需要支持 LLM 路径和规则降级路径；LLM 失败不应阻断最小可用的信息包生成。
+
+演示策划层（v0.16）：
+
+- 在信息整合包（synthesis）之上新增一层可审核的演示策划包。
+- 包结构：封面（cover）、议程（agenda）、概览（overview）、洞察（insight）、影响（impact）、建议（recommendation）等 slide 类型。
+- 规划器有两种模式：LLM 规划（首选）和规则保底规划（当 LLM 失败时）。
+- 校验分两层：结构校验（pack_id/version/slide_id 唯一性/block_type 枚举，失败阻断保存）和语义校验（封面要求/证据链完整性/篇幅限制，失败阻断定稿）。
+- 状态管理：not_started → generating → draft → ready → stale → failed。
+- Revision 冲突保护：write 和 finalize 均检查 expected_revision。
+- Stale 检测：通过 synthesis_generation_id 变化检测上游整合包是否已过期。
+- 输出到 `presentation_pack.json`（包内容）和 `presentation_pack_state.json`（状态），两者通过 revision 版本号同步。
 
 输出适配器：
 
@@ -199,6 +214,17 @@ GET  /api/synthesis/pack          -> synthesis.py
 POST /api/synthesis/topic-note    -> synthesis.py
 ```
 
+## v0.16 演示策划 API
+
+```text
+GET  /api/presentation/state      -> presentation.py (当前 pack + 状态)
+POST /api/presentation/plan       -> presentation.py (基于 synthesis 生成新 draft)
+GET  /api/presentation/pack       -> presentation.py (获取完整 pack)
+PUT  /api/presentation/pack       -> presentation.py (保存 draft，含 expected_revision)
+POST /api/presentation/validate   -> presentation.py (运行全量校验)
+POST /api/presentation/finalize   -> presentation.py (定稿，含 revision 保护)
+```
+
 API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON；来源校验、整合规则、证据链构造和状态落盘应进入 service。
 
 ## 关键设计决策
@@ -240,3 +266,5 @@ API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON�
 - v0.14.8 `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
 - v0.14.8 生产页 JS 已升级为 ES module + 事件委托，移除所有内联 onclick。仍保留的 `window._transTabData` 模式后续可通过 Reactivity 或 Store 模式替代。
 - v0.14.8 的浏览器真实验收未自动化，仍需手动验证 hash 导航、任务轮询恢复和阶段切换。
+- v0.16 Presentation Intent Pack 的 UI 校验和定稿仅通过 API 测试覆盖，浏览器端交互未自动化。
+- v0.16 后续需要 LLM 规划器接入（当前为规则保底），以及输出端（PPT／Markdown deck）消费 presentation_pack.json。

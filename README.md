@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。播报稿、音频、PPT 与其他内容成品后续作为可选输出适配器或独立下游项目承接。
 
-> 当前状态：`v0.15` 信息获取与整合主线已落地；当前计划进入 `v0.16` Presentation Intent Pack。
+> 当前状态：`v0.16` Presentation Intent Pack 已落地。信息整合包之后新增可审核、可编辑、可定稿的演示策划层。
 
 ## 快速入口
 
@@ -24,6 +24,8 @@
 整合层      -> output/YYYY-MM-DD/synthesis_pack.json
              -> output/YYYY-MM-DD/topic_index.json
              -> output/YYYY-MM-DD/evidence_index.json
+演示策划层  -> output/YYYY-MM-DD/presentation_pack.json
+             -> output/YYYY-MM-DD/presentation_pack_state.json
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3

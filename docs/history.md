@@ -2,7 +2,29 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前已完成版本已进入 v0.15 信息获取与整合主线；当前计划是 v0.16 Presentation Intent Pack，详细规划见 `docs/2026-06-29-v0.16-presentation-intent-pack-plan.md`。
+当前已完成版本已进入 v0.16 Presentation Intent Pack。
+
+## v0.16 Presentation Intent Pack（已落地 ✅）
+
+- 目标：在 synthesis 主线之上新增一层可审核、可编辑、可定稿的演示策划包（Presentation Intent Pack），把信息整合结果转换为可人工干预的内容策划结构。
+- 已完成：
+  - `features/presentation/schema.py`：定义了 PresentationPack、PresentationPackState、Slide、ContentBlock、Intent、Narrative、ValidationResult 等完整数据模型，以及 7 种 slide 类型（cover/agenda/overview/insight/impact/recommendation/appendix）和 4 种 content block 类型（claim/evidence/summary/question）。
+  - `features/presentation/service.py`：实现了 PresentationService（plan/get_state/get_pack/save_pack/validate/finalize/check_stale）、两层校验器（结构校验阻断保存、语义校验阻断定稿）、规则保底规划器（6 种默认页 + N 个 insight 页）、revision 冲突保护和 synthesis_generation_id 过期检测。
+  - `serve/api/presentation.py`：6 个 API 端点（GET state / POST plan / GET pack / PUT pack / POST validate / POST finalize），写锁保护 POST/PUT。
+  - `serve/templates/presentation.html`：完整 Web UI，包含状态面板、slide 编辑器、intent/narrative 切换、校验结果展示、stale 横幅。
+  - `serve/router.py` / `serve/handlers.py` / `serve/server.py`：路由注册、PUT 支持。
+  - `tests/test_v016_presentation.py`：69 个测试，覆盖校验、规划、状态生命周期、revision 冲突、stale 检测、API 错误码和状态转换。
+- 关键决策：
+  - Presentation Intent Pack 不是 PPTX，不绑定任何具体输出形态；它是 synthesis 和具体输出（PPT / Markdown deck / 播报稿）之间的中间层。
+  - 校验分两层：结构失败阻断保存，语义失败阻断定稿。
+  - 规则保底规划器确保 LLM 不可用时仍有最小可用产出。
+  - Revision 版本号作为乐观锁保护协作编辑。
+  - State 与 Pack 分离写入（两个文件），通过 revision 同步。
+  - Web UI 放在独立页面 `/presentation`，不占用根工作台。
+- 遗留问题：
+  - 当前规划器只有规则保底模式，LLM 规划器尚未接入。
+  - Web UI 的浏览器端交互未自动化测试。
+  - 输出端（PPT 项目包、Markdown deck）尚未消费 presentation_pack.json。
 
 ## v0.15 信息获取与整合主线（已落地 ✅）
 

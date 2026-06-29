@@ -113,6 +113,15 @@ class DatePaths:
     def synthesis_state_json(self) -> Path:
         return self.output_dir / "synthesis_state.json"
 
+    # v0.16 presentation intent pack paths
+    @property
+    def presentation_pack_json(self) -> Path:
+        return self.output_dir / "presentation_pack.json"
+
+    @property
+    def presentation_pack_state_json(self) -> Path:
+        return self.output_dir / "presentation_pack_state.json"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

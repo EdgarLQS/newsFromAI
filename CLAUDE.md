@@ -6,7 +6,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` 信息获取与整合工作台调整。
+- 当前状态：`v0.16` Presentation Intent Pack 已落地。synthesis 主线之后新增可审核、可编辑、可定稿的演示策划层。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
@@ -18,6 +18,8 @@
   - `output/YYYY-MM-DD/synthesis_pack.json`
   - `output/YYYY-MM-DD/topic_index.json`
   - `output/YYYY-MM-DD/evidence_index.json`
+  - `output/YYYY-MM-DD/presentation_pack.json`
+  - `output/YYYY-MM-DD/presentation_pack_state.json`
   - `output/YYYY-MM-DD/production_state.json`
   - `output/YYYY-MM-DD/event_translations.json`
   - `output/YYYY-MM-DD/event_scripts.json`

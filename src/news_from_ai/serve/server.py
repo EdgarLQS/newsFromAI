@@ -217,6 +217,34 @@ class NewsRequestHandler(BaseHTTPRequestHandler):
             logger.exception(f"处理 POST 请求时发生错误: {e}")
             self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
 
+    def do_PUT(self) -> None:
+        """处理 PUT 请求 — 用于整包提交保存"""
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+            if content_length > 0:
+                body_data = self.rfile.read(content_length)
+                body = json.loads(body_data.decode("utf-8"))
+            else:
+                body = {}
+
+            handler = APIHandler(self.server.config, self.server.paths,  # type: ignore[attr-defined]
+                                 self.server.serve_context)  # type: ignore[attr-defined]
+            status_code, response = handler.handle_request("PUT", self.path, body)
+
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+
+            if isinstance(response, str):
+                message_json = json.dumps({"message": response}, ensure_ascii=False)
+                self.wfile.write(message_json.encode("utf-8"))
+            else:
+                self.wfile.write(json.dumps(response, ensure_ascii=False).encode("utf-8"))
+
+        except Exception as e:
+            logger.exception(f"处理 PUT 请求时发生错误: {e}")
+            self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(e))
+
 
 def _init_serve_context(config: dict[str, Any], paths: Any) -> Any:
     """Create and initialize the ServeContext with built-in plugins.

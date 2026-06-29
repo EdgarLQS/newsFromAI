@@ -55,6 +55,8 @@ class APIHandler:
                 return self._handle_get(path)
             elif method == "POST":
                 return self._handle_post(path, body or {})
+            elif method == "PUT":
+                return self._handle_put(path, body or {})
             else:
                 return HTTPStatus.METHOD_NOT_ALLOWED, {"error": "不支持的 HTTP 方法"}
         except Exception as e:
@@ -120,6 +122,8 @@ class APIHandler:
             return self._get_workbench()
         elif path_base == "/production":
             return self._get_production_page()
+        elif path_base == "/presentation":
+            return self._get_presentation_page()
         elif path_base == "/settings":
             return self._get_settings_page()
         elif path_base == "/ppt.html":
@@ -207,6 +211,21 @@ class APIHandler:
             return self._production_regenerate_image_prompts(body)
         else:
             return HTTPStatus.NOT_FOUND, {"error": "资源不存在"}
+
+    def _handle_put(self, path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any] | str]:
+        """处理 PUT 请求 — 通过路由表分发。"""
+        from news_from_ai.serve.router import get_route_handler
+
+        handler_name = get_route_handler("PUT", path)
+        if handler_name:
+            handler_method = getattr(self, handler_name, None)
+            if handler_method:
+                from news_from_ai.serve.router import needs_full_path
+                if needs_full_path("PUT", path):
+                    return handler_method(path, body)
+                return handler_method(body)
+
+        return HTTPStatus.METHOD_NOT_ALLOWED, {"error": "PUT 方法仅支持已注册的路由"}
 
     def _get_status(self) -> tuple[int, dict[str, Any]]:
         """GET /api/status - 获取当前状态"""
@@ -2896,6 +2915,15 @@ class APIHandler:
         template_path = Path(__file__).parent / "templates" / "workbench.html"
         if not template_path.exists():
             return HTTPStatus.INTERNAL_SERVER_ERROR, "工作台模板不存在"
+
+        html = template_path.read_text(encoding="utf-8")
+        return HTTPStatus.OK, html
+
+    def _get_presentation_page(self) -> tuple[int, str]:
+        """GET /presentation - 返回演示策划包审阅页"""
+        template_path = Path(__file__).parent / "templates" / "presentation.html"
+        if not template_path.exists():
+            return HTTPStatus.INTERNAL_SERVER_ERROR, "演示策划页模板不存在"
 
         html = template_path.read_text(encoding="utf-8")
         return HTTPStatus.OK, html
