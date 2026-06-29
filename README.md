@@ -10,7 +10,7 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-29-v0.16-presentation-intent-pack-plan.md](docs/2026-06-29-v0.16-presentation-intent-pack-plan.md)
+- 当前计划：[docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md](docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md)
 - 上一计划：[docs/2026-06-28-v0.15-information-intake-synthesis-plan.md](docs/2026-06-28-v0.15-information-intake-synthesis-plan.md)
 
 ## 数据流
