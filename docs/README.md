@@ -12,9 +12,13 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
   - 适用场景：排查历史包袱、理解某个设计为什么存在、回忆某个阶段的坑。
 
+- [2026-06-29-v0.16-presentation-intent-pack-plan.md](2026-06-29-v0.16-presentation-intent-pack-plan.md)
+  - 用途：当前 v0.16 Presentation Intent Pack 实施计划。
+  - 适用场景：在已完成的 synthesis 主线上，设计可审核、可编辑、可定稿的演示策划包，作为后续 PPT / Markdown deck / 其他输出的上游。
+
 - [2026-06-28-v0.15-information-intake-synthesis-plan.md](2026-06-28-v0.15-information-intake-synthesis-plan.md)
-  - 用途：当前 v0.15 信息获取与整合工作台调整计划。
-  - 适用场景：把产品主线从播报/PPT 制作转向来源、候选、事实、证据链和信息整合包；旧输出仅作为兼容层保留。
+  - 用途：v0.15 信息获取与整合工作台调整计划。
+  - 适用场景：理解为什么项目主线从播报/PPT 制作转向来源、候选、事实、证据链和信息整合包；旧输出仅作为兼容层保留。
 
 - [2026-06-28-v0.14.8-product-workbench-closure-plan.md](2026-06-28-v0.14.8-product-workbench-closure-plan.md)
   - 用途：v0.14.8 产品工作台收口与服务模块化实施计划。
@@ -83,7 +87,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-06-28-v0.15-information-intake-synthesis-plan.md`
+4. `docs/2026-06-29-v0.16-presentation-intent-pack-plan.md`
 5. `docs/history.md`
 
 ## 维护规则

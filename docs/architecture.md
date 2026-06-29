@@ -30,7 +30,7 @@
   -> output/YYYY-MM-DD/review_decisions.json
   -> output/YYYY-MM-DD/selected.json
 
-整合层（v0.15 目标主线）
+整合层（当前主线）
   -> output/YYYY-MM-DD/synthesis_pack.json
   -> output/YYYY-MM-DD/topic_index.json
   -> output/YYYY-MM-DD/evidence_index.json
@@ -54,7 +54,7 @@
 
 - 来源定义在 `config.yaml`，本机覆盖项在 `config.local.yaml`。
 - 支持 RSS / Web / API 来源。
-- v0.15 后来源是产品的一等对象，需要展示名称、类型、启用状态、最近采集结果和配置说明。
+- 来源已经是产品的一等对象，需要展示名称、类型、启用状态、最近采集结果和配置说明。
 - Web 设置页可以展示只读来源清单和状态，但不通过 Web 随意编辑来源规则，避免把复杂配置写坏。
 
 采集层：
@@ -87,7 +87,7 @@
 
 整合层：
 
-- v0.15 的新增主线。
+- 当前主线。
 - 基于 `selected.json`、`localized_candidate.json` 和素材字段生成信息整合包。
 - 输出主题、事实、来源证据、未解问题和推荐用途。
 - 不承诺最终文体，不直接生成文章、PPT、音频或视频。
@@ -132,7 +132,7 @@
 - `selected.json` 存储人工确认进入整合的信息集合。
 - 多文件一致性协议继续依赖 `selection_generation_id` 防止快照过期。
 
-信息整合状态（v0.15 目标）：
+信息整合状态（当前）：
 
 - `synthesis_pack.json` 是主交付物。
 - `topic_index.json` 存储主题聚合与 item 映射。
@@ -189,7 +189,7 @@ GET  /api/production/state        -> production.py (指向 handlers)
 
 未显式注册的路由回退到 handlers.py 的兼容分支。
 
-## v0.15 目标 API
+## 当前主线 API
 
 ```text
 GET  /api/sources/status          -> sources.py
@@ -213,7 +213,7 @@ API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON�
 - `selected.json` 继续作为人工确认集合，但产品语义调整为“进入信息整合”。
 - `synthesis_pack.json` 不应依赖 `production_state.json` 作为权威状态。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
-- v0.14 根工作台与制作页职责拆分继续保留，但 v0.15 后制作页降级为输出适配器。
+- v0.14 根工作台与制作页职责拆分继续保留，当前制作页定位为输出适配器。
 - v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，仅对旧输出流程有效。
 - v0.14 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
 - v0.14.7 选题决策使用 SelectionService，候选池快照校验确保决策不过期。

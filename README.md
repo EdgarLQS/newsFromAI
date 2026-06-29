@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。播报稿、音频、PPT 与其他内容成品后续作为可选输出适配器或独立下游项目承接。
 
-> 当前状态：`v0.14.8` 产品工作台收口与服务模块化已完成；下一阶段进入 `v0.15` 信息获取与整合工作台调整。
+> 当前状态：`v0.15` 信息获取与整合主线已落地；当前计划进入 `v0.16` Presentation Intent Pack。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-28-v0.15-information-intake-synthesis-plan.md](docs/2026-06-28-v0.15-information-intake-synthesis-plan.md)
-- 上一计划：[docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md](docs/2026-06-28-v0.14.8-product-workbench-closure-plan.md)
+- 当前计划：[docs/2026-06-29-v0.16-presentation-intent-pack-plan.md](docs/2026-06-29-v0.16-presentation-intent-pack-plan.md)
+- 上一计划：[docs/2026-06-28-v0.15-information-intake-synthesis-plan.md](docs/2026-06-28-v0.15-information-intake-synthesis-plan.md)
 
 ## 数据流
 
