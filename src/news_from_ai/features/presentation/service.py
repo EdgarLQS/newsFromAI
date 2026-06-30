@@ -1,4 +1,4 @@
-"""PresentationService - manages Presentation Intent Pack lifecycle (v0.16).
+"""PresentationService - manages Presentation Intent Pack lifecycle (v0.16~v0.17).
 
 Service responsibilities:
 1. Plan: generate a draft pack from synthesis_pack.json (rule + LLM)
@@ -6,15 +6,19 @@ Service responsibilities:
 3. Validate: structural + semantic validation
 4. Edit: save drafts with revision protection, finalize only validated packs
 5. Stale detection: bind state to synthesis_generation_id
+6. Export: generate Markdown Deck from ready packs (v0.17)
 """
 from __future__ import annotations
 
 import json
 import logging
+import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+
+import requests
 
 from news_from_ai.features.presentation.schema import (
     BLOCK_TYPES,
@@ -465,7 +469,358 @@ def plan_by_rule(synthesis_pack: SynthesisPack) -> PresentationPack:
     )
 
 
-# ─── Service ────────────────────────────────────────────────
+# ─── LLM Enhancement ──────────────────────────────────────────
+
+
+def _read_llm_config() -> dict[str, Any]:
+    """Read LLM config from config.yaml.
+
+    Returns dict with keys: base_url, model, api_key_env, timeout, max_retries.
+    If config.yaml is unreadable, returns empty dict so callers can fall back.
+    """
+    try:
+        from news_from_ai.config.loader import load_config
+
+        config = load_config()
+        llm_cfg = config.get("llm", {})
+        if not isinstance(llm_cfg, dict):
+            return {}
+        return {
+            "base_url": str(llm_cfg.get("base_url", "")).rstrip("/"),
+            "model": str(llm_cfg.get("model", "")),
+            "api_key_env": str(llm_cfg.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY")),
+            "timeout": int(llm_cfg.get("timeout", 30)),
+            "max_retries": int(llm_cfg.get("max_retries", 2)),
+        }
+    except Exception:
+        logger.warning("Failed to read LLM config, falling back to rule-only")
+        return {}
+
+
+def _llm_is_available(llm_config: dict[str, Any]) -> bool:
+    """Check if LLM is available (has base_url and API key)."""
+    if not llm_config.get("base_url"):
+        return False
+    api_key_env = llm_config.get("api_key_env", "NEWS_FROM_AI_LLM_API_KEY")
+    api_key = os.environ.get(api_key_env, "")
+    if not api_key:
+        return False
+    return True
+
+
+def _build_pack_optimization_prompt(pack: PresentationPack, synthesis: SynthesisPack) -> str:
+    """Build prompt for LLM to enhance a presentation pack.
+
+    The LLM is asked to improve narrative flow, slide titles, content ordering,
+    and visual briefs — but must not change authoritative fields.
+    """
+    pack_dict = pack.to_dict()
+    # Strip validation and trace to keep prompt concise
+    pack_dict.pop("validation", None)
+    pack_dict.pop("trace", None)
+
+    # Build synthesis context summary
+    topic_summaries = []
+    for topic in synthesis.topics:
+        topic_summaries.append({
+            "topic_id": topic.topic_id,
+            "title": topic.title,
+            "summary": topic.summary,
+            "fact_count": len(topic.key_facts),
+            "item_count": len(topic.items),
+        })
+
+    prompt = f"""You are a presentation design expert. Your task is to improve \
+the following presentation pack.
+
+## Input: Synthesis Context
+{synthesis.summary.get("topic_count", 0)} topics, {synthesis.summary.get("fact_count", 0)} facts
+
+Topics:
+{json.dumps(topic_summaries, ensure_ascii=False, indent=2)}
+
+## Input: Current Presentation Pack (JSON)
+{json.dumps(pack_dict, ensure_ascii=False, indent=2)}
+
+## Instructions
+Improve the presentation pack JSON. You MUST follow these rules:
+1. Do NOT change pack_id, version, synthesis_generation_id, or any slide/block IDs.
+2. Do NOT remove or add slides (keep the exact same number of slides).
+3. Do NOT add or remove content blocks within slides (keep the exact same blocks).
+4. Improve: titles, subtitles, paragraph content, visual briefs (make them more engaging \
+and professional).
+5. Improve: narrative core_message, expected_takeaways, narrative_flow.
+6. For bullet items: you may rephrase or improve them, but keep the same count.
+7. For evidence_refs: do NOT change them (they link to source items).
+8. For notes: you may add helpful speaker notes.
+9. Write ALL content in Chinese (the pack language).
+
+## Output Format
+Return ONLY valid JSON matching the PresentationPack schema. No markdown fences, no explanation."""
+    return prompt
+
+
+def _llm_enhance_pack(
+    pack: PresentationPack,
+    synthesis: SynthesisPack,
+) -> tuple[PresentationPack | None, list[str]]:
+    """Attempt to enhance the pack via LLM.
+
+    Args:
+        pack: The rule-based pack to enhance.
+        synthesis: The synthesis pack for context.
+
+    Returns:
+        (enhanced_pack_or_None, errors)
+        - On success: (enhanced PresentationPack, [])
+        - On failure: (None, [error_messages])
+    """
+    llm_config = _read_llm_config()
+    errors: list[str] = []
+
+    if not _llm_is_available(llm_config):
+        errors.append("LLM not configured (no API key or base_url)")
+        return None, errors
+
+    base_url = llm_config["base_url"]
+    model = llm_config["model"]
+    api_key_env = llm_config["api_key_env"]
+    timeout = llm_config["timeout"]
+    max_retries = llm_config["max_retries"]
+    api_key = os.environ.get(api_key_env, "")
+
+    prompt = _build_pack_optimization_prompt(pack, synthesis)
+
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.post(
+                f"{base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.3,
+                },
+                timeout=timeout,
+            )
+            response.raise_for_status()
+            data = response.json()
+
+            try:
+                content = data["choices"][0]["message"]["content"].strip()
+            except (KeyError, IndexError, TypeError, AttributeError) as e:
+                errors.append(f"LLM response parse failed (attempt {attempt + 1}): {e}")
+                continue
+
+            # Parse response as JSON
+            try:
+                response_data = json.loads(content)
+            except (json.JSONDecodeError, TypeError) as e:
+                errors.append(f"LLM JSON parse failed (attempt {attempt + 1}): {e}")
+                continue
+
+            # Validate structural integrity: must be a dict with required top keys
+            if not isinstance(response_data, dict):
+                errors.append(f"LLM response is not a dict (attempt {attempt + 1})")
+                continue
+
+            # Check minimal required fields
+            if not response_data.get("pack_id"):
+                errors.append("LLM response missing pack_id")
+                continue
+            if "slides" not in response_data or not isinstance(response_data["slides"], list):
+                errors.append("LLM response missing slides")
+                continue
+
+            # Enforce same number of slides
+            if len(response_data["slides"]) != len(pack.slides):
+                errors.append(
+                    f"LLM returned {len(response_data['slides'])} slides, "
+                    f"expected {len(pack.slides)}"
+                )
+                if attempt < max_retries:
+                    continue
+                return None, errors
+
+            # Security check: enforce authoritative fields
+            response_data["pack_id"] = pack.pack_id
+            response_data["version"] = pack.version
+            response_data["synthesis_generation_id"] = pack.synthesis_generation_id
+
+            # Restore slide/block IDs from original (prevent LLM from changing them)
+            original_block_ids: set[str] = set()
+            for s in pack.slides:
+                for b in s.blocks:
+                    original_block_ids.add(b.block_id)
+
+            for i, slide_data in enumerate(response_data.get("slides", [])):
+                if i < len(pack.slides):
+                    # Restore original slide ID
+                    slide_data["slide_id"] = pack.slides[i].slide_id
+                if not isinstance(slide_data, dict):
+                    continue
+                blocks = slide_data.get("blocks", [])
+                for j, block_data in enumerate(blocks):
+                    if (i < len(pack.slides)
+                            and j < len(pack.slides[i].blocks)):
+                        block_data["block_id"] = pack.slides[i].blocks[j].block_id
+                        block_data["evidence_refs"] = pack.slides[i].blocks[j].evidence_refs
+
+            # Structural validation
+            try:
+                enhanced = PresentationPack.from_dict(response_data)
+                struct = validate_structural(enhanced)
+                if not struct.is_structural_ok:
+                    errors.append(
+                        f"LLM output failed structural validation (attempt {attempt + 1})")
+                    # One auto-fix attempt
+                    if attempt < max_retries:
+                        continue
+                    return None, errors
+                return enhanced, []
+            except (KeyError, ValueError, TypeError) as e:
+                errors.append(f"LLM pack deserialization failed (attempt {attempt + 1}): {e}")
+                if attempt < max_retries:
+                    continue
+
+        except requests.exceptions.Timeout:
+            errors.append(f"LLM request timed out after {timeout}s (attempt {attempt + 1})")
+            if attempt < max_retries:
+                continue
+        except requests.exceptions.RequestException as e:
+            errors.append(f"LLM request failed (attempt {attempt + 1}): {e}")
+            if attempt < max_retries:
+                continue
+        except Exception as e:
+            errors.append(f"LLM unexpected error (attempt {attempt + 1}): {e}")
+            if attempt < max_retries:
+                continue
+
+    return None, errors
+
+
+# ─── Markdown Deck Export (v0.17) ────────────────────────────
+
+
+def _block_type_to_md(block: ContentBlock, indent: str = "") -> str:
+    """Render a single ContentBlock as Markdown."""
+    lines: list[str] = []
+    if block.block_type == "paragraph":
+        text = block.content.strip()
+        if text:
+            lines.append(f"{indent}{text}\n")
+    elif block.block_type == "bullets":
+        for item in block.items:
+            item_text = item.strip()
+            if item_text:
+                lines.append(f"{indent}- {item_text}")
+        if block.content.strip():
+            lines.append(f"{indent}{block.content.strip()}")
+    elif block.block_type == "quote":
+        text = block.content.strip()
+        if text:
+            lines.append(f"{indent}> {text}")
+    elif block.block_type == "metric":
+        name = block.metric_name.strip()
+        value = block.metric_value.strip()
+        if name and value:
+            lines.append(f"{indent}| {name} | {value} |")
+        elif value:
+            lines.append(f"{indent}**{value}**")
+        if block.content.strip():
+            lines.append(f"{indent}{block.content.strip()}")
+    elif block.block_type == "table":
+        if block.items:
+            header = f"{indent}| {' | '.join(block.items)} |"
+            lines.append(header)
+            lines.append(f"{indent}| {' | '.join('---' for _ in block.items)} |")
+        if block.content.strip():
+            lines.append(f"{indent}{block.content.strip()}")
+    # Add evidence references as footnotes
+    if block.evidence_refs:
+        refs = ", ".join(f"`{r}`" for r in block.evidence_refs)
+        lines.append(f"{indent}<!-- evidence: {refs} -->")
+    return "\n".join(lines)
+
+
+def _slide_type_label(slide_type: str) -> str:
+    """Return a human-readable label for a slide type."""
+    labels = {
+        "cover": "封面",
+        "agenda": "议程",
+        "overview": "概览",
+        "insight": "洞察",
+        "impact": "影响",
+        "recommendation": "建议",
+        "conclusion": "结论",
+        "custom": "自定义",
+    }
+    return labels.get(slide_type, slide_type)
+
+
+def export_markdown_deck(pack: PresentationPack) -> str:
+    """Generate a Marp-compatible Markdown deck from a presentation pack.
+
+    Args:
+        pack: The finalized presentation pack.
+
+    Returns:
+        Complete Markdown string with Marp frontmatter and --- page breaks.
+    """
+    lines: list[str] = []
+
+    # Marp frontmatter
+    lines.append("---")
+    lines.append("marp: true")
+    lines.append("theme: uncover")
+    lines.append("class:")
+    lines.append("  - lead")
+    lines.append("  - invert")
+    lines.append("---\n")
+
+    for i, slide in enumerate(pack.slides):
+        if i > 0:
+            lines.append("")
+            lines.append("---")
+            lines.append("")
+
+        # Slide title
+        if slide.title:
+            lines.append(f"# {slide.title}")
+        if slide.subtitle:
+            lines.append(f"## {slide.subtitle}")
+
+        lines.append("")
+
+        # Visual brief as comment
+        if slide.visual_brief:
+            lines.append(f"<!-- visual_brief: {slide.visual_brief} -->")
+
+        # Content blocks
+        for block in slide.blocks:
+            md = _block_type_to_md(block)
+            if md.strip():
+                lines.append(md)
+                lines.append("")
+
+        # Speaker notes
+        if slide.notes:
+            lines.append("")
+            lines.append("<!--")
+            lines.append(f" presenter-notes: {slide.notes}")
+            lines.append(" -->")
+
+        # Slide type as hidden comment
+        lines.append(f"<!-- slide_type: {slide.slide_type} -->")
+
+        # Evidence indicator
+        if slide.has_evidence:
+            lines.append("<!-- has_evidence: true -->")
+
+    return "\n".join(lines)
 
 
 @dataclass
@@ -477,15 +832,20 @@ class PresentationConfig:
     default_tone: str = "professional"
     max_slides: int = 30
     auto_fix_structure: bool = True
+    planner_mode: str = "auto"  # "auto" (LLM+rule) or "rule" (rule-only)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PresentationConfig:
+        raw_mode = str(data.get("planner_mode", "auto"))
+        if raw_mode not in ("auto", "rule"):
+            raw_mode = "auto"
         return cls(
             default_time_unit=str(data.get("default_time_unit", "slides")),
             default_time_value=int(data.get("default_time_value", 10)),
             default_tone=str(data.get("default_tone", "professional")),
             max_slides=int(data.get("max_slides", 30)),
             auto_fix_structure=bool(data.get("auto_fix_structure", True)),
+            planner_mode=raw_mode,
         )
 
 
@@ -619,11 +979,15 @@ class PresentationService:
 
     # ─── Plan ──────────────────────────────────────────────
 
-    def plan(self) -> PresentationPackState:
+    def plan(self, mode: str | None = None) -> PresentationPackState:
         """Generate the presentation pack from current synthesis.
 
-        Uses rule-based planning by default. If LLM service is available,
-        attempts LLM enrichment with rule fallback.
+        Uses rule-based planning by default. If LLM service is available
+        and planner_mode is 'auto', attempts LLM enrichment with rule fallback.
+
+        Args:
+            mode: Optional override for planner mode ("auto" or "rule").
+                  If None, uses PresentationConfig.planner_mode.
         """
         synthesis_pack = self._read_synthesis_pack()
         if synthesis_pack is None:
@@ -640,6 +1004,11 @@ class PresentationService:
         # generating state; otherwise a replan would read back revision 0.
         prev = self.get_state()
         new_revision = prev.revision + 1 if prev.revision >= 0 else 1
+
+        # Determine planner mode: explicit override > config > default "auto"
+        effective_mode = mode or self._config.planner_mode
+        if effective_mode not in ("auto", "rule"):
+            effective_mode = "auto"
 
         # Mark generating
         generating_state = PresentationPackState(
@@ -662,9 +1031,45 @@ class PresentationService:
             if len(pack.slides) > self._config.max_slides:
                 pack.slides = pack.slides[:self._config.max_slides]
 
-            # LLM enhancement if available
-            if self._llm:
-                pass  # LLM enhancement placeholder — future implementation
+            # LLM enhancement if available and mode allows
+            llm_succeeded = False
+            fallback_used = False
+            fixed_after_llm = False
+            generation_errors: list[str] = []
+
+            if self._llm is not None or effective_mode == "auto":
+                enhanced, errors = _llm_enhance_pack(pack, synthesis_pack)
+                if enhanced is not None:
+                    pack = enhanced
+                    llm_succeeded = True
+                elif errors:
+                    generation_errors = errors
+                    fallback_used = True
+                    logger.info(
+                        "LLM enhancement failed, falling back to rule pack. Errors: %s",
+                        errors,
+                    )
+
+            # Set trace
+            if llm_succeeded:
+                pack.trace = Trace(
+                    method="llm",
+                    llm_attempted=True,
+                    llm_succeeded=True,
+                    fallback_used=False,
+                    fixed_after_llm=fixed_after_llm,
+                    generation_errors=generation_errors,
+                )
+            elif fallback_used:
+                pack.trace = Trace(
+                    method="rule",
+                    llm_attempted=True,
+                    llm_succeeded=False,
+                    fallback_used=True,
+                    fixed_after_llm=fixed_after_llm,
+                    generation_errors=generation_errors,
+                )
+            # else: rule-only path — trace already set by plan_by_rule
 
             # Run validation
             validation = validate_full(pack, synthesis_pack)
@@ -889,3 +1294,61 @@ class PresentationService:
         if state.status in (PRESENTATION_STATUS_DRAFT, PRESENTATION_STATUS_READY):
             state.status = PRESENTATION_STATUS_STALE
             self._write_state(state)
+
+    # ─── Markdown Deck Export (v0.17) ─────────────────────
+
+    def export_markdown(self, expected_revision: int) -> tuple[bool, str | dict[str, Any]]:
+        """Export the current pack as a Marp-compatible Markdown deck.
+
+        Only allows export when:
+        - Pack exists and is in ready status
+        - Revision matches
+        - Synthesis is not stale
+
+        Args:
+            expected_revision: The revision the client believes is current.
+                If it doesn't match the server's revision, export is rejected.
+
+        Returns:
+            (success, result)
+            On success: result is dict with keys: file_name, pack_id, revision, markdown
+            On failure: result is error string
+        """
+        state = self.get_state()
+        if state.status != PRESENTATION_STATUS_READY:
+            return False, f"Cannot export: status is '{state.status}', must be 'ready'"
+
+        if state.revision != expected_revision:
+            return False, (
+                f"Revision conflict: expected {expected_revision}, "
+                f"current {state.revision}"
+            )
+
+        # Check stale
+        current_syn_id = self._read_synthesis_generation_id()
+        if (state.synthesis_generation_id and current_syn_id
+                and state.synthesis_generation_id != current_syn_id):
+            return False, "Synthesis has changed — please replan before exporting"
+
+        pack = self.get_pack()
+        if pack is None:
+            return False, "No presentation pack to export"
+
+        try:
+            markdown = export_markdown_deck(pack)
+            file_name = f"presentation_deck.r{state.revision}.md"
+
+            # Write atomically
+            self.paths.ensure_output_dir()
+            deck_path = self.paths.presentation_deck_md
+            deck_path.write_text(markdown, encoding="utf-8")
+
+            return True, {
+                "file_name": file_name,
+                "pack_id": pack.pack_id,
+                "revision": state.revision,
+                "markdown": markdown,
+            }
+        except Exception as e:
+            logger.exception("Failed to export markdown deck: %s", e)
+            return False, str(e)

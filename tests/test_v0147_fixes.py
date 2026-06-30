@@ -526,6 +526,92 @@ class TestStaticFileServing:
         )
         assert completed.returncode == 0, completed.stderr
 
+    def test_workbench_js_empty_state_keeps_collection_area_visible(self) -> None:
+        """Empty candidate state should still show the workbench collection area."""
+        import textwrap
+
+        workbench_js = (
+            Path(__file__).resolve().parents[1]
+            / "src"
+            / "news_from_ai"
+            / "serve"
+            / "static"
+            / "js"
+            / "pages"
+            / "workbench.js"
+        )
+
+        script = textwrap.dedent(
+            f"""
+            import {{ pathToFileURL }} from "node:url";
+
+            const elements = {{
+              workbenchMainArea: {{ style: {{ display: "none" }} }},
+              candidateCard: {{ style: {{ display: "none" }} }},
+              previewCard: {{ style: {{ display: "none" }} }},
+              candidateList: {{ innerHTML: "", style: {{}} }},
+              candidateCount: {{ textContent: "" }},
+              previewContent: {{ innerHTML: "", style: {{}} }},
+              healthCard: {{ style: {{ display: "none" }} }},
+              healthGrid: {{ innerHTML: "" }},
+            }};
+
+            globalThis.document = {{
+              readyState: "loading",
+              addEventListener() {{}},
+              getElementById(id) {{
+                return elements[id] || null;
+              }},
+              querySelector() {{ return null; }},
+              createElement(tag) {{
+                return {{
+                  tagName: tag.toUpperCase(),
+                  className: "",
+                  style: {{}},
+                  textContent: "",
+                  innerHTML: "",
+                  remove() {{}},
+                  appendChild() {{}},
+                }};
+              }},
+              body: {{ appendChild() {{}} }},
+              head: {{ appendChild() {{}} }},
+            }};
+
+            globalThis.fetch = async () => {{
+              throw new Error("fetch should not be called in this test");
+            }};
+
+            const mod = await import(pathToFileURL({json.dumps(str(workbench_js))}).href);
+            mod.showCandidateWorkbenchEmptyState();
+
+            if (elements.workbenchMainArea.style.display !== "grid") {{
+              throw new Error("workbench area should remain visible");
+            }}
+            if (elements.candidateCard.style.display !== "block") {{
+              throw new Error("candidate card should remain visible");
+            }}
+            if (elements.previewCard.style.display !== "block") {{
+              throw new Error("preview card should remain visible");
+            }}
+            if (!elements.candidateList.innerHTML.includes("暂无候选数据")) {{
+              throw new Error("empty state message should be rendered");
+            }}
+            if (!elements.previewContent.innerHTML.includes("还没有可预览的信息")) {{
+              throw new Error("preview empty state should be rendered");
+            }}
+            """
+        )
+
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=Path(__file__).resolve().parents[1],
+        )
+        assert completed.returncode == 0, completed.stderr
+
 
 class TestPublishConflicts:
     """Tests for publish conflict detection."""

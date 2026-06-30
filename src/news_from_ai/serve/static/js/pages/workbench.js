@@ -231,6 +231,8 @@ async function loadStatus() {
       !state.candidate.data
     ) {
       loadCandidate();
+    } else if (!data.artifacts.candidate_json && !data.artifacts.localized_candidate_json) {
+      showCandidateWorkbenchEmptyState();
     }
 
     setSynthesisButtonState(!!data.artifacts.has_selection);
@@ -300,6 +302,32 @@ function updateTaskStatus(data) {
     indicator.classList.add("hidden");
     disableWriteButtons(false);
   }
+}
+
+export function showCandidateWorkbenchEmptyState() {
+  state.candidate.loading = false;
+  state.candidate.data = null;
+  state.decisions = null;
+  state.selection.items.clear();
+  state.preview.itemId = null;
+
+  const workbenchArea = document.getElementById("workbenchMainArea");
+  if (workbenchArea) workbenchArea.style.display = "grid";
+  const candidateCard = document.getElementById("candidateCard");
+  if (candidateCard) candidateCard.style.display = "block";
+  const previewCard = document.getElementById("previewCard");
+  if (previewCard) previewCard.style.display = "block";
+  const previewContent = document.getElementById("previewContent");
+  if (previewContent) {
+    previewContent.innerHTML = `
+      <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
+        <p>还没有可预览的信息</p>
+        <p style="font-size: 0.85rem; margin-top: 8px;">采集完成后，这里会显示单条详情</p>
+      </div>`;
+  }
+
+  renderCandidateList();
+  renderHealthCard();
 }
 
 // ─── Model Config Card ────────────────────────────────────
@@ -459,14 +487,7 @@ async function loadCandidate() {
   } catch (err) {
     state.candidate.loading = false;
     if (err.message?.includes("404")) {
-      state.candidate.data = null;
-      state.decisions = null;
-      const cc = document.getElementById("candidateCard");
-      if (cc) cc.style.display = "none";
-      const pc = document.getElementById("previewCard");
-      if (pc) pc.style.display = "none";
-      const workbenchArea = document.getElementById("workbenchMainArea");
-      if (workbenchArea) workbenchArea.style.display = "none";
+      showCandidateWorkbenchEmptyState();
     } else {
       console.error("loadCandidate error:", err);
       state.candidate.data = null;
@@ -560,7 +581,11 @@ function renderCandidateList() {
   }
 
   if (!state.candidate.data) {
-    container.innerHTML = '<div class="loading">暂无候选数据</div>';
+    container.innerHTML = `
+      <div class="empty-state" style="padding: 32px 20px; text-align: center; color: #9ca3af;">
+        <p>暂无候选数据</p>
+        <p style="font-size: 0.85rem; margin-top: 8px;">请先点击“开始信息采集”或“重新采集”</p>
+      </div>`;
     if (countEl) countEl.textContent = "";
     return;
   }

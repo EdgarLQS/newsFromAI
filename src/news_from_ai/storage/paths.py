@@ -122,6 +122,11 @@ class DatePaths:
     def presentation_pack_state_json(self) -> Path:
         return self.output_dir / "presentation_pack_state.json"
 
+    # v0.17 presentation deck export paths
+    @property
+    def presentation_deck_md(self) -> Path:
+        return self.output_dir / "presentation_deck.md"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

@@ -1,12 +1,13 @@
-"""Presentation Intent Pack API routes (v0.16).
+"""Presentation Intent Pack API routes (v0.16~v0.17).
 
 Provides endpoints for managing presentation intent packs:
 - GET    /api/presentation/state      - current pack state
-- POST   /api/presentation/plan       - generate new draft
+- POST   /api/presentation/plan       - generate new draft (v0.17: supports mode param)
 - GET    /api/presentation/pack       - get the full pack
 - PUT    /api/presentation/pack       - save draft (whole pack + expected_revision)
 - POST   /api/presentation/validate   - run full validation
 - POST   /api/presentation/finalize   - finalize draft
+- POST   /api/presentation/export/markdown  - export Markdown deck (v0.17)
 """
 from __future__ import annotations
 
@@ -36,6 +37,10 @@ def register_presentation_routes(app: Any, context: Any) -> None:
     register_route("PUT", "/api/presentation/pack", "_put_presentation_pack_rt")
     register_route("POST", "/api/presentation/validate", "_post_presentation_validate_rt")
     register_route("POST", "/api/presentation/finalize", "_post_presentation_finalize_rt")
+    register_route(
+        "POST", "/api/presentation/export/markdown",
+        "_post_presentation_export_markdown_rt",
+    )
 
     _attach_methods(app, context)
 
@@ -43,11 +48,12 @@ def register_presentation_routes(app: Any, context: Any) -> None:
 def _attach_methods(app: Any, context: Any) -> None:
     """Attach handler methods to the APIHandler class."""
     app._get_presentation_state_rt = lambda self: _handle_get_presentation_state(self)
-    app._post_presentation_plan_rt = lambda self, _body: _handle_post_presentation_plan(self)
+    app._post_presentation_plan_rt = lambda self, body: _handle_post_presentation_plan(self, body)
     app._get_presentation_pack_rt = lambda self: _handle_get_presentation_pack(self)
     app._put_presentation_pack_rt = lambda self, body: _handle_put_presentation_pack(self, body)
     app._post_presentation_validate_rt = lambda self, _body: _handle_post_presentation_validate(self)  # noqa: E501
     app._post_presentation_finalize_rt = lambda self, body: _handle_post_presentation_finalize(self, body)  # noqa: E501
+    app._post_presentation_export_markdown_rt = lambda self, body: _handle_post_presentation_export_markdown(self, body)  # noqa: E501
 
 
 def _handle_get_presentation_state(handler: Any) -> tuple[int, dict[str, Any] | str]:
@@ -61,16 +67,30 @@ def _handle_get_presentation_state(handler: Any) -> tuple[int, dict[str, Any] | 
         return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
 
 
-def _handle_post_presentation_plan(handler: Any) -> tuple[int, dict[str, Any] | str]:
-    """POST /api/presentation/plan - generate new draft from synthesis."""
+def _handle_post_presentation_plan(
+    handler: Any, body: dict[str, Any] | None = None
+) -> tuple[int, dict[str, Any] | str]:
+    """POST /api/presentation/plan - generate new draft from synthesis.
+
+    Body (optional):
+    - mode: "auto" | "rule" — override planner mode (v0.17)
+    """
     from news_from_ai.serve.task_state import task_state_manager
 
     if not task_state_manager.try_acquire_write_lock():
         return HTTPStatus.CONFLICT, {"error": "写任务锁已被占用"}
 
     try:
+        mode = None
+        if body and isinstance(body, dict):
+            mode = body.get("mode")
+            if mode is not None and mode not in ("auto", "rule"):
+                return HTTPStatus.UNPROCESSABLE_ENTITY, {
+                    "error": "mode 必须是 'auto' 或 'rule'",
+                }
+
         service = PresentationService(paths=handler.paths)
-        state = service.plan()
+        state = service.plan(mode=mode)
 
         result = state.to_dict()
         status_code = HTTPStatus.OK
@@ -207,6 +227,49 @@ def _handle_post_presentation_finalize(
 
     except Exception as e:
         logger.exception("Failed to finalize presentation pack: %s", e)
+        return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+    finally:
+        task_state_manager.release_write_lock()
+
+
+def _handle_post_presentation_export_markdown(
+    handler: Any, body: dict[str, Any]
+) -> tuple[int, dict[str, Any] | str]:
+    """POST /api/presentation/export/markdown - export Markdown deck.
+
+    Body must contain:
+    - expected_revision: int
+
+    Only allowed when status is 'ready' and revision matches.
+    """
+    from news_from_ai.serve.task_state import task_state_manager
+
+    if not task_state_manager.try_acquire_write_lock():
+        return HTTPStatus.CONFLICT, {"error": "写任务锁已被占用"}
+
+    try:
+        expected_revision = body.get("expected_revision") if isinstance(body, dict) else None
+        if expected_revision is None:
+            return HTTPStatus.UNPROCESSABLE_ENTITY, {"error": "必填字段缺失: expected_revision"}
+        if not isinstance(expected_revision, int):
+            return HTTPStatus.UNPROCESSABLE_ENTITY, {"error": "expected_revision 必须是整数"}
+
+        service = PresentationService(paths=handler.paths)
+        success, result = service.export_markdown(expected_revision)
+
+        if not success:
+            error_msg = result if isinstance(result, str) else "导出失败"
+            if "conflict" in error_msg.lower():
+                return HTTPStatus.CONFLICT, {"error": error_msg}
+            if "Cannot export" in error_msg:
+                return HTTPStatus.UNPROCESSABLE_ENTITY, {"error": error_msg}
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": error_msg}
+
+        # result is dict with file_name, pack_id, revision, markdown
+        return HTTPStatus.OK, result
+
+    except Exception as e:
+        logger.exception("Failed to export markdown deck: %s", e)
         return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
     finally:
         task_state_manager.release_write_lock()

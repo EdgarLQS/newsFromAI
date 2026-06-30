@@ -27,6 +27,9 @@
     .status-value.stale { color: #c62828; }
     .status-value.failed { color: #c62828; }
     .status-value.generating { color: #1976D2; }
+    .status-value.rule-mode { color: #555; font-style: italic; }
+    .status-value.llm-mode { color: #1565C0; font-weight: 700; }
+    .status-value.fallback-mode { color: #e65100; }
     .status-btn { padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
     .status-btn:disabled { background: #b0bec5; cursor: not-allowed; }
     .status-btn:hover:not(:disabled) { background: #1565C0; }
@@ -133,11 +136,16 @@
             <span class="status-label">幻灯片：</span>
             <span class="status-value" id="slideCount">—</span>
         </div>
+        <div class="status-item">
+            <span class="status-label">规划模式：</span>
+            <span class="status-value" id="planMode">—</span>
+        </div>
         <div style="margin-left:auto;display:flex;gap:8px;">
             <button class="status-btn" id="btnReplan" title="从当前整合包重新生成策划包">🔄 重新规划</button>
             <button class="status-btn" id="btnSave" title="保存当前草稿">💾 保存草稿</button>
             <button class="status-btn" id="btnValidate">✓ 校验</button>
             <button class="status-btn success" id="btnFinalize" title="定稿后不可直接编辑（需重新规划）">📌 定稿</button>
+            <button class="status-btn" id="btnExportMd" title="导出为 Markdown Deck（Marp 格式）" style="display:none;">📄 导出 Markdown</button>
         </div>
     </div>
 
@@ -365,12 +373,40 @@ function renderStatus() {
     document.getElementById('packRevision').textContent = packState.revision;
     document.getElementById('slideCount').textContent = packData ? packData.slides.length : '—';
 
+    // Plan mode indicator
+    const planModeEl = document.getElementById('planMode');
+    if (packData && packData.trace) {
+        const trace = packData.trace;
+        if (trace.method === 'llm' && trace.llm_succeeded) {
+            planModeEl.textContent = 'LLM 优化';
+            planModeEl.className = 'status-value llm-mode';
+        } else if (trace.llm_attempted && trace.fallback_used) {
+            planModeEl.textContent = '规则（LLM 降级）';
+            planModeEl.className = 'status-value fallback-mode';
+        } else {
+            planModeEl.textContent = '规则';
+            planModeEl.className = 'status-value rule-mode';
+        }
+    } else {
+        planModeEl.textContent = '—';
+        planModeEl.className = 'status-value';
+    }
+
     // Buttons
     const isDraftOrReady = packState.status === 'draft' || packState.status === 'ready';
     document.getElementById('btnReplan').disabled = false;
     document.getElementById('btnSave').disabled = !(packData && packState.status === 'draft');
     document.getElementById('btnFinalize').disabled = !(packData && packState.status === 'draft');
     document.getElementById('btnValidate').disabled = !packData;
+
+    // Export Markdown button — only visible when status is 'ready'
+    const exportBtn = document.getElementById('btnExportMd');
+    if (packState.status === 'ready' && packData) {
+        exportBtn.style.display = '';
+        exportBtn.disabled = false;
+    } else {
+        exportBtn.style.display = 'none';
+    }
 
     // Stale banner
     const banner = document.getElementById('staleBanner');
@@ -1000,6 +1036,34 @@ async function finalizePack() {
     }
 }
 
+async function exportMarkdown() {
+    const currentRevision = packState ? packState.revision : 0;
+    const res = await api('POST', '/api/presentation/export/markdown', {
+        expected_revision: currentRevision,
+    });
+    if (res.status === 200) {
+        const data = res.data;
+        // Download the markdown content as a file
+        const blob = new Blob([data.markdown], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = data.file_name || 'presentation_deck.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Markdown 已导出: ' + data.file_name, 'success');
+    } else if (res.status === 422) {
+        showToast('导出失败: ' + (res.data?.error || '数据验证失败'), 'error');
+    } else if (res.status === 409) {
+        showToast('版本冲突，已重新加载最新数据', 'error');
+        await loadPack();
+    } else {
+        showToast('导出失败: ' + (res.data?.error || res.status), 'error');
+    }
+}
+
 // ─── Tab Switching ──────────────────────────────────────────
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1026,6 +1090,7 @@ document.getElementById('btnReplan').addEventListener('click', async () => {
 document.getElementById('btnSave').addEventListener('click', savePack);
 document.getElementById('btnValidate').addEventListener('click', validatePack);
 document.getElementById('btnFinalize').addEventListener('click', finalizePack);
+document.getElementById('btnExportMd').addEventListener('click', exportMarkdown);
 
 // Add block button
 document.getElementById('btnAddBlock').addEventListener('click', () => {
