@@ -9,11 +9,11 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
 .container { height: 100vh; display: flex; flex-direction: column; }
-.top-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+.top-header, .status-bar { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.top-header { justify-content: space-between; }
 .top-header h1 { font-size: 18px; }
 .back-link { text-decoration: none; color: #1976D2; font-size: 13px; }
-.status-bar { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 8px 20px; display: flex; align-items: center; gap: 16px; font-size: 13px; flex-wrap: wrap; }
-.status-item { display: flex; align-items: center; gap: 4px; }
+.status-item { display: flex; align-items: center; gap: 4px; font-size: 13px; }
 .status-label { color: #666; }
 .status-value { font-weight: 600; }
 .status-value.draft { color: #e65100; }
@@ -23,8 +23,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .status-value.rule-mode { color: #555; font-style: italic; }
 .status-value.llm-mode { color: #1565C0; font-weight: 700; }
 .status-value.fallback-mode { color: #e65100; }
-.status-btn, .asset-btn { padding: 6px 14px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
-.status-btn:disabled, .asset-btn:disabled { background: #b0bec5; cursor: not-allowed; }
+.status-btn, .asset-btn, .block-add-btn { padding: 6px 14px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+.status-btn:disabled, .asset-btn:disabled, .block-add-btn:disabled { background: #b0bec5; cursor: not-allowed; }
 .status-btn:hover:not(:disabled), .asset-btn:hover:not(:disabled) { background: #1565C0; }
 .stale-banner { display: none; background: #fff3e0; border-bottom: 2px solid #ff9800; padding: 8px 20px; font-size: 13px; color: #e65100; align-items: center; gap: 8px; }
 .main-area { flex: 1; display: flex; overflow: hidden; }
@@ -36,36 +36,23 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .slide-item.active { background: #e3f2fd; }
 .slide-type-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #e8eaf6; color: #283593; }
 .slide-title-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slide-evidence-indicator { color: #4caf50; font-size: 11px; }
-.slide-move-up, .slide-move-down { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 5px; color: #555; }
-.slide-move-up:hover, .slide-move-down:hover { background: #e3f2fd; }
 .center-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f5f5; }
-.tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; flex-wrap: wrap; }
+.tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; flex-wrap: wrap; }
 .tab-btn { padding: 10px 18px; font-size: 13px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 2px solid transparent; }
-.tab-btn:hover { color: #1976D2; background: #f5f8ff; }
 .tab-btn.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
 .tab-content { flex: 1; overflow-y: auto; padding: 16px; }
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
+.card { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
 .detail-field { margin-bottom: 12px; }
 .detail-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
-.detail-value { font-size: 14px; }
 .detail-input, .detail-select, .detail-textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; margin-bottom: 10px; }
 .detail-textarea { min-height: 90px; resize: vertical; font-family: inherit; }
 .block-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; margin-bottom: 8px; }
 .block-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-.block-type-label { font-size: 11px; font-weight: 600; color: #1976D2; text-transform: uppercase; }
+.block-remove, .takeaway-remove { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 6px; color: #555; }
 .block-evidence { font-size: 11px; color: #888; display: flex; gap: 4px; flex-wrap: wrap; }
-.block-remove { background: none; border: 1px solid #e57373; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 6px; color: #d32f2f; }
-.block-add-btn { padding: 6px 12px; background: #e8f5e9; color: #2e7d32; border: 1px dashed #a5d6a7; border-radius: 4px; cursor: pointer; font-size: 12px; }
-.evidence-search { margin-bottom: 8px; }
-.evidence-search input { width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
-.evidence-results { max-height: 120px; overflow-y: auto; font-size: 12px; }
-.evidence-result-item { padding: 4px 6px; cursor: pointer; border-radius: 3px; }
-.evidence-result-item:hover { background: #e3f2fd; }
-.evidence-tag { display: inline-block; padding: 1px 5px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 10px; margin: 1px 2px; cursor: pointer; }
-.evidence-tag:hover { background: #bbdefb; }
-.validation-errors { margin-top: 12px; }
+.evidence-tag { display: inline-block; padding: 1px 5px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 10px; margin: 1px 2px; }
 .validation-error-item { padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-bottom: 4px; }
 .validation-error { background: #ffebee; color: #c62828; border-left: 3px solid #c62828; }
 .validation-warning { background: #fff8e1; color: #e65100; border-left: 3px solid #ff9800; }
@@ -81,7 +68,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .asset-body { font-size: 13px; white-space: pre-wrap; color: #444; }
 .takeaway-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .takeaway-input { flex: 1; }
-.takeaway-remove { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 1px 6px; color: #555; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #323232; color: #fff; padding: 12px 24px; border-radius: 6px; font-size: 14px; z-index: 1000; display: none; }
 .toast.error { background: #d32f2f; }
 .toast.success { background: #388e3c; }
@@ -91,10 +77,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 <body>
 <div class="container">
   <div class="top-header">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <h1>📋 演示策划包</h1>
-      <span class="date" id="displayDate"></span>
-    </div>
+    <div style="display:flex;align-items:center;gap:12px;"><h1>📋 演示策划包</h1><span class="date" id="displayDate"></span></div>
     <a class="back-link" href="/">← 返回工作台</a>
   </div>
   <div class="status-bar" id="statusBar">
@@ -112,10 +95,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   </div>
   <div class="stale-banner" id="staleBanner">⚠️ 整合包已更新，当前策划包已过时。请点击「重新规划」生成新草稿。</div>
   <div class="main-area">
-    <div class="left-panel">
-      <div class="panel-title"><span>幻灯片列表</span><span id="slideListCount">0</span></div>
-      <div class="slide-list" id="slideList"></div>
-    </div>
+    <div class="left-panel"><div class="panel-title"><span>幻灯片列表</span><span id="slideListCount">0</span></div><div class="slide-list" id="slideList"></div></div>
     <div class="center-panel">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="slides">幻灯片编辑</button>
@@ -128,12 +108,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         <div class="tab-pane active" id="tabSlides">
           <div id="noSelectionMessage" class="card">← 从左侧选择一张幻灯片开始编辑</div>
           <div id="slideEditor" class="card" style="display:none;">
-            <div class="detail-field">
-              <div class="detail-label">幻灯片类型</div>
-              <select class="detail-select" id="editSlideType">
-                <option value="cover">封面</option><option value="agenda">议程</option><option value="overview">概览</option><option value="insight">洞察</option><option value="impact">影响</option><option value="recommendation">建议</option><option value="conclusion">结论</option><option value="custom">自定义</option>
-              </select>
-            </div>
+            <div class="detail-field"><div class="detail-label">幻灯片类型</div><select class="detail-select" id="editSlideType"><option value="cover">封面</option><option value="agenda">议程</option><option value="overview">概览</option><option value="insight">洞察</option><option value="impact">影响</option><option value="recommendation">建议</option><option value="conclusion">结论</option><option value="custom">自定义</option></select></div>
             <div class="detail-field"><div class="detail-label">标题</div><input class="detail-input" id="editSlideTitle" placeholder="幻灯片标题"></div>
             <div class="detail-field"><div class="detail-label">副标题</div><input class="detail-input" id="editSlideSubtitle" placeholder="副标题（可选）"></div>
             <div class="detail-field"><div class="detail-label">视觉描述</div><textarea class="detail-textarea" id="editVisualBrief" placeholder="需要什么样的视觉表达"></textarea></div>
@@ -141,32 +116,30 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
             <div class="detail-field"><div class="detail-label">内容块</div><div id="blocksContainer"></div><button class="block-add-btn" id="btnAddBlock">+ 添加内容块</button></div>
           </div>
         </div>
-        <div class="tab-pane" id="tabIntent">
-          <div class="card">
-            <div class="detail-field"><div class="detail-label">受众</div><input class="detail-input" id="editIntentAudience" placeholder="general / executive / technical"></div>
-            <div class="detail-field"><div class="detail-label">目标</div><select class="detail-select" id="editIntentGoal"><option value="inform">信息通报</option><option value="persuade">说服</option><option value="educate">教育</option><option value="decision">决策支持</option></select></div>
-            <div class="detail-field"><div class="detail-label">场景</div><input class="detail-input" id="editIntentScene" placeholder="daily_briefing"></div>
-            <div class="detail-field"><div class="detail-label">时长单位</div><select class="detail-select" id="editIntentTimeUnit"><option value="slides">幻灯片</option><option value="pages">页</option><option value="minutes">分钟</option></select></div>
-            <div class="detail-field"><div class="detail-label">时长值</div><input class="detail-input" id="editIntentTimeValue" type="number" min="1" max="999"></div>
-            <div class="detail-field"><div class="detail-label">语气</div><select class="detail-select" id="editIntentTone"><option value="professional">专业</option><option value="casual">轻松</option><option value="formal">正式</option><option value="excited">兴奋</option></select></div>
-            <div class="detail-field"><div class="detail-label">输出偏好</div><input class="detail-input" id="editIntentOutputPref" placeholder="slides"></div>
-          </div>
-        </div>
-        <div class="tab-pane" id="tabNarrative">
-          <div class="card">
-            <div class="detail-field"><div class="detail-label">核心观点</div><textarea class="detail-textarea" id="editNarrativeCore" placeholder="本次演示的核心观点"></textarea></div>
-            <div class="detail-field"><div class="detail-label">逻辑顺序</div><input class="detail-input" id="editNarrativeOrder" placeholder="topic_based / chronological"></div>
-            <div class="detail-field"><div class="detail-label">预期收获</div><div id="takeawaysContainer"></div><button class="block-add-btn" id="btnAddTakeaway">+ 添加收获</button></div>
-            <div class="detail-field"><div class="detail-label">叙事流程</div><textarea class="detail-textarea" id="editNarrativeFlow" placeholder="整体叙事结构描述"></textarea></div>
-          </div>
-        </div>
+        <div class="tab-pane" id="tabIntent"><div class="card">
+          <div class="detail-field"><div class="detail-label">受众</div><input class="detail-input" id="editIntentAudience" placeholder="general / executive / technical"></div>
+          <div class="detail-field"><div class="detail-label">目标</div><select class="detail-select" id="editIntentGoal"><option value="inform">信息通报</option><option value="persuade">说服</option><option value="educate">教育</option><option value="decision">决策支持</option></select></div>
+          <div class="detail-field"><div class="detail-label">场景</div><input class="detail-input" id="editIntentScene" placeholder="daily_briefing"></div>
+          <div class="detail-field"><div class="detail-label">时长单位</div><select class="detail-select" id="editIntentTimeUnit"><option value="slides">幻灯片</option><option value="pages">页</option><option value="minutes">分钟</option></select></div>
+          <div class="detail-field"><div class="detail-label">时长值</div><input class="detail-input" id="editIntentTimeValue" type="number" min="1" max="999"></div>
+          <div class="detail-field"><div class="detail-label">语气</div><select class="detail-select" id="editIntentTone"><option value="professional">专业</option><option value="casual">轻松</option><option value="formal">正式</option><option value="excited">兴奋</option></select></div>
+          <div class="detail-field"><div class="detail-label">输出偏好</div><input class="detail-input" id="editIntentOutputPref" placeholder="slides"></div>
+        </div></div>
+        <div class="tab-pane" id="tabNarrative"><div class="card">
+          <div class="detail-field"><div class="detail-label">核心观点</div><textarea class="detail-textarea" id="editNarrativeCore" placeholder="本次演示的核心观点"></textarea></div>
+          <div class="detail-field"><div class="detail-label">逻辑顺序</div><input class="detail-input" id="editNarrativeOrder" placeholder="topic_based / chronological"></div>
+          <div class="detail-field"><div class="detail-label">预期收获</div><div id="takeawaysContainer"></div><button class="block-add-btn" id="btnAddTakeaway">+ 添加收获</button></div>
+          <div class="detail-field"><div class="detail-label">叙事流程</div><textarea class="detail-textarea" id="editNarrativeFlow" placeholder="整体叙事结构描述"></textarea></div>
+        </div></div>
         <div class="tab-pane" id="tabValidation"><div class="card"><div id="validationSummary"></div><div class="validation-errors" id="validationErrorsList"></div></div></div>
         <div class="tab-pane" id="tabAssets">
           <div class="asset-toolbar">
             <button class="asset-btn" id="btnPlanAssets">🧩 生成资产清单</button>
             <button class="asset-btn" id="btnSaveAssets">💾 保存资产审核</button>
             <button class="asset-btn" id="btnExportAssetManifest">📦 导出 Asset Manifest</button>
+            <button class="asset-btn" id="btnExportHandoff">🤝 导出 Handoff</button>
             <span class="asset-meta" id="assetMeta">未加载资产</span>
+            <span class="asset-meta" id="handoffMeta"></span>
           </div>
           <div id="assetList"></div>
         </div>
@@ -208,14 +181,7 @@ function ensureValidationObject() {
 }
 function renderStatus() {
   const statusEl = document.getElementById('packStatus');
-  const map = {
-    not_started: ['未开始', ''],
-    generating: ['生成中…', 'generating'],
-    draft: ['草稿', 'draft'],
-    ready: ['已定稿', 'ready'],
-    stale: ['已过时', 'stale'],
-    failed: ['失败', 'failed'],
-  };
+  const map = { not_started: ['未开始', ''], generating: ['生成中…', 'generating'], draft: ['草稿', 'draft'], ready: ['已定稿', 'ready'], stale: ['已过时', 'stale'], failed: ['失败', 'failed'] };
   const raw = packState ? packState.status : 'not_started';
   const s = map[raw] || [raw, ''];
   statusEl.textContent = s[0];
@@ -224,19 +190,10 @@ function renderStatus() {
   document.getElementById('slideCount').textContent = packData && packData.slides ? packData.slides.length : '—';
   const traceMethod = packData && packData.trace ? packData.trace.method : '';
   const planModeEl = document.getElementById('planMode');
-  if (traceMethod === 'llm') {
-    planModeEl.textContent = 'LLM 优化';
-    planModeEl.className = 'status-value llm-mode';
-  } else if (traceMethod === 'fallback_fix') {
-    planModeEl.textContent = '回退修复';
-    planModeEl.className = 'status-value fallback-mode';
-  } else if (packData) {
-    planModeEl.textContent = '规则';
-    planModeEl.className = 'status-value rule-mode';
-  } else {
-    planModeEl.textContent = '—';
-    planModeEl.className = 'status-value';
-  }
+  if (traceMethod === 'llm') { planModeEl.textContent = 'LLM 优化'; planModeEl.className = 'status-value llm-mode'; }
+  else if (traceMethod === 'fallback_fix') { planModeEl.textContent = '回退修复'; planModeEl.className = 'status-value fallback-mode'; }
+  else if (packData) { planModeEl.textContent = '规则'; planModeEl.className = 'status-value rule-mode'; }
+  else { planModeEl.textContent = '—'; planModeEl.className = 'status-value'; }
   document.getElementById('btnSave').disabled = !(packData && raw === 'draft');
   document.getElementById('btnValidate').disabled = !packData;
   document.getElementById('btnFinalize').disabled = !(packData && raw === 'draft');
@@ -251,49 +208,25 @@ function renderSlideList() {
   clearNode(list);
   const slides = packData && Array.isArray(packData.slides) ? packData.slides : [];
   count.textContent = slides.length;
-  if (!slides.length) {
-    const empty = document.createElement('div');
-    empty.className = 'card';
-    empty.textContent = '暂无策划包';
-    list.appendChild(empty);
-    return;
-  }
+  if (!slides.length) { const empty = document.createElement('div'); empty.className = 'card'; empty.textContent = '暂无策划包'; list.appendChild(empty); return; }
   slides.forEach((slide, idx) => {
     const item = document.createElement('div');
     item.className = 'slide-item' + (slide.slide_id === selectedSlideId ? ' active' : '');
-    item.dataset.slideId = slide.slide_id || '';
-    const index = document.createElement('span');
-    index.textContent = '#' + (idx + 1);
-    const badge = document.createElement('span');
-    badge.className = 'slide-type-badge';
-    badge.textContent = slide.slide_type || '';
-    const title = document.createElement('span');
-    title.className = 'slide-title-text';
-    title.textContent = slide.title || '无标题';
-    const evidence = document.createElement('span');
-    evidence.className = 'slide-evidence-indicator';
-    evidence.textContent = slide.has_evidence ? '📎' : '';
-    item.append(index, badge, title, evidence);
+    const index = document.createElement('span'); index.textContent = '#' + (idx + 1);
+    const badge = document.createElement('span'); badge.className = 'slide-type-badge'; badge.textContent = slide.slide_type || '';
+    const title = document.createElement('span'); title.className = 'slide-title-text'; title.textContent = slide.title || '无标题';
+    item.append(index, badge, title);
     item.addEventListener('click', () => selectSlide(slide.slide_id));
     list.appendChild(item);
   });
 }
-function selectSlide(slideId) {
-  selectedSlideId = slideId;
-  renderSlideList();
-  renderSlideEditor();
-}
+function selectSlide(slideId) { selectedSlideId = slideId; renderSlideList(); renderSlideEditor(); }
 function renderSlideEditor() {
   const editor = document.getElementById('slideEditor');
   const noSel = document.getElementById('noSelectionMessage');
   const slide = getCurrentSlide();
-  if (!slide) {
-    editor.style.display = 'none';
-    noSel.style.display = 'block';
-    return;
-  }
-  editor.style.display = 'block';
-  noSel.style.display = 'none';
+  if (!slide) { editor.style.display = 'none'; noSel.style.display = 'block'; return; }
+  editor.style.display = 'block'; noSel.style.display = 'none';
   document.getElementById('editSlideType').value = slide.slide_type || 'custom';
   document.getElementById('editSlideTitle').value = slide.title || '';
   document.getElementById('editSlideSubtitle').value = slide.subtitle || '';
@@ -304,214 +237,45 @@ function renderSlideEditor() {
 function renderBlocks(slide) {
   const blocks = document.getElementById('blocksContainer');
   clearNode(blocks);
-  const data = slide.blocks || [];
-  if (!data.length) {
-    const empty = document.createElement('div');
-    empty.className = 'card';
-    empty.style.color = '#888';
-    empty.style.fontSize = '12px';
-    empty.style.textAlign = 'center';
-    empty.style.padding = '12px';
-    empty.textContent = '尚无内容块';
-    blocks.appendChild(empty);
-    return;
-  }
-  data.forEach((block) => {
-    const card = document.createElement('div');
-    card.className = 'block-card';
-    card.dataset.blockId = block.block_id || '';
-    const header = document.createElement('div');
-    header.className = 'block-header';
-    const left = document.createElement('div');
-    const typeLabel = document.createElement('div');
-    typeLabel.className = 'block-type-label';
-    typeLabel.textContent = '内容块';
-    const select = document.createElement('select');
-    select.className = 'detail-select';
-    select.style.fontSize = '11px';
-    select.style.padding = '2px';
-    select.style.border = '1px solid #ddd';
-    select.style.borderRadius = '3px';
-    ['paragraph', 'bullets', 'quote', 'metric', 'table'].forEach((t) => {
-      const opt = document.createElement('option');
-      opt.value = t;
-      opt.textContent = t;
-      if (block.block_type === t) opt.selected = true;
-      select.appendChild(opt);
-    });
-    select.addEventListener('change', () => {
-      const slideRef = getCurrentSlide();
-      const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-      if (target) target.block_type = select.value;
-    });
-    left.append(typeLabel, select);
-    const remove = document.createElement('button');
-    remove.className = 'block-remove';
-    remove.textContent = '✕ 删除';
-    remove.addEventListener('click', () => {
-      const slideRef = getCurrentSlide();
-      if (!slideRef) return;
-      slideRef.blocks = slideRef.blocks.filter((b) => b.block_id !== card.dataset.blockId);
-      renderSlideEditor();
-    });
-    header.append(left, remove);
-    card.appendChild(header);
-
-    const content = document.createElement('textarea');
-    content.className = 'detail-textarea';
-    content.style.minHeight = '40px';
-    content.placeholder = '内容';
-    content.value = block.content || '';
-    content.addEventListener('input', () => {
-      const slideRef = getCurrentSlide();
-      const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-      if (target) target.content = content.value;
-    });
-    card.appendChild(content);
-
-    if (block.block_type === 'bullets' || block.block_type === 'table') {
-      const items = document.createElement('textarea');
-      items.className = 'detail-textarea';
-      items.style.minHeight = '40px';
-      items.style.marginTop = '4px';
-      items.placeholder = '每行一条';
-      items.value = (block.items || []).join('\n');
-      items.addEventListener('input', () => {
-        const slideRef = getCurrentSlide();
-        const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-        if (target) target.items = items.value.split('\n').filter((line) => line.trim());
-      });
-      card.appendChild(items);
-    }
-
-    if (block.block_type === 'metric') {
-      const row = document.createElement('div');
-      row.style.display = 'flex';
-      row.style.gap = '8px';
-      row.style.marginTop = '4px';
-      const metricName = document.createElement('input');
-      metricName.className = 'detail-input';
-      metricName.style.flex = '1';
-      metricName.placeholder = '指标名';
-      metricName.value = block.metric_name || '';
-      metricName.addEventListener('input', () => {
-        const slideRef = getCurrentSlide();
-        const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-        if (target) target.metric_name = metricName.value;
-      });
-      const metricValue = document.createElement('input');
-      metricValue.className = 'detail-input';
-      metricValue.style.flex = '1';
-      metricValue.placeholder = '值';
-      metricValue.value = block.metric_value || '';
-      metricValue.addEventListener('input', () => {
-        const slideRef = getCurrentSlide();
-        const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-        if (target) target.metric_value = metricValue.value;
-      });
-      row.append(metricName, metricValue);
-      card.appendChild(row);
-    }
-
-    const evidenceRow = document.createElement('div');
-    evidenceRow.style.marginTop = '4px';
-    const evidenceWrap = document.createElement('div');
-    evidenceWrap.className = 'block-evidence';
-    (block.evidence_refs || []).forEach((ref) => {
-      const tag = document.createElement('span');
-      tag.className = 'evidence-tag';
-      tag.textContent = ref + ' ✕';
-      tag.addEventListener('click', () => {
-        const slideRef = getCurrentSlide();
-        const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-        if (target && target.evidence_refs) {
-          target.evidence_refs = target.evidence_refs.filter((r) => r !== ref);
-          renderSlideEditor();
-        }
-      });
-      evidenceWrap.appendChild(tag);
-    });
-    const evidenceInput = document.createElement('input');
-    evidenceInput.className = 'detail-input';
-    evidenceInput.placeholder = '添加证据引用 (item_id)';
-    evidenceInput.style.fontSize = '11px';
-    evidenceInput.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const ref = evidenceInput.value.trim();
-      if (!ref) return;
-      const slideRef = getCurrentSlide();
-      const target = slideRef && slideRef.blocks.find((b) => b.block_id === card.dataset.blockId);
-      if (target) {
-        if (!target.evidence_refs) target.evidence_refs = [];
-        if (!target.evidence_refs.includes(ref)) target.evidence_refs.push(ref);
-        evidenceInput.value = '';
-        renderSlideEditor();
-      }
-    });
-    evidenceRow.append(evidenceInput, evidenceWrap);
-    card.appendChild(evidenceRow);
-    blocks.appendChild(card);
+  (slide.blocks || []).forEach((block) => {
+    const card = document.createElement('div'); card.className = 'block-card'; card.dataset.blockId = block.block_id || '';
+    const header = document.createElement('div'); header.className = 'block-header';
+    const select = document.createElement('select'); select.className = 'detail-select'; select.style.width = '160px';
+    ['paragraph', 'bullets', 'quote', 'metric', 'table'].forEach((t) => { const opt = document.createElement('option'); opt.value = t; opt.textContent = t; if (block.block_type === t) opt.selected = true; select.appendChild(opt); });
+    select.addEventListener('change', () => { block.block_type = select.value; });
+    const remove = document.createElement('button'); remove.className = 'block-remove'; remove.textContent = '✕ 删除';
+    remove.addEventListener('click', () => { slide.blocks = (slide.blocks || []).filter((b) => b.block_id !== block.block_id); renderSlideEditor(); });
+    header.append(select, remove); card.appendChild(header);
+    const content = document.createElement('textarea'); content.className = 'detail-textarea'; content.value = block.content || ''; content.placeholder = '内容';
+    content.addEventListener('input', () => { block.content = content.value; }); card.appendChild(content);
+    const evidenceWrap = document.createElement('div'); evidenceWrap.className = 'block-evidence';
+    (block.evidence_refs || []).forEach((ref) => { const tag = document.createElement('span'); tag.className = 'evidence-tag'; tag.textContent = ref; evidenceWrap.appendChild(tag); });
+    card.appendChild(evidenceWrap); blocks.appendChild(card);
   });
 }
 function renderIntentTab() {
   const intent = packData && packData.intent ? packData.intent : {};
   const setValue = (id, value) => { const el = document.getElementById(id); if (el) el.value = value ?? ''; };
-  setValue('editIntentAudience', intent.audience || '');
-  setValue('editIntentGoal', intent.goal || 'inform');
-  setValue('editIntentScene', intent.scene || '');
-  setValue('editIntentTimeUnit', intent.time_unit || 'slides');
-  setValue('editIntentTimeValue', intent.time_value || 10);
-  setValue('editIntentTone', intent.tone || 'professional');
-  setValue('editIntentOutputPref', intent.output_preference || '');
+  setValue('editIntentAudience', intent.audience || ''); setValue('editIntentGoal', intent.goal || 'inform'); setValue('editIntentScene', intent.scene || '');
+  setValue('editIntentTimeUnit', intent.time_unit || 'slides'); setValue('editIntentTimeValue', intent.time_value || 10); setValue('editIntentTone', intent.tone || 'professional'); setValue('editIntentOutputPref', intent.output_preference || '');
 }
 function renderNarrativeTab() {
   const narr = packData && packData.narrative ? packData.narrative : {};
   const setValue = (id, value) => { const el = document.getElementById(id); if (el) el.value = value ?? ''; };
-  setValue('editNarrativeCore', narr.core_message || '');
-  setValue('editNarrativeOrder', narr.logical_order || '');
-  setValue('editNarrativeFlow', narr.narrative_flow || '');
-  const container = document.getElementById('takeawaysContainer');
-  clearNode(container);
+  setValue('editNarrativeCore', narr.core_message || ''); setValue('editNarrativeOrder', narr.logical_order || ''); setValue('editNarrativeFlow', narr.narrative_flow || '');
+  const container = document.getElementById('takeawaysContainer'); clearNode(container);
   const takeaways = Array.isArray(narr.expected_takeaways) ? narr.expected_takeaways : [];
-  if (!takeaways.length) {
-    const empty = document.createElement('div');
-    empty.className = 'card';
-    empty.style.color = '#888';
-    empty.style.fontSize = '12px';
-    empty.textContent = '暂无预期收获';
-    container.appendChild(empty);
-    return;
-  }
   takeaways.forEach((takeaway, idx) => {
-    const row = document.createElement('div');
-    row.className = 'takeaway-row';
-    const input = document.createElement('input');
-    input.className = 'detail-input takeaway-input';
-    input.value = takeaway || '';
-    input.placeholder = '预期收获';
-    input.addEventListener('input', () => {
-      const narrRef = packData && packData.narrative ? packData.narrative : null;
-      if (!narrRef) return;
-      if (!Array.isArray(narrRef.expected_takeaways)) narrRef.expected_takeaways = [];
-      narrRef.expected_takeaways[idx] = input.value;
-    });
-    const remove = document.createElement('button');
-    remove.className = 'takeaway-remove';
-    remove.textContent = '删除';
-    remove.addEventListener('click', () => {
-      const narrRef = packData && packData.narrative ? packData.narrative : null;
-      if (!narrRef || !Array.isArray(narrRef.expected_takeaways)) return;
-      narrRef.expected_takeaways.splice(idx, 1);
-      renderNarrativeTab();
-    });
-    row.append(input, remove);
-    container.appendChild(row);
+    const row = document.createElement('div'); row.className = 'takeaway-row';
+    const input = document.createElement('input'); input.className = 'detail-input takeaway-input'; input.value = takeaway || '';
+    input.addEventListener('input', () => { packData.narrative.expected_takeaways[idx] = input.value; });
+    const remove = document.createElement('button'); remove.className = 'takeaway-remove'; remove.textContent = '删除';
+    remove.addEventListener('click', () => { packData.narrative.expected_takeaways.splice(idx, 1); renderNarrativeTab(); });
+    row.append(input, remove); container.appendChild(row);
   });
 }
 function saveCurrentSlideEdits() {
-  const slide = getCurrentSlide();
-  if (!slide) return;
+  const slide = getCurrentSlide(); if (!slide) return;
   slide.slide_type = document.getElementById('editSlideType').value;
   slide.title = document.getElementById('editSlideTitle').value;
   slide.subtitle = document.getElementById('editSlideSubtitle').value;
@@ -519,8 +283,7 @@ function saveCurrentSlideEdits() {
   slide.notes = document.getElementById('editSlideNotes').value;
 }
 function saveIntentFromUI() {
-  if (!packData) return;
-  packData.intent = packData.intent || {};
+  if (!packData) return; packData.intent = packData.intent || {};
   packData.intent.audience = document.getElementById('editIntentAudience').value;
   packData.intent.goal = document.getElementById('editIntentGoal').value;
   packData.intent.scene = document.getElementById('editIntentScene').value;
@@ -530,35 +293,17 @@ function saveIntentFromUI() {
   packData.intent.output_preference = document.getElementById('editIntentOutputPref').value;
 }
 function saveNarrativeFromUI() {
-  if (!packData) return;
-  packData.narrative = packData.narrative || {};
+  if (!packData) return; packData.narrative = packData.narrative || {};
   packData.narrative.core_message = document.getElementById('editNarrativeCore').value;
   packData.narrative.logical_order = document.getElementById('editNarrativeOrder').value;
   packData.narrative.narrative_flow = document.getElementById('editNarrativeFlow').value;
-  const takeaways = [];
-  document.querySelectorAll('#takeawaysContainer .takeaway-input').forEach((input) => {
-    const value = input.value.trim();
-    if (value) takeaways.push(value);
-  });
-  packData.narrative.expected_takeaways = takeaways;
+  packData.narrative.expected_takeaways = Array.from(document.querySelectorAll('#takeawaysContainer .takeaway-input')).map((input) => input.value.trim()).filter(Boolean);
 }
-function gatherPackData() {
-  saveCurrentSlideEdits();
-  saveIntentFromUI();
-  saveNarrativeFromUI();
-  ensureValidationObject();
-  return packData;
-}
+function gatherPackData() { saveCurrentSlideEdits(); saveIntentFromUI(); saveNarrativeFromUI(); ensureValidationObject(); return packData; }
 function downloadText(fileName, text, type) {
   const blob = new Blob([text], { type: type + ';charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
 }
 function renderAssetControls() {
   const ready = statusIsReady();
@@ -566,241 +311,72 @@ function renderAssetControls() {
   document.getElementById('btnPlanAssets').disabled = !ready;
   document.getElementById('btnSaveAssets').disabled = !ready || !assetData || stale;
   document.getElementById('btnExportAssetManifest').disabled = !ready || !assetData || stale;
+  document.getElementById('btnExportHandoff').disabled = !ready || !assetData || stale;
 }
 function renderAssets() {
   const list = document.getElementById('assetList');
   const meta = document.getElementById('assetMeta');
   clearNode(list);
-  if (!assetData || !Array.isArray(assetData.assets)) {
-    meta.textContent = '未加载资产';
-    renderAssetControls();
-    return;
-  }
+  if (!assetData || !Array.isArray(assetData.assets)) { meta.textContent = '未加载资产'; renderAssetControls(); return; }
   meta.textContent = 'pack=' + assetData.pack_id + ' revision=' + assetData.revision + ' status=' + assetData.status + ' count=' + assetData.assets.length;
   assetData.assets.forEach((asset) => {
-    const card = document.createElement('div');
-    card.className = 'asset-card ' + (asset.status || '');
-    const header = document.createElement('div');
-    header.className = 'asset-header';
-    const title = document.createElement('div');
-    const titleNode = document.createElement('div');
-    titleNode.className = 'asset-title';
-    titleNode.textContent = asset.title || asset.asset_id;
-    const typeNode = document.createElement('div');
-    typeNode.className = 'asset-type';
-    typeNode.textContent = asset.asset_type + ' · ' + asset.slide_id;
-    title.append(titleNode, typeNode);
-    const select = document.createElement('select');
-    select.className = 'detail-select';
-    select.style.width = '150px';
-    ['suggested', 'accepted', 'rejected', 'stale'].forEach((status) => {
-      const opt = document.createElement('option');
-      opt.value = status;
-      opt.textContent = status;
-      select.appendChild(opt);
-    });
-    select.value = asset.status || 'suggested';
-    select.addEventListener('change', () => {
-      asset.status = select.value;
-      card.className = 'asset-card ' + asset.status;
-    });
-    header.append(title, select);
-    const body = document.createElement('div');
-    body.className = 'asset-body';
-    body.textContent = asset.prompt || asset.source_quote || JSON.stringify(asset.chart_spec || {}, null, 2);
-    card.append(header, body);
-    list.appendChild(card);
+    const card = document.createElement('div'); card.className = 'asset-card ' + (asset.status || '');
+    const header = document.createElement('div'); header.className = 'asset-header';
+    const title = document.createElement('div'); const titleNode = document.createElement('div'); titleNode.className = 'asset-title'; titleNode.textContent = asset.title || asset.asset_id;
+    const typeNode = document.createElement('div'); typeNode.className = 'asset-type'; typeNode.textContent = (asset.asset_type || '') + ' · ' + (asset.slide_id || ''); title.append(titleNode, typeNode);
+    const select = document.createElement('select'); select.className = 'detail-select'; select.style.width = '150px';
+    ['suggested', 'accepted', 'rejected', 'stale'].forEach((status) => { const opt = document.createElement('option'); opt.value = status; opt.textContent = status; select.appendChild(opt); });
+    select.value = asset.status || 'suggested'; select.addEventListener('change', () => { asset.status = select.value; card.className = 'asset-card ' + asset.status; renderAssetControls(); });
+    header.append(title, select); const body = document.createElement('div'); body.className = 'asset-body'; body.textContent = asset.prompt || asset.source_quote || JSON.stringify(asset.chart_spec || {}, null, 2);
+    card.append(header, body); list.appendChild(card);
   });
   renderAssetControls();
 }
 function switchTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabId));
   document.querySelectorAll('.tab-pane').forEach((pane) => pane.classList.remove('active'));
-  const pane = document.getElementById('tab' + tabId.charAt(0).toUpperCase() + tabId.slice(1));
-  if (pane) pane.classList.add('active');
+  const pane = document.getElementById('tab' + tabId.charAt(0).toUpperCase() + tabId.slice(1)); if (pane) pane.classList.add('active');
   if (tabId === 'assets') loadAssets();
 }
-async function loadState() {
-  const res = await api('GET', '/api/presentation/state');
-  if (res.status === 200) {
-    packState = res.data;
-  } else {
-    packState = null;
-  }
-  renderStatus();
-}
+async function loadState() { const res = await api('GET', '/api/presentation/state'); packState = res.status === 200 ? res.data : null; renderStatus(); }
 async function loadPack() {
   const res = await api('GET', '/api/presentation/pack');
-  if (res.status === 200) {
-    packData = res.data;
-    if (!selectedSlideId && packData.slides && packData.slides.length) selectedSlideId = packData.slides[0].slide_id;
-    renderSlideList();
-    renderSlideEditor();
-    renderIntentTab();
-    renderNarrativeTab();
-  } else {
-    packData = null;
-    selectedSlideId = null;
-    renderSlideList();
-    renderSlideEditor();
-  }
+  if (res.status === 200) { packData = res.data; if (!selectedSlideId && packData.slides && packData.slides.length) selectedSlideId = packData.slides[0].slide_id; renderSlideList(); renderSlideEditor(); renderIntentTab(); renderNarrativeTab(); }
+  else { packData = null; selectedSlideId = null; renderSlideList(); renderSlideEditor(); }
   renderStatus();
 }
-async function loadAssets() {
-  const res = await api('GET', '/api/presentation/assets');
-  assetData = res.status === 200 ? res.data : null;
-  renderAssets();
-}
-async function refreshAll() {
-  await loadState();
-  await loadPack();
-  await loadAssets();
-}
-async function planPack() {
-  const res = await api('POST', '/api/presentation/plan');
-  if (res.status === 200 || res.status === 201) {
-    showToast('策划包已生成', 'success');
-    await refreshAll();
-  } else {
-    showToast('规划失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
-async function savePack() {
-  const rev = packState ? packState.revision : 0;
-  const res = await api('PUT', '/api/presentation/pack', { pack: gatherPackData(), expected_revision: rev });
-  if (res.status === 200) {
-    showToast('保存成功', 'success');
-    await refreshAll();
-  } else if (res.status === 409) {
-    showToast('版本冲突，已重新加载最新数据', 'error');
-    await refreshAll();
-  } else {
-    showToast('保存失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
+async function loadAssets() { const res = await api('GET', '/api/presentation/assets'); assetData = res.status === 200 ? res.data : null; renderAssets(); }
+async function refreshAll() { await loadState(); await loadPack(); await loadAssets(); }
+async function planPack() { const res = await api('POST', '/api/presentation/plan'); if (res.status === 200 || res.status === 201) { showToast('策划包已生成', 'success'); await refreshAll(); } else { showToast('规划失败: ' + (res.data?.error || res.status), 'error'); } }
+async function savePack() { const rev = packState ? packState.revision : 0; const res = await api('PUT', '/api/presentation/pack', { pack: gatherPackData(), expected_revision: rev }); if (res.status === 200) { showToast('保存成功', 'success'); await refreshAll(); } else if (res.status === 409) { showToast('版本冲突，已重新加载最新数据', 'error'); await refreshAll(); } else { showToast('保存失败: ' + (res.data?.error || res.status), 'error'); } }
 async function validatePack() {
-  const res = await api('POST', '/api/presentation/validate');
-  const box = document.getElementById('validationSummary');
-  const list = document.getElementById('validationErrorsList');
-  clearNode(box);
-  clearNode(list);
-  if (res.status === 200) {
-    const v = res.data.validation || {};
-    const summary = document.createElement('div');
-    summary.className = 'card';
-    summary.style.padding = '8px';
-    summary.style.background = '#f5f5f5';
-    summary.style.borderRadius = '4px';
-    summary.style.marginBottom = '8px';
-    ['结构校验: ' + (v.is_structural_ok ? '✅ 通过' : '❌ 失败'), '语义校验: ' + (v.is_semantic_ok ? '✅ 通过' : '⚠️ 有警告'), '总体: ' + (v.is_valid ? '✅ 有效' : '❌ 无效'), '问题数: ' + ((v.issues || []).length)].forEach((text) => {
-      const row = document.createElement('div');
-      row.textContent = text;
-      summary.appendChild(row);
-    });
-    box.appendChild(summary);
-    const issues = v.issues || [];
-    if (!issues.length) {
-      const ok = document.createElement('div');
-      ok.style.color = '#2e7d32';
-      ok.textContent = '✓ 未发现校验问题';
-      list.appendChild(ok);
-    } else {
-      issues.forEach((issue) => {
-        const row = document.createElement('div');
-        row.className = 'validation-error-item ' + (issue.severity === 'error' ? 'validation-error' : 'validation-warning');
-        const strong = document.createElement('strong');
-        strong.textContent = '[' + issue.severity + ']';
-        row.appendChild(strong);
-        row.appendChild(document.createTextNode(' ' + (issue.path || '') + ': ' + issue.message));
-        list.appendChild(row);
-      });
-    }
-    switchTab('validation');
-    showToast('校验完成', 'success');
-  } else {
-    showToast('校验失败: ' + (res.data?.error || res.status), 'error');
-  }
+  const res = await api('POST', '/api/presentation/validate'); const box = document.getElementById('validationSummary'); const list = document.getElementById('validationErrorsList'); clearNode(box); clearNode(list);
+  if (res.status === 200) { const v = res.data.validation || {}; const summary = document.createElement('div'); summary.className = 'card'; ['结构校验: ' + (v.is_structural_ok ? '✅ 通过' : '❌ 失败'), '语义校验: ' + (v.is_semantic_ok ? '✅ 通过' : '⚠️ 有警告'), '总体: ' + (v.is_valid ? '✅ 有效' : '❌ 无效'), '问题数: ' + ((v.issues || []).length)].forEach((text) => { const row = document.createElement('div'); row.textContent = text; summary.appendChild(row); }); box.appendChild(summary); (v.issues || []).forEach((issue) => { const row = document.createElement('div'); row.className = 'validation-error-item ' + (issue.severity === 'error' ? 'validation-error' : 'validation-warning'); row.textContent = '[' + issue.severity + '] ' + (issue.path || '') + ': ' + issue.message; list.appendChild(row); }); switchTab('validation'); showToast('校验完成', 'success'); }
+  else { showToast('校验失败: ' + (res.data?.error || res.status), 'error'); }
 }
-async function finalizePack() {
+async function finalizePack() { const rev = packState ? packState.revision : 0; const res = await api('POST', '/api/presentation/finalize', { expected_revision: rev }); if (res.status === 200) { showToast('定稿成功', 'success'); await refreshAll(); } else if (res.status === 409) { showToast('版本冲突，已重新加载最新数据', 'error'); await refreshAll(); } else { showToast('定稿失败: ' + (res.data?.error || res.status), 'error'); } }
+async function exportMarkdown() { const rev = packState ? packState.revision : 0; const res = await api('POST', '/api/presentation/export/markdown', { expected_revision: rev }); if (res.status === 200) { downloadText(res.data.file_name || 'presentation_deck.md', res.data.markdown || '', 'text/markdown'); showToast('Markdown 已导出: ' + (res.data.file_name || ''), 'success'); } else if (res.status === 409) { showToast('版本冲突，已重新加载最新数据', 'error'); await refreshAll(); } else { showToast('导出失败: ' + (res.data?.error || res.status), 'error'); } }
+async function planAssets() { const rev = packState ? packState.revision : 0; const res = await api('POST', '/api/presentation/assets/plan', { expected_revision: rev }); if (res.status === 200 || res.status === 201) { assetData = res.data; showToast('资产清单已生成', 'success'); renderAssets(); } else { showToast('资产生成失败: ' + (res.data?.error || res.status), 'error'); } }
+async function saveAssets() { const rev = packState ? packState.revision : 0; const res = await api('PUT', '/api/presentation/assets', { expected_revision: rev, assets: assetData }); if (res.status === 200) { assetData = res.data.assets; showToast('资产审核已保存', 'success'); renderAssets(); } else if (res.status === 409) { showToast('版本冲突，已重新加载最新数据', 'error'); await refreshAll(); } else { showToast('资产保存失败: ' + (res.data?.error || res.status), 'error'); } }
+async function exportAssetManifest() { const rev = packState ? packState.revision : 0; const res = await api('POST', '/api/presentation/export/asset-manifest', { expected_revision: rev }); if (res.status === 200) { downloadText(res.data.file_name || 'presentation_asset_manifest.json', JSON.stringify(res.data.manifest || {}, null, 2), 'application/json'); showToast('Asset manifest 已导出', 'success'); } else if (res.status === 409) { showToast('版本冲突，已重新加载最新数据', 'error'); await refreshAll(); } else { showToast('Manifest 导出失败: ' + (res.data?.error || res.status), 'error'); } }
+async function exportHandoff() {
   const rev = packState ? packState.revision : 0;
-  const res = await api('POST', '/api/presentation/finalize', { expected_revision: rev });
+  const res = await api('POST', '/api/presentation/export/handoff', { expected_revision: rev });
   if (res.status === 200) {
-    showToast('定稿成功', 'success');
-    await refreshAll();
+    const jsonName = res.data.file_name || 'presentation_handoff.json';
+    const mdName = res.data.markdown_file_name || 'presentation_handoff.md';
+    document.getElementById('handoffMeta').textContent = 'handoff: ' + jsonName + ' / ' + mdName;
+    showToast('Handoff 已导出: ' + jsonName + ' / ' + mdName, 'success');
   } else if (res.status === 409) {
     showToast('版本冲突，已重新加载最新数据', 'error');
     await refreshAll();
   } else {
-    showToast('定稿失败: ' + (res.data?.error || res.status), 'error');
+    showToast('Handoff 导出失败: ' + (res.data?.error || res.status), 'error');
   }
 }
-async function exportMarkdown() {
-  const rev = packState ? packState.revision : 0;
-  const res = await api('POST', '/api/presentation/export/markdown', { expected_revision: rev });
-  if (res.status === 200) {
-    downloadText(res.data.file_name || 'presentation_deck.md', res.data.markdown || '', 'text/markdown');
-    showToast('Markdown 已导出: ' + (res.data.file_name || ''), 'success');
-  } else if (res.status === 409) {
-    showToast('版本冲突，已重新加载最新数据', 'error');
-    await refreshAll();
-  } else {
-    showToast('导出失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
-async function planAssets() {
-  const rev = packState ? packState.revision : 0;
-  const res = await api('POST', '/api/presentation/assets/plan', { expected_revision: rev });
-  if (res.status === 200 || res.status === 201) {
-    assetData = res.data;
-    showToast('资产清单已生成', 'success');
-    renderAssets();
-  } else {
-    showToast('资产生成失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
-async function saveAssets() {
-  const rev = packState ? packState.revision : 0;
-  const res = await api('PUT', '/api/presentation/assets', { expected_revision: rev, assets: assetData });
-  if (res.status === 200) {
-    assetData = res.data.assets;
-    showToast('资产审核已保存', 'success');
-    renderAssets();
-  } else if (res.status === 409) {
-    showToast('版本冲突，已重新加载最新数据', 'error');
-    await loadAssets();
-    await loadState();
-  } else {
-    showToast('资产保存失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
-async function exportAssetManifest() {
-  const rev = packState ? packState.revision : 0;
-  const res = await api('POST', '/api/presentation/export/asset-manifest', { expected_revision: rev });
-  if (res.status === 200) {
-    downloadText(res.data.file_name || 'presentation_asset_manifest.json', JSON.stringify(res.data.manifest || {}, null, 2), 'application/json');
-    showToast('Asset manifest 已导出', 'success');
-  } else if (res.status === 409) {
-    showToast('版本冲突，已重新加载最新数据', 'error');
-    await refreshAll();
-  } else {
-    showToast('Manifest 导出失败: ' + (res.data?.error || res.status), 'error');
-  }
-}
-function addBlankBlock() {
-  const slide = getCurrentSlide();
-  if (!slide) return;
-  slide.blocks = slide.blocks || [];
-  const blockId = slide.slide_id + '-block-' + String(slide.blocks.length + 1).padStart(4, '0');
-  slide.blocks.push({ block_id: blockId, block_type: 'paragraph', content: '', items: [], metric_name: '', metric_value: '', evidence_refs: [], caption: '' });
-  renderSlideEditor();
-}
-function addTakeaway() {
-  if (!packData) return;
-  packData.narrative = packData.narrative || {};
-  if (!Array.isArray(packData.narrative.expected_takeaways)) packData.narrative.expected_takeaways = [];
-  packData.narrative.expected_takeaways.push('');
-  renderNarrativeTab();
-}
+function addBlankBlock() { const slide = getCurrentSlide(); if (!slide) return; slide.blocks = slide.blocks || []; const blockId = slide.slide_id + '-block-' + String(slide.blocks.length + 1).padStart(4, '0'); slide.blocks.push({ block_id: blockId, block_type: 'paragraph', content: '', items: [], metric_name: '', metric_value: '', evidence_refs: [], caption: '' }); renderSlideEditor(); }
+function addTakeaway() { if (!packData) return; packData.narrative = packData.narrative || {}; if (!Array.isArray(packData.narrative.expected_takeaways)) packData.narrative.expected_takeaways = []; packData.narrative.expected_takeaways.push(''); renderNarrativeTab(); }
+
 document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 document.getElementById('btnReplan').addEventListener('click', planPack);
 document.getElementById('btnSave').addEventListener('click', savePack);
@@ -810,17 +386,12 @@ document.getElementById('btnExportMd').addEventListener('click', exportMarkdown)
 document.getElementById('btnPlanAssets').addEventListener('click', planAssets);
 document.getElementById('btnSaveAssets').addEventListener('click', saveAssets);
 document.getElementById('btnExportAssetManifest').addEventListener('click', exportAssetManifest);
+document.getElementById('btnExportHandoff').addEventListener('click', exportHandoff);
 document.getElementById('btnAddBlock').addEventListener('click', addBlankBlock);
 document.getElementById('btnAddTakeaway').addEventListener('click', addTakeaway);
-['editSlideType', 'editSlideTitle', 'editSlideSubtitle', 'editVisualBrief', 'editSlideNotes'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', () => saveCurrentSlideEdits());
-});
-['editIntentAudience', 'editIntentGoal', 'editIntentScene', 'editIntentTimeUnit', 'editIntentTimeValue', 'editIntentTone', 'editIntentOutputPref'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', () => saveIntentFromUI());
-});
-['editNarrativeCore', 'editNarrativeOrder', 'editNarrativeFlow'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', () => saveNarrativeFromUI());
-});
+['editSlideType', 'editSlideTitle', 'editSlideSubtitle', 'editVisualBrief', 'editSlideNotes'].forEach((id) => { document.getElementById(id).addEventListener('input', () => saveCurrentSlideEdits()); });
+['editIntentAudience', 'editIntentGoal', 'editIntentScene', 'editIntentTimeUnit', 'editIntentTimeValue', 'editIntentTone', 'editIntentOutputPref'].forEach((id) => { document.getElementById(id).addEventListener('input', () => saveIntentFromUI()); });
+['editNarrativeCore', 'editNarrativeOrder', 'editNarrativeFlow'].forEach((id) => { document.getElementById(id).addEventListener('input', () => saveNarrativeFromUI()); });
 refreshAll();
 </script>
 </body>

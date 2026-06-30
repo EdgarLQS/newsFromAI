@@ -1,6 +1,6 @@
 # 文档索引
 
-本目录只保留当前仍有长期价值的文档入口。阶段性进度播报、重复总结和一次性 agent 执行稿已被吸收或删除。
+本目录只保留当前仍有长期价值的文档入口。阶段性进度播报、重复总结和一次性 agent 执行稿已被吸收或归档到长期文档。
 
 ## 核心文档
 
@@ -10,8 +10,12 @@
 - [history.md](history.md)
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
+- [2026-06-30-v0.19-handoff-browser-acceptance-plan.md](2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
+  - 用途：当前 v0.19 通用 Handoff Bundle、`/presentation` 浏览器验收和门禁收口计划。
+  - 适用场景：确认 handoff JSON/Markdown 契约、导出 API、浏览器验收范围和测试门禁。
+
 - [2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
-  - 用途：当前 v0.18 Presentation Asset Layer、浏览器验收与旧输出适配器冻结计划。
+  - 用途：v0.18 Presentation Asset Layer、浏览器验收与旧输出适配器冻结计划。
   - 适用场景：确认资产清单、asset manifest、浏览器验收和旧输出适配器冻结边界。
 
 - [2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md](2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md)
@@ -57,10 +61,10 @@
 
 这些文档保留在仓库中作为历史痕迹，但不再作为新协作者入口，也不再维护为“当前事实”。
 
-- `2026-06-27-productization-stabilization-plan.md`：已删除，旧稿内容已吸收。
-- `2026-06-29-v0.14.5-codebase-foundation-check-plan.md`：已删除，一次性检查计划内容已吸收到历史文档。
-- `reports/v0.14.5-codebase-check-report.md`：已删除，报告型一次性文档。
-- `v0.14.5-completion-summary.md`：已删除，版本事实以 `history.md` 为准。
+- `2026-06-27-productization-stabilization-plan.md`：旧稿内容已吸收。
+- `2026-06-29-v0.14.5-codebase-foundation-check-plan.md`：一次性检查计划内容已吸收到历史文档。
+- `reports/v0.14.5-codebase-check-report.md`：报告型一次性文档。
+- `v0.14.5-completion-summary.md`：版本事实以 `history.md` 为准。
 
 ## 入口建议
 
@@ -69,7 +73,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md`
+4. `docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md`
 5. `docs/history.md`
 
 ## 维护规则

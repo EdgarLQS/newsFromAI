@@ -1,8 +1,8 @@
 # AI 信息获取与整合工作台
 
-每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck 与素材资产清单是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
+每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.18` Presentation Asset Layer 已接入 `/presentation`，浏览器验收改为 dev-only Playwright，旧 `/production` 进入冻结隐藏期。
+> 当前状态：`v0.19` Handoff Bundle 与 `/presentation` 浏览器验收闭环正在作为当前主线收口；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
-- v0.17 实施计划：[docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md](docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md)
+- 当前计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
+- v0.18 实施计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
 
 ## 数据流
 
@@ -29,6 +29,8 @@
              -> output/YYYY-MM-DD/presentation_deck.r{revision}.md
 素材资产层  -> output/YYYY-MM-DD/presentation_assets.json
              -> output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json
+交接包层    -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
+             -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
@@ -47,6 +49,7 @@ pip install -e . --no-deps --no-build-isolation
 ruff check src tests
 mypy src
 pytest tests
+npm test
 ```
 
 ## 推荐工作流
@@ -101,8 +104,9 @@ news-ai render-audio --date 2026-06-27
 ## 说明
 
 - 默认人工入口是信息工作台和 `/presentation`，不再推荐手动拼接多条 CLI 作为主路径。
-- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck 和素材资产清单；具体输出形态建议由独立下游项目承接。
+- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle；具体输出形态建议由独立下游项目承接。
 - Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
+- Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。

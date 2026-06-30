@@ -2,7 +2,31 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前已完成版本已进入 v0.17 Presentation Quality Loop 与 Markdown Deck 导出；本轮稳定化只冻结事实、契约和验收边界，不扩展新产品主线。
+当前主线推进到 v0.19 Handoff Bundle 与 `/presentation` 浏览器验收闭环。v0.19 的完成标准是：服务端 handoff 契约、前端导出入口、Playwright 验收规格、长期文档和门禁记录保持一致。
+
+## v0.19 通用 Handoff Bundle 与浏览器验收闭环（进行中）
+
+- 目标：把 `/presentation` 从“可审阅中间产物”推进到“可稳定交接给下游项目”的通用 Handoff Bundle。
+- 已完成：
+  - 新增 `PresentationHandoffService`，从 ready presentation pack、revisioned Markdown Deck、asset manifest、accepted assets、topic/evidence 引用生成 handoff JSON 与 Markdown。
+  - 新增 `POST /api/presentation/export/handoff`，使用 `expected_revision` 做乐观锁保护。
+  - `DatePaths` 增加 `presentation_handoff.r{revision}.json` 与 `presentation_handoff.r{revision}.md` 路径。
+  - `/presentation` 增加 Handoff 导出按钮、stale 禁用规则和成功文件名反馈。
+  - 新增 handoff 服务/API 单元测试、前端契约测试和 Playwright 浏览器验收规格。
+  - `playwright.config.ts` 现在收录整个 `tests` 目录，v0.19 浏览器 spec 会实际进入 `npm test`。
+  - handoff 导出在失败时会恢复或清理本轮文件，避免留下半套交付物。
+  - README 与文档索引已切到 v0.19 当前计划。
+- 关键决策：
+  - JSON 是权威结构契约；Markdown handoff 只面向人工审阅。
+  - Handoff 只聚合 accepted assets 和证据引用，不复制全文素材库，不绑定 PPT/文章/视频等具体输出形态。
+  - 新写入只使用 revisioned 文件名；固定名只允许作为历史兼容 fallback。
+  - `/production` 继续作为冻结兼容入口，不承载 v0.19 新能力。
+- 验收记录：
+  - Python 门禁需要再次执行 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`。
+  - `npm test` 依赖 Playwright browser runtime；若本机或 CI 缺少 runtime，应先安装再补跑，但 spec 目录配置现在已收录 v0.19 规格。
+- 遗留风险：
+  - 需要在真实仓库环境执行完整门禁后才能把 v0.19 标为已完成。
+  - 需要确认 `/presentation` 浏览器流程在真实服务数据目录下覆盖规划、编辑、定稿、资产审核、manifest 导出和 handoff 导出。
 
 ## v0.18 Presentation Asset Layer、浏览器验收与 `/production` 冻结（已完成 ✅）
 
@@ -10,13 +34,13 @@
 - 已完成：
   - `PresentationAssetLayer` 接入 `/presentation`，支持资产规划、审核保存与 manifest 导出。
   - `/presentation` 恢复 intent、narrative、block 编辑闭环，并保留 Markdown Deck 导出。
-  - `/production` 保留为旧输出适配器兼容页，显示冻结提示但不删旧后端链路。
+  - `/production` 保留为旧输出适配器兼容页，显示冻结提示但不再承载新产品主线。
   - 新增前端契约测试与 Playwright 配置，用于浏览器验收入口。
 - 验收记录：
   - `ruff check src tests`、`mypy src` 与 `pytest -q` 已通过。
   - 浏览器验收需要可用的 Playwright 运行时；若本地环境缺少 `playwright` 可执行文件，这属于环境能力缺口，不是代码实现错误。
 - 关键决策：
-  - `/production` 不在本轮彻底删除，只做冻结隐藏。
+  - `/production` 不在本轮彻底移除，只做冻结隐藏。
   - `/presentation` 继续作为主线审阅入口，资产层是增量能力，不取代已有编辑闭环。
 - 遗留问题：
   - 浏览器真实验收仍应在具备 Playwright 运行时的环境里执行。
@@ -32,23 +56,13 @@
   - `POST /api/presentation/export/markdown` 支持 ready 状态导出，受 expected_revision 和 stale synthesis 保护。
   - Markdown Deck 导出响应只返回 `file_name`、`pack_id`、`revision`、`markdown`，不得暴露绝对路径。
   - 新导出文件命名契约冻结为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
-- 稳定化修复：
-  - 修正服务端实际落盘文件名与 API 返回不一致的问题：存在可读 revision state 时，`DatePaths.presentation_deck_md` 指向 `presentation_deck.r{revision}.md`。
-  - 固定 `presentation_deck.md` 仅作为没有 revision state 时的历史兼容 fallback，不再作为新导出的权威文件。
-  - 新增 `tests/test_v017_markdown_deck_contract.py`，覆盖真实落盘文件名等于 API 返回 `file_name`、不写 legacy 固定名、响应不暴露绝对路径、无 revision state 时保留 legacy fallback。
 - 关键决策：
   - v0.17 不做 PPTX Builder，不引入资产素材层，不把 Markdown Deck 等同于最终 PPT。
   - Presentation Pack 仍是 synthesis 与下游输出之间的可审查中间层。
   - LLM planner 只能增强表达和叙事，不能改变 pack/schema/state 的权威字段。
   - Markdown Deck 是可审核、可交接、可后续消费的中间导出产物。
-- 验收记录：
-  - 已新增 focused 回归测试锁定 Markdown Deck 文件名契约。
-  - 本分支已做静态代码审查：变更范围集中在 `storage/paths.py`、v0.17 契约测试和长期文档。
-  - 受当前执行环境限制，本次未在本地 runner 中实际执行 `ruff check src tests`、`mypy src`、`pytest -q`；合并前仍需在本机或 GitHub Actions 中执行完整门禁。
 - 遗留风险：
-  - 浏览器真实验收未自动化，若未手动执行，不应写成已完成事实。
   - LLM 真实调用受 API key、网络、模型响应格式和限流影响，应继续以规则 fallback 保底。
-  - Markdown Deck 不是 PPTX，后续若接 PPTX Builder 或资产素材层，必须作为独立迭代规划。
 
 ## v0.16 Presentation Intent Pack（已落地 ✅）
 
@@ -86,18 +100,9 @@
 ## v0.14 系列 产品工作台与 PPT 大纲（已实施 ✅）
 
 - 目标：产品化工作台、设置页、制作页和 PPT 大纲相关能力。
-- 已完成：
-  - 选题决策、兴趣匹配、设置偏好、配置快照和能力注册。
-  - 路由注册表（EXACT + PREFIX）逐步替代 handlers if/elif。
-  - 制作页阶段式三栏布局、ES module 拆分和事件委托。
-  - PPT 大纲、图片提示词、风格文件和兼容输出链路。
-- 关键决策：
-  - 根工作台与制作页职责拆分，`/production` 定位为输出适配器。
-  - `ppt_outline_status` 仅属于旧 production 兼容链路。
-  - Web 响应不得暴露 API Key、个人绝对路径或完整本地命令路径。
-- 遗留问题：
-  - `handlers.py` 仍承担部分业务逻辑；完整迁移到独立 `api/*` 模块属于后续优化。
-  - 浏览器真实验收仍需覆盖 hash 导航、任务轮询恢复和阶段切换。
+- 已完成：选题决策、兴趣匹配、设置偏好、配置快照、能力注册、路由注册表、制作页阶段式布局、PPT 大纲、图片提示词、风格文件和兼容输出链路。
+- 关键决策：根工作台与制作页职责拆分，`/production` 定位为输出适配器。
+- 遗留问题：`handlers.py` 仍承担部分业务逻辑；完整迁移到独立 `api/*` 模块属于后续优化。
 
 ## v0.13 生产制作编排（已实施 ✅）
 
