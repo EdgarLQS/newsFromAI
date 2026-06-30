@@ -121,5 +121,5 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md`
-- 上一计划：`docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md`
+- 当前计划：`docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md`
+- 上一计划：`docs/2026-06-30-v0.21-materials-manifest-plan.md`

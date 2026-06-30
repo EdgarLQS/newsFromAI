@@ -10,6 +10,10 @@
 - [history.md](history.md)
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
+- [2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md](2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md)
+  - 用途：v0.22 完整材料包、下游消费样板和 `/presentation` 导出验收的计划依据。
+  - 适用场景：确认 `materials_bundle.v1` 如何在 Materials Manifest 之上形成可复现材料包、下游 fixture 和浏览器验收闭环。
+
 - [2026-06-30-v0.21-materials-manifest-plan.md](2026-06-30-v0.21-materials-manifest-plan.md)
   - 用途：v0.21 原材料包 Manifest、完整性校验和 CLI 导出的已完成实施依据。
   - 适用场景：确认 `materials_manifest.v1` 如何覆盖 `data/` 与 `output/` 主线产物、revision 来源、校验规则和测试门禁。
@@ -81,7 +85,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-06-30-v0.21-materials-manifest-plan.md`
+4. `docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md`
 5. `docs/history.md`
 
 ## 维护规则
