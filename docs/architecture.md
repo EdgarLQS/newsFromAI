@@ -8,7 +8,7 @@
 
 `newsFromAI` 的核心职责是把分散来源中的 AI 相关信息采集回来，经过清洗、去重、分类、本地化、人工筛选和主题整合，形成可追溯、可复用的信息材料包。
 
-播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包。
+播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包或演示策划包。
 
 ## 核心数据流
 
@@ -30,14 +30,15 @@
   -> output/YYYY-MM-DD/review_decisions.json
   -> output/YYYY-MM-DD/selected.json
 
-整合层（当前主线 v0.15）
+整合层（主线 v0.15）
   -> output/YYYY-MM-DD/synthesis_pack.json
   -> output/YYYY-MM-DD/topic_index.json
   -> output/YYYY-MM-DD/evidence_index.json
 
-演示策划层（v0.16 新增）
+演示策划层（v0.16~v0.17）
   -> output/YYYY-MM-DD/presentation_pack.json
   -> output/YYYY-MM-DD/presentation_pack_state.json
+  -> output/YYYY-MM-DD/presentation_deck.r{revision}.md
 
 输出适配器（兼容能力）
   -> output/YYYY-MM-DD/production_state.json
@@ -97,16 +98,18 @@
 - 不承诺最终文体，不直接生成文章、PPT、音频或视频。
 - 需要支持 LLM 路径和规则降级路径；LLM 失败不应阻断最小可用的信息包生成。
 
-演示策划层（v0.16）：
+演示策划层（v0.16~v0.17）：
 
 - 在信息整合包（synthesis）之上新增一层可审核的演示策划包。
 - 包结构：封面（cover）、议程（agenda）、概览（overview）、洞察（insight）、影响（impact）、建议（recommendation）等 slide 类型。
-- 规划器有两种模式：LLM 规划（首选）和规则保底规划（当 LLM 失败时）。
+- 规划器有两种模式：LLM 规划（首选）和规则保底规划（当 LLM 不可用或失败时）。
+- LLM planner 只能优化 narrative、标题、内容表达和 visual_brief，不得改变 pack_id、version、synthesis_generation_id、slide/block ID 和证据引用。
 - 校验分两层：结构校验（pack_id/version/slide_id 唯一性/block_type 枚举，失败阻断保存）和语义校验（封面要求/证据链完整性/篇幅限制，失败阻断定稿）。
 - 状态管理：not_started → generating → draft → ready → stale → failed。
-- Revision 冲突保护：write 和 finalize 均检查 expected_revision。
+- Revision 冲突保护：write、finalize 和 markdown export 均检查 expected_revision。
 - Stale 检测：通过 synthesis_generation_id 变化检测上游整合包是否已过期。
 - 输出到 `presentation_pack.json`（包内容）和 `presentation_pack_state.json`（状态），两者通过 revision 版本号同步。
+- Markdown Deck 是 v0.17 的中间导出物，不是 PPTX Builder。导出文件命名契约冻结为 `presentation_deck.r{revision}.md`。
 
 输出适配器：
 
@@ -134,25 +137,25 @@
 - `external_links`
 - `image_candidates`
 
-候选统计字段：
-
-- `source_distribution`
-- `source_name_distribution`
-- `event_status_distribution`
-- `category_distribution`
-
 评审状态：
 
 - `review_decisions.json` 存储人工决策列表，包含 `selection_generation_id`。
 - `selected.json` 存储人工确认进入整合的信息集合。
 - 多文件一致性协议继续依赖 `selection_generation_id` 防止快照过期。
 
-信息整合状态（当前）：
+信息整合状态：
 
 - `synthesis_pack.json` 是主交付物。
 - `topic_index.json` 存储主题聚合与 item 映射。
 - `evidence_index.json` 存储事实、来源 item、URL 和摘录的对应关系。
 - 信息包生成状态可以进入 `synthesis_state` 或独立轻量状态文件；不要复用 `production_state.json` 作为权威状态。
+
+演示策划状态：
+
+- `presentation_pack.json` 存储 `presentation_pack.v1` 内容结构。
+- `presentation_pack_state.json` 是 presentation 状态与 revision 的权威来源。
+- `presentation_deck.r{revision}.md` 是 ready 状态导出的 Markdown Deck 文件。
+- 固定名 `presentation_deck.md` 只作为历史兼容读取 fallback，不再作为新导出的权威文件。
 
 音频状态（兼容）：
 
@@ -174,35 +177,13 @@ PPT 状态（兼容）：
 4. 对每条信息做决策：`加入整合` / `不相关` / `稍后看` / `标记重点`。
 5. 保存选择到 `selected.json`。
 6. 生成信息整合包：`synthesis_pack.json`、`topic_index.json`、`evidence_index.json`。
-7. 根据需要，把信息整合包交给独立下游项目生成文章、PPT、播客、视频或知识库条目。
-8. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
+7. 进入 `/presentation`，生成、审核、编辑并定稿 presentation pack。
+8. 如需 Markdown Deck，调用 `POST /api/presentation/export/markdown` 导出 revisioned Markdown。
+9. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
 
 ## v0.14.8 API 路由架构
 
-采用路由表分发系统，支持 EXACT 和 PREFIX 两种匹配模式：
-
-```text
-POST /api/settings/preferences    -> settings.py (部分更新合并)
-GET  /api/settings/config         -> settings.py (安全配置快照)
-POST /api/settings/config         -> settings.py (白名单写入)
-POST /api/settings/capabilities/test -> settings.py (连接测试)
-GET  /api/status                  -> status.py
-GET  /api/capabilities            -> status.py (PluginRegistry 优先)
-GET  /api/selection/candidates    -> selection.py (SelectionService)
-GET  /api/selection/decisions     -> selection.py
-POST /api/selection/decision      -> selection.py
-POST /api/selection/publish       -> selection.py
-POST /api/selection/migrate       -> selection.py
-POST /api/run-pipeline            -> pipeline.py (指向 handlers)
-POST /api/run-step                -> pipeline.py (指向 handlers)
-POST /api/render-output           -> pipeline.py (指向 handlers)
-POST /api/render-audio            -> audio.py (指向 handlers)
-GET  /api/production/state        -> production.py (指向 handlers)
-...  /api/production/*            -> production.py (14 个端点)
-...  /api/ppt-*                   -> ppt_project.py (10 个端点)
-```
-
-未显式注册的路由回退到 handlers.py 的兼容分支。
+采用路由表分发系统，支持 EXACT 和 PREFIX 两种匹配模式。未显式注册的路由回退到 handlers.py 的兼容分支。
 
 ## 当前主线 API
 
@@ -214,18 +195,30 @@ GET  /api/synthesis/pack          -> synthesis.py
 POST /api/synthesis/topic-note    -> synthesis.py
 ```
 
-## v0.16 演示策划 API
+## v0.17 演示策划 API
 
 ```text
-GET  /api/presentation/state      -> presentation.py (当前 pack + 状态)
-POST /api/presentation/plan       -> presentation.py (基于 synthesis 生成新 draft)
-GET  /api/presentation/pack       -> presentation.py (获取完整 pack)
-PUT  /api/presentation/pack       -> presentation.py (保存 draft，含 expected_revision)
-POST /api/presentation/validate   -> presentation.py (运行全量校验)
-POST /api/presentation/finalize   -> presentation.py (定稿，含 revision 保护)
+GET  /api/presentation/state             -> presentation.py (当前 pack + 状态)
+POST /api/presentation/plan              -> presentation.py (基于 synthesis 生成新 draft，可指定 mode)
+GET  /api/presentation/pack              -> presentation.py (获取完整 pack)
+PUT  /api/presentation/pack              -> presentation.py (保存 draft，含 expected_revision)
+POST /api/presentation/validate          -> presentation.py (运行全量校验)
+POST /api/presentation/finalize          -> presentation.py (定稿，含 revision 保护)
+POST /api/presentation/export/markdown   -> presentation.py (导出 Markdown Deck，含 revision 保护)
 ```
 
-API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON；来源校验、整合规则、证据链构造和状态落盘应进入 service。
+`POST /api/presentation/export/markdown` 成功响应结构固定为：
+
+```json
+{
+  "file_name": "presentation_deck.r{revision}.md",
+  "pack_id": "pp-...",
+  "revision": 2,
+  "markdown": "---\nmarp: true\n..."
+}
+```
+
+响应不得返回绝对路径。服务端实际落盘文件名必须与 `file_name` 一致。
 
 ## 关键设计决策
 
@@ -238,33 +231,15 @@ API 模块仍只负责 HTTP 输入校验、调用 service 和输出稳定 JSON�
 - 信息整合包必须尽量保留证据链，避免只产出不可追溯的摘要。
 - `selected.json` 继续作为人工确认集合，但产品语义调整为“进入信息整合”。
 - `synthesis_pack.json` 不应依赖 `production_state.json` 作为权威状态。
+- Presentation Intent Pack 不是 PPTX，不绑定具体输出形态；Markdown Deck 只是 v0.17 的可审查中间产物。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
-- v0.14 根工作台与制作页职责拆分继续保留，当前制作页定位为输出适配器。
-- v0.14 `ppt_outline_status` 以 `production_state.json` 为唯一权威源，仅对旧输出流程有效。
-- v0.14 阶段式三栏布局：全局状态 → 阶段导航 → 左侧对象列表 → 中间内容 → 右侧动作。
-- v0.14.7 选题决策使用 SelectionService，候选池快照校验确保决策不过期。
-- v0.14.7 兴趣匹配基于标签权重评分（0-10），blocked_tags 自动扣 5 分。
-- v0.14.7 配置文件写入采用白名单（CONFIG_LOCAL_WHITELIST），防止非法 key 污染 config.local.yaml。
-- v0.14.7 `config.local.yaml` 优先级高于 `config.yaml`：`config.yaml` → `config.local.yaml` → `user_preferences.json`。
-- v0.14.7 静态文件服务采用 MIME 白名单，路径遍历通过 `Path.resolve()` + 前缀检查防御。
-- v0.14.8 偏好 API 采用部分更新合并策略：只提交变更的 section，未出现的 section 保留原值。
-- v0.14.8 稿件参数采用五级优先级链：请求值 → 条目上次值（仅重新生成） → 用户默认值 → 项目默认值 → 兼容默认值（200 / daily_briefing）。该链路属于输出适配器兼容能力。
-- v0.14.8 路由采用注册表分发系统（EXACT + PREFIX 匹配），不再依赖 if/elif 链。
-- v0.14.8 PluginRegistry 注册 5 个内置能力（llm/tts/agent/ppt_export/interest），统一 `describe/check` 接口。
-- v0.14.8 配置快照不返回 API Key、绝对路径或命令路径，保证 Web 响应安全。
-- v0.14.8 生产页 JS 拆分为 4 个 ES module（state/api/render/entry），采用事件委托替换内联 onclick。
 
 ## 当前已知风险
 
-- `synthesis_pack.json`、`topic_index.json`、`evidence_index.json` 已实现并可通过 `SynthesisService` 和合成 API 生成。
-- 首页文案和按钮已调整为”信息获取与整合”主线语义，旧制作入口弱化为可选出口。
-- 设置页已重组为：新闻来源、兴趣偏好、大模型、信息整合、输出适配器、高级环境。
 - `/production`、PPT、音频能力仍可用，但如果继续放在默认入口，会干扰“信息获取与整合”的产品定位。
 - `v0.9.1` 真实链路尚未完全验收。
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。
-- README 与协作文档必须始终同步当前版本状态，避免入口信息滞后。
-- v0.14.8 `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
-- v0.14.8 生产页 JS 已升级为 ES module + 事件委托，移除所有内联 onclick。仍保留的 `window._transTabData` 模式后续可通过 Reactivity 或 Store 模式替代。
-- v0.14.8 的浏览器真实验收未自动化，仍需手动验证 hash 导航、任务轮询恢复和阶段切换。
-- v0.16 Presentation Intent Pack 的 UI 校验和定稿仅通过 API 测试覆盖，浏览器端交互未自动化。
-- v0.16 后续需要 LLM 规划器接入（当前为规则保底），以及输出端（PPT／Markdown deck）消费 presentation_pack.json。
+- README、文档索引、历史和架构必须始终同步当前版本状态，避免入口信息滞后。
+- `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
+- 生产页 JS 已升级为 ES module + 事件委托，仍保留的 `window._transTabData` 模式后续可通过 Reactivity 或 Store 模式替代。
+- v0.17 的浏览器真实验收若未执行，必须明确列为未覆盖风险；不能用单元/API 测试替代浏览器交互事实。

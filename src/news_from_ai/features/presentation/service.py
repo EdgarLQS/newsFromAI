@@ -43,7 +43,11 @@ from news_from_ai.features.synthesis.schema import (
     SynthesisPack,
     SynthesisTopic,
 )
-from news_from_ai.storage.json_io import read_json, write_json_atomic
+from news_from_ai.storage.json_io import (
+    read_json,
+    write_json_atomic,
+    write_text_atomic,
+)
 from news_from_ai.storage.paths import DatePaths
 
 logger = logging.getLogger(__name__)
@@ -1338,10 +1342,11 @@ class PresentationService:
             markdown = export_markdown_deck(pack)
             file_name = f"presentation_deck.r{state.revision}.md"
 
-            # Write atomically
+            # Publish the rendered deck atomically so callers never observe
+            # a truncated revisioned artifact.
             self.paths.ensure_output_dir()
             deck_path = self.paths.presentation_deck_md
-            deck_path.write_text(markdown, encoding="utf-8")
+            write_text_atomic(deck_path, markdown)
 
             return True, {
                 "file_name": file_name,

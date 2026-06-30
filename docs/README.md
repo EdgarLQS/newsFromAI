@@ -12,9 +12,13 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
   - 适用场景：排查历史包袱、理解某个设计为什么存在、回忆某个阶段的坑。
 
+- [2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md](2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md)
+  - 用途：当前 v0.17 稳定化收口与文档冻结计划。
+  - 适用场景：v0.17 功能主体已完成后，冻结版本事实、导出产物命名契约和验收风险边界。
+
 - [2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md](2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md)
-  - 用途：当前 v0.17 Presentation 策划质量闭环与 Markdown Deck 导出实施计划。
-  - 适用场景：在已完成的 synthesis 主线上，先把策划层补成可由 LLM 优化、可浏览器验收、可导出 Markdown deck 的稳定中间层。
+  - 用途：已完成的 v0.17 Presentation 策划质量闭环与 Markdown Deck 导出实施计划。
+  - 适用场景：回看 LLM planner、规则回退、Markdown Deck 导出和 `/presentation` 质量闭环的设计来源。
 
 - [2026-06-28-v0.15-information-intake-synthesis-plan.md](2026-06-28-v0.15-information-intake-synthesis-plan.md)
   - 用途：v0.15 信息获取与整合工作台调整计划。
@@ -87,7 +91,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md`
+4. `docs/2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md`
 5. `docs/history.md`
 
 ## 维护规则

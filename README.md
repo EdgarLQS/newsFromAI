@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。播报稿、音频、PPT 与其他内容成品后续作为可选输出适配器或独立下游项目承接。
 
-> 当前状态：`v0.16` Presentation Intent Pack 已落地。信息整合包之后新增可审核、可编辑、可定稿的演示策划层。
+> 当前状态：`v0.17` Presentation Quality Loop 与 Markdown Deck 导出已落地；当前分支正在做稳定化收口与文档冻结。
 
 ## 快速入口
 
@@ -10,8 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md](docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md)
-- 上一计划：[docs/2026-06-28-v0.15-information-intake-synthesis-plan.md](docs/2026-06-28-v0.15-information-intake-synthesis-plan.md)
+- 当前计划：[docs/2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md](docs/2026-06-30-v0.17-stabilization-and-doc-freeze-plan.md)
+- v0.17 实施计划：[docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md](docs/2026-06-29-v0.17-presentation-quality-loop-and-markdown-deck-plan.md)
 
 ## 数据流
 
@@ -26,6 +26,7 @@
              -> output/YYYY-MM-DD/evidence_index.json
 演示策划层  -> output/YYYY-MM-DD/presentation_pack.json
              -> output/YYYY-MM-DD/presentation_pack_state.json
+             -> output/YYYY-MM-DD/presentation_deck.r{revision}.md
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
@@ -98,5 +99,6 @@ news-ai render-audio --date 2026-06-27
 ## 说明
 
 - 默认人工入口是信息工作台，不再推荐手动拼接多条 CLI 作为主路径。
-- 本项目主线只负责信息获取、筛选与整合；具体输出形态建议由独立下游项目承接。
+- 本项目主线只负责信息获取、筛选与整合，以及 v0.17 的演示策划中间层；具体输出形态建议由独立下游项目承接。
+- Markdown Deck 导出是 v0.17 的稳定中间产物，文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。

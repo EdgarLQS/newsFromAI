@@ -20,6 +20,33 @@ def write_json(path: str | Path, data: Any) -> None:
         fh.write("\n")
 
 
+def write_text_atomic(path: str | Path, content: str) -> None:
+    """原子写入文本文件。"""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, tmp_path_str = tempfile.mkstemp(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+    )
+    tmp_path = Path(tmp_path_str)
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+
+        os.replace(tmp_path, target)
+    except BaseException:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 def write_json_atomic(path: str | Path, data: Any) -> None:
     """原子写入 JSON 文件
 

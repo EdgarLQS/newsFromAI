@@ -386,7 +386,7 @@ class TestRuleBasedPlanner:
     def test_plan_rule_based_trace(self, paths_with_synthesis: DatePaths) -> None:
         """Rule-based trace should indicate method 'rule'."""
         service = PresentationService(paths_with_synthesis)
-        service.plan()
+        service.plan(mode="rule")
         pack = service.get_pack()
         assert pack is not None
         assert pack.trace.method == "rule"

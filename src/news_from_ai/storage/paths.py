@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -123,8 +124,26 @@ class DatePaths:
         return self.output_dir / "presentation_pack_state.json"
 
     # v0.17 presentation deck export paths
+    def presentation_deck_revision_md(self, revision: int) -> Path:
+        return self.output_dir / f"presentation_deck.r{revision}.md"
+
     @property
     def presentation_deck_md(self) -> Path:
+        """Current Markdown deck path.
+
+        New v0.17 exports are revisioned as presentation_deck.r{revision}.md.
+        The legacy fixed presentation_deck.md path is only a compatibility fallback
+        when no readable presentation state/revision exists.
+        """
+        try:
+            if self.presentation_pack_state_json.exists():
+                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    revision = int(data.get("revision", 0))
+                    if revision > 0:
+                        return self.presentation_deck_revision_md(revision)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
         return self.output_dir / "presentation_deck.md"
 
     def audio_part_path(self, slide: int) -> Path:
