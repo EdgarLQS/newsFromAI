@@ -2,8 +2,7 @@
 export async function apiGet(url) {
   const res = await fetch(url);
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `HTTP ${res.status}`);
+    throw await buildApiError(res);
   }
   return await res.json();
 }
@@ -15,8 +14,25 @@ export async function apiPost(url, body = {}) {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `HTTP ${res.status}`);
+    throw await buildApiError(res);
   }
   return await res.json();
+}
+
+async function buildApiError(res) {
+  const text = await res.text();
+  let message = text || `HTTP ${res.status}`;
+  try {
+    const payload = JSON.parse(text);
+    if (payload && typeof payload.error === "string") {
+      message = payload.error;
+    }
+  } catch {
+    // Keep the original response body when it is not JSON.
+  }
+
+  const error = new Error(message);
+  error.status = res.status;
+  error.body = text;
+  return error;
 }

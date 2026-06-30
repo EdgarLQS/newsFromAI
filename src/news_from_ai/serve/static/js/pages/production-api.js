@@ -18,21 +18,22 @@ export async function startTaskPolling() {
         try {
             const resp = await fetch('/api/status');
             const data = await resp.json();
+            const task = data.task || {};
             const indicator = document.getElementById('taskIndicator');
 
-            if (data.status === 'running') {
-                const pct = data.progress_percent || 0;
-                const label = data.step_label || data.step || data.message || '执行中...';
+            if (task.status === 'running') {
+                const pct = task.progress_percent || 0;
+                const label = task.step_label || task.step || task.message || '执行中...';
                 indicator.innerHTML = `
                     <span class="task-msg">⏳ ${escapeHtml(label)}</span>
                     <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>`;
                 setTaskPollingId(setTimeout(poll, 2000));
-            } else if (data.status === 'success') {
-                indicator.innerHTML = `<span style="font-size:12px;color:#4CAF50">✅ ${escapeHtml(data.message || '完成')}</span>`;
+            } else if (task.status === 'success') {
+                indicator.innerHTML = `<span style="font-size:12px;color:#4CAF50">✅ ${escapeHtml(task.message || '完成')}</span>`;
                 if (taskPollingId) { clearTimeout(taskPollingId); setTaskPollingId(null); }
                 setTimeout(() => { loadProductionDetail(); }, 2000);
-            } else if (data.status === 'failed') {
-                indicator.innerHTML = `<span style="font-size:12px;color:#f44336">❌ ${escapeHtml(data.error || '失败')}</span>`;
+            } else if (task.status === 'failed') {
+                indicator.innerHTML = `<span style="font-size:12px;color:#f44336">❌ ${escapeHtml(task.error || '失败')}</span>`;
                 if (taskPollingId) { clearTimeout(taskPollingId); clearTaskPollingId(); }
             } else {
                 indicator.innerHTML = '';

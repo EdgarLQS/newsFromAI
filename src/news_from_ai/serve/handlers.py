@@ -229,28 +229,9 @@ class APIHandler:
 
     def _get_status(self) -> tuple[int, dict[str, Any]]:
         """GET /api/status - 获取当前状态"""
-        # 检查产物存在状态
-        artifacts = {
-            "raw_json": self.paths.raw_json.exists(),
-            "candidate_json": self.paths.candidate_json.exists(),
-            "localized_candidate_json": self.paths.localized_candidate_json.exists(),
-            "selected_json": self.paths.selected_json.exists(),
-            "ppt_html": self.paths.ppt_html.exists(),
-            "script_parts_json": self.paths.script_parts_json.exists(),
-            "audio_manifest_json": self.paths.audio_manifest_json.exists(),
-            "audio_mp3": self.paths.audio_mp3.exists(),
-            "ppt_project_dir": self.paths.ppt_project_dir.exists(),
-            # v0.14.7
-            "review_decisions_json": self.paths.review_decisions_json.exists(),
-        }
+        from news_from_ai.serve.api.status import build_status_payload
 
-        # 获取任务状态
-        task_status = task_state_manager.get_status()
-
-        response = {
-            "artifacts": artifacts,
-            **task_status,
-        }
+        response = build_status_payload(self)
 
         violations = check_status_response(response)
         if violations:

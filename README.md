@@ -55,6 +55,7 @@ conda activate news-from-ai
 pip install -e . --no-deps --no-build-isolation
 ruff check src tests
 mypy src
+pytest -m "not integration and not slow" -q
 pytest tests
 npm test
 ```

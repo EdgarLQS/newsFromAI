@@ -103,6 +103,14 @@ POST /api/presentation/export/asset-manifest   -> presentation.py
 POST /api/presentation/export/handoff          -> handoff.py
 ```
 
+## 状态 API 契约
+
+- `GET /api/status` 的当前权威结构是 `{date, task, artifacts, stages}`。
+- `task` 是当前后台任务状态，包含 `status`、`task_type`、`step`、`message`、`error`、进度字段等。
+- `artifacts` 只表达文件或目录是否存在，字段名必须直接对应产物名，例如 `raw_json`、`candidate_json`、`localized_candidate_json`、`selected_json`、`synthesis_pack_json`。
+- `stages` 表达业务阶段状态，取值限定为 `ready`、`missing`、`partial`。
+- 前端不得再读取 `has_collect`、`has_curate`、`has_localized`、`has_selection`、`has_synthesis` 这类混合阶段语义的旧字段。
+
 ## Handoff 契约
 
 - `presentation_handoff.r{revision}.json` 是 v0.19 的权威下游交接契约。

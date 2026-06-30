@@ -93,6 +93,11 @@ class TestGetStatus:
         assert response["artifacts"]["localized_candidate_json"] is False
         assert response["artifacts"]["selected_json"] is False
         assert response["artifacts"]["ppt_html"] is False
+        assert response["stages"]["collect"] == "ready"
+        assert response["stages"]["curate"] == "ready"
+        assert response["stages"]["localize"] == "missing"
+        assert "has_collect" not in response["artifacts"]
+        assert "has_curate" not in response["artifacts"]
 
     def test_status_returns_task_state(self, handler):
         """返回任务状态"""
@@ -101,9 +106,9 @@ class TestGetStatus:
         status_code, response = handler.handle_request("GET", "/api/status")
 
         assert status_code == HTTPStatus.OK
-        assert response["status"] == "running"
-        assert response["task_type"] == "pipeline"
-        assert response["step"] == "collect"
+        assert response["task"]["status"] == "running"
+        assert response["task"]["task_type"] == "pipeline"
+        assert response["task"]["step"] == "collect"
 
 
 class TestGetCandidate:

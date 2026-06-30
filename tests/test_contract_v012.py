@@ -744,23 +744,76 @@ class TestTaskStateValidation:
 class TestApiResponseStructure:
     """API 返回结构稳定性契约测试"""
 
+    @staticmethod
+    def _status_artifacts(**overrides: bool) -> dict[str, bool]:
+        artifacts = {
+            "raw_json": False,
+            "candidate_json": False,
+            "localized_candidate_json": False,
+            "review_decisions_json": False,
+            "selected_json": False,
+            "synthesis_pack_json": False,
+            "topic_index_json": False,
+            "evidence_index_json": False,
+            "synthesis_state_json": False,
+            "presentation_pack_json": False,
+            "presentation_pack_state_json": False,
+            "presentation_deck_md": False,
+            "presentation_assets_json": False,
+            "presentation_asset_manifest_json": False,
+            "presentation_handoff_json": False,
+            "presentation_handoff_md": False,
+            "materials_manifest_json": False,
+            "materials_manifest_md": False,
+            "materials_bundle_json": False,
+            "materials_bundle_md": False,
+            "ppt_html": False,
+            "ppt_outline_json": False,
+            "image_prompts_json": False,
+            "ppt_style_json": False,
+            "script_md": False,
+            "script_parts_json": False,
+            "audio_manifest_json": False,
+            "audio_mp3": False,
+            "ppt_project_dir": False,
+            "production_state_json": False,
+            "event_translations_json": False,
+            "event_scripts_json": False,
+        }
+        artifacts.update(overrides)
+        return artifacts
+
+    @staticmethod
+    def _status_stages(**overrides: str) -> dict[str, str]:
+        stages = {
+            "collect": "missing",
+            "curate": "missing",
+            "localize": "missing",
+            "review": "missing",
+            "selection": "missing",
+            "synthesis": "missing",
+            "presentation": "missing",
+            "presentation_assets": "missing",
+            "handoff": "missing",
+            "materials_manifest": "missing",
+            "materials_bundle": "missing",
+            "legacy_production": "missing",
+            "legacy_script": "missing",
+            "legacy_audio": "missing",
+            "legacy_ppt": "missing",
+        }
+        stages.update(overrides)
+        return stages
+
     def test_status_response_artifacts(self) -> None:
         """/api/status 的 artifacts 包含所有布尔字段"""
         from news_from_ai.serve.api_validation import check_status_response
 
         response: dict[str, Any] = {
-            "artifacts": {
-                "raw_json": True,
-                "candidate_json": False,
-                "localized_candidate_json": False,
-                "selected_json": False,
-                "ppt_html": False,
-                "script_parts_json": False,
-                "audio_manifest_json": False,
-                "audio_mp3": False,
-                "ppt_project_dir": False,
-            },
-            "status": "idle",
+            "date": "2026-06-30",
+            "artifacts": self._status_artifacts(raw_json=True),
+            "stages": self._status_stages(collect="ready"),
+            "task": {"status": "idle"},
         }
         violations = check_status_response(response)
         assert violations == [], f"Unexpected violations: {violations}"
@@ -770,20 +823,18 @@ class TestApiResponseStructure:
         from news_from_ai.serve.api_validation import check_status_response
 
         response: dict[str, Any] = {
-            "artifacts": {
-                "raw_json": False, "candidate_json": False,
-                "localized_candidate_json": False, "selected_json": False,
-                "ppt_html": False, "script_parts_json": False,
-                "audio_manifest_json": False, "audio_mp3": False,
-                "ppt_project_dir": False,
+            "date": "2026-06-30",
+            "artifacts": self._status_artifacts(),
+            "stages": self._status_stages(),
+            "task": {
+                "status": "running",
+                "task_type": "pipeline",
+                "step": "collect",
+                "message": "Running",
+                "error": None,
+                "progress_percent": 30,
+                "step_label": "采集数据中",
             },
-            "status": "running",
-            "task_type": "pipeline",
-            "step": "collect",
-            "message": "Running",
-            "error": None,
-            "progress_percent": 30,
-            "step_label": "采集数据中",
         }
         violations = check_status_response(response)
         assert violations == [], f"Unexpected violations: {violations}"
@@ -1417,34 +1468,30 @@ class TestApiValidatorFalseNegatives:
         from news_from_ai.serve.api_validation import check_status_response
 
         response = {
-            "artifacts": {
-                "raw_json": False, "candidate_json": False,
-                "localized_candidate_json": False, "selected_json": False,
-                "ppt_html": False, "script_parts_json": False,
-                "audio_manifest_json": False, "audio_mp3": False,
-                "ppt_project_dir": False,
+            "date": "2026-06-30",
+            "artifacts": TestApiResponseStructure._status_artifacts(),
+            "stages": TestApiResponseStructure._status_stages(),
+            "task": {
+                # task.status is missing — should be flagged
             },
-            # status is missing — should be flagged
         }
         violations = check_status_response(response)
         violation_fields = {v[0] for v in violations}
-        assert "status" in violation_fields, (
-            f"Missing 'status' should be detected. Violations: {violations}"
+        assert "task.status" in violation_fields, (
+            f"Missing 'task.status' should be detected. Violations: {violations}"
         )
 
     def test_progress_percent_bool_detected(self) -> None:
         from news_from_ai.serve.api_validation import check_status_response
 
         response = {
-            "artifacts": {
-                "raw_json": False, "candidate_json": False,
-                "localized_candidate_json": False, "selected_json": False,
-                "ppt_html": False, "script_parts_json": False,
-                "audio_manifest_json": False, "audio_mp3": False,
-                "ppt_project_dir": False,
+            "date": "2026-06-30",
+            "artifacts": TestApiResponseStructure._status_artifacts(),
+            "stages": TestApiResponseStructure._status_stages(),
+            "task": {
+                "status": "idle",
+                "progress_percent": True,  # bool passes isinstance(x, int) in CPython!
             },
-            "status": "idle",
-            "progress_percent": True,  # bool passes isinstance(x, int) in CPython!
         }
         violations = check_status_response(response)
         violation_fields = {v[0] for v in violations}

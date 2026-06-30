@@ -41,6 +41,7 @@ let pollingInFlight = false;
 
 export default function init() {
   bindEvents();
+  loadCandidate();
   loadStatus();
   startPolling();
   loadModelConfig();
@@ -203,6 +204,7 @@ function stopPolling() {
 async function loadStatus() {
   try {
     const data = await apiGet("/api/status");
+    const artifacts = data.artifacts || {};
 
     // Update artifact status dots
     const mapping = {
@@ -210,35 +212,41 @@ async function loadStatus() {
       candidate_json: "statusCandidate",
       localized_candidate_json: "statusLocalized",
       selected_json: "statusSelected",
-      has_synthesis: "statusSynthesis",
+      synthesis_pack_json: "statusSynthesis",
     };
     for (const [key, id] of Object.entries(mapping)) {
       const el = document.getElementById(id);
       if (el) {
-        el.classList.toggle("exists", !!data.artifacts[key]);
+        el.classList.toggle("exists", !!artifacts[key]);
       }
     }
 
     // Handle audio player visibility
     const audioCard = document.getElementById("audioPlayerCard");
     if (audioCard && state.pipeline.status !== "running") {
-      audioCard.style.display = data.artifacts.audio_mp3 ? "block" : "none";
+      audioCard.style.display = artifacts.audio_mp3 ? "block" : "none";
     }
 
     // Load candidate data if available and not already loaded
     if (
-      (data.artifacts.candidate_json || data.artifacts.localized_candidate_json) &&
-      !state.candidate.data
+      (artifacts.candidate_json || artifacts.localized_candidate_json) &&
+      !state.candidate.data &&
+      !state.candidate.loading
     ) {
       loadCandidate();
-    } else if (!data.artifacts.candidate_json && !data.artifacts.localized_candidate_json) {
+    } else if (
+      !artifacts.candidate_json &&
+      !artifacts.localized_candidate_json &&
+      !state.candidate.data &&
+      !state.candidate.loading
+    ) {
       showCandidateWorkbenchEmptyState();
     }
 
-    setSynthesisButtonState(!!data.artifacts.has_selection);
+    setSynthesisButtonState(!!artifacts.selected_json);
 
     // Update pipeline task status
-    updateTaskStatus(data);
+    updateTaskStatus(data.task || {});
   } catch (err) {
     console.error("Failed to load status:", err);
   }
@@ -246,7 +254,7 @@ async function loadStatus() {
 
 function updateTaskStatus(data) {
   const prevStatus = state.pipeline.status;
-  state.pipeline.status = data.status;
+  state.pipeline.status = data.status || "idle";
   state.pipeline.step = data.step;
   state.pipeline.message = data.message;
   state.pipeline.error = data.error;
@@ -453,6 +461,8 @@ async function runStep(step) {
 // ─── Candidate ────────────────────────────────────────────
 
 async function loadCandidate() {
+  if (state.candidate.loading) return;
+
   state.candidate.loading = true;
   renderCandidateList();
 
@@ -920,24 +930,25 @@ async function renderSynthesisPreview() {
   const container = document.getElementById("previewContent");
   if (!container) return;
 
+  const renderEmptySynthesisState = () => {
+    container.innerHTML = `
+      <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
+        <p>暂无信息整合包</p>
+        <p style="font-size: 0.85rem; margin-top: 8px;">请先保存选择并生成信息整合包</p>
+      </div>`;
+  };
+
   try {
     const pack = await apiGet("/api/synthesis/pack");
     if (!pack || !pack.topics || pack.topics.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
-          <p>暂无信息整合包</p>
-          <p style="font-size: 0.85rem; margin-top: 8px;">请先保存选择并生成信息整合包</p>
-        </div>`;
+      renderEmptySynthesisState();
       return;
     }
     renderSynthesisContent(container, pack);
   } catch (err) {
-    if (err.message?.includes("404")) {
-      container.innerHTML = `
-        <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #9ca3af;">
-          <p>暂无信息整合包</p>
-          <p style="font-size: 0.85rem; margin-top: 8px;">请先保存选择并生成信息整合包</p>
-        </div>`;
+    const message = err.message || "";
+    if (err.status === 404 || message.includes("404") || message.includes("无信息整合包")) {
+      renderEmptySynthesisState();
     } else {
       container.innerHTML = `
         <div class="empty-state" style="padding: 40px 20px; text-align: center; color: #ef4444;">

@@ -47,7 +47,7 @@ def _attach_methods(app: Any, context: Any) -> None:
     """Attach handler methods to the APIHandler class."""
 
     app._get_synthesis_state_rt = lambda self: _handle_get_synthesis_state(self)
-    app._post_synthesis_build_rt = lambda self: _handle_post_synthesis_build(self)
+    app._post_synthesis_build_rt = lambda self, body: _handle_post_synthesis_build(self)
     app._get_synthesis_pack_rt = lambda self: _handle_get_synthesis_pack(self)
     app._get_synthesis_topics_rt = lambda self: _handle_get_synthesis_topics(self)
     app._get_synthesis_evidence_rt = lambda self: _handle_get_synthesis_evidence(self)
@@ -110,7 +110,17 @@ def _handle_get_synthesis_pack(handler: Any) -> tuple[int, dict[str, Any] | str]
         service = SynthesisService(paths=handler.paths)
         pack = service.get_pack()
         if pack is None:
-            return HTTPStatus.NOT_FOUND, {"error": "无信息整合包，请先生成"}
+            return HTTPStatus.OK, {
+                "status": "not_found",
+                "date": handler.paths.date,
+                "topics": [],
+                "summary": {
+                    "topic_count": 0,
+                    "item_count": 0,
+                    "fact_count": 0,
+                },
+                "message": "无信息整合包，请先生成",
+            }
         return HTTPStatus.OK, pack.to_dict()
     except Exception as e:
         logger.exception("Failed to get synthesis pack: %s", e)

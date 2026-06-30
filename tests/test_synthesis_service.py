@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -21,6 +22,9 @@ from news_from_ai.features.synthesis.service import (
     SynthesisConfig,
     SynthesisService,
 )
+from news_from_ai.serve.api.synthesis import register_synthesis_routes
+from news_from_ai.serve.handlers import APIHandler
+from news_from_ai.serve.task_state import task_state_manager
 from news_from_ai.storage.paths import DatePaths
 
 # ─── Helpers ────────────────────────────────────────────────
@@ -244,6 +248,21 @@ class TestSynthesisBuild:
         assert state.message is not None
         assert "主题" in state.message
         assert "事实" in state.message
+
+    def test_build_route_accepts_post_body(self, paths_with_selected) -> None:
+        """Route-table POST dispatch should accept the request body argument."""
+        paths, _items = paths_with_selected
+        task_state_manager.reset()
+        task_state_manager.reset_should_stop()
+        register_synthesis_routes(APIHandler, None)
+
+        handler = APIHandler({}, paths)
+        status_code, response = handler.handle_request("POST", "/api/synthesis/build", {})
+
+        assert status_code == HTTPStatus.OK
+        assert isinstance(response, dict)
+        assert response["status"] == SYNTHESIS_STATUS_READY
+        assert paths.synthesis_pack_json.exists()
 
     def test_pack_has_topics(self, paths_with_multi_selected) -> None:
         """Should generate topics from tag groups."""

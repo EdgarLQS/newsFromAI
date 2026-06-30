@@ -4,6 +4,18 @@
 
 当前主线已完成 v0.22 完整 Materials Bundle 后端、CLI、下游消费样板与校验闭环。`/presentation` 的 Bundle 导出 API/UI 与浏览器验收仍作为后续遗留项推进。
 
+## v0.22 后续修复：状态 API 契约统一（已完成 ✅）
+
+- 背景：根工作台候选池不显示，但 `candidate.json` 和 `localized_candidate.json` 已存在；日志只有 `/api/status` 请求，没有 `/api/selection/candidates` 请求。
+- 根因：新 `/api/status` 路由把 `artifacts` 输出成 `has_curate`、`has_localized` 等阶段字段，前端仍读取 `candidate_json`、`localized_candidate_json` 等文件字段，导致页面误判候选产物不存在。
+- 修复：
+  - `/api/status` 统一为 `{date, task, artifacts, stages}`。
+  - `artifacts` 只使用产物文件名字段，`stages` 只表达阶段状态。
+  - 前端工作台和冻结的 `/production` 轮询统一读取 `data.task` 与 `data.artifacts`。
+  - 根工作台初始化时主动请求 `/api/selection/candidates`，候选池显示不再完全依赖 `/api/status.artifacts` 触发。
+  - 契约测试明确拒绝 `has_collect`、`has_curate` 等旧混合字段回流。
+  - 新增浏览器回归：即使 `/api/status.artifacts` 返回旧形状，只要候选接口有数据，信息候选池仍显示。
+
 ## v0.22 完整材料包与下游验收闭环（已完成后端/CLI ✅）
 
 - 目标：把 `newsFromAI` 从“结构化材料可校验”推进到“完整材料包可复现、可交接、可被下游项目消费验证”。

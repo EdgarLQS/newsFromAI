@@ -29,6 +29,10 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+    "integration: slower tests that exercise multiple layers or filesystem-heavy flows",
+    "slow: long-running tests that are useful but not needed in the fast local loop",
+]
 
 [tool.ruff]
 line-length = 100
