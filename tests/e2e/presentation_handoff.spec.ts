@@ -81,7 +81,7 @@ test.describe('v0.19 presentation handoff browser acceptance', () => {
     await page.getByRole('button', { name: /导出 Handoff/ }).click();
 
     expect(exportPayload).toEqual({ expected_revision: 3 });
-    await expect(page.getByText(/presentation_handoff\.r3\.json/)).toBeVisible();
-    await expect(page.getByText(/presentation_handoff\.r3\.md/)).toBeVisible();
+    await expect(page.locator('#handoffMeta')).toContainText('presentation_handoff.r3.json');
+    await expect(page.locator('#handoffMeta')).toContainText('presentation_handoff.r3.md');
   });
 });

@@ -62,3 +62,5 @@ def test_playwright_config_includes_all_browser_specs() -> None:
 
     assert "testDir: 'tests'" in config
     assert "tests/browser" not in config
+    assert "webServer:" in config
+    assert "python -m news_from_ai serve" in config

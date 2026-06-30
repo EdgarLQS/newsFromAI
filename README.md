@@ -95,6 +95,14 @@ HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 news-ai daily --date 2026-06-27 --mode auto --count 8
 ```
 
+Handoff 下游消费校验（只读，不生成、不修改产物）：
+
+```bash
+news-ai handoff validate --date 2026-06-27
+news-ai handoff validate --date 2026-06-27 --revision 3
+news-ai handoff validate --date 2026-06-27 --json
+```
+
 可选兼容输出适配器：
 
 ```bash
@@ -106,6 +114,7 @@ news-ai render-audio --date 2026-06-27
 
 - 默认人工入口是信息工作台和 `/presentation`，不再推荐手动拼接多条 CLI 作为主路径。
 - 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle；具体输出形态建议由独立下游项目承接。
+- `news-ai handoff validate` 是只读消费者校验入口，优先读取 `presentation_pack_state.json.revision`，否则扫描最大 `presentation_handoff.r*.json` revision。
 - Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
 - Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。

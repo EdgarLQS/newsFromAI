@@ -21,6 +21,10 @@ __pycache__/
 .venv/
 venv/
 
+# Node / Playwright 本地运行产物
+node_modules/
+test-results/
+
 # 编辑器
 .vscode/
 .idea/

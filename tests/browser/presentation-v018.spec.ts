@@ -6,6 +6,38 @@ test.describe('/presentation v0.18 acceptance', () => {
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
+    await page.route('**/api/presentation/state', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 'ready', revision: 3 }),
+      });
+    });
+    await page.route('**/api/presentation/pack', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          pack_id: 'pp-test',
+          slides: [{ slide_id: 's1', title: 'Test slide', slide_type: 'cover', blocks: [] }],
+          intent: { audience: 'general', goal: 'inform' },
+          narrative: { core_message: 'Test message' },
+          trace: { method: 'rule' },
+        }),
+      });
+    });
+    await page.route('**/api/presentation/assets', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          pack_id: 'pp-test',
+          revision: 3,
+          status: 'suggested',
+          assets: [],
+        }),
+      });
+    });
 
     await page.goto('/presentation');
     await expect(page.getByText('演示策划包')).toBeVisible();

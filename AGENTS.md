@@ -5,11 +5,14 @@
 
 ## 项目概况
 
-- 本项目是基于 Python 3.12 的 AI 资讯工作流，Web 工作台使用 Python 标准库 HTTP 服务。
-- 根页面 `/` 负责采集、整理、本地化、选题，以及进入制作流程的导航。
-- `/production` 负责制作阶段的审核、稿件、总稿和 PPT 大纲工作。
+- 本项目是基于 Python 3.12 的 AI 信息获取与整合工作台，Web 工作台使用 Python 标准库 HTTP 服务。
+- 根页面 `/` 负责采集、整理、本地化、选题，以及生成信息整合包的导航。
+- `/presentation` 负责演示策划包、Markdown Deck、素材资产清单和 Handoff Bundle 的审核与导出。
+- `/production` 负责旧制作阶段的兼容输出适配，当前冻结兼容，不承载新功能。
+- `presentation_handoff.r{revision}.json` 是下游消费的权威契约；`presentation_handoff.r{revision}.md` 只用于人工审阅。
+- v0.20 的 handoff consumer validator 是只读能力，只读取既有 handoff 与同 revision companion 文件，不生成、不修改产物。
 - 某些阶段可能有意只保留静态占位。除非当前计划和用户意图确认该阶段应该启用，否则不要把缺少操作按钮判断为功能回退。
-- `production_state.json` 是制作流程状态的权威来源。没有明确迁移方案时，不要在生成产物中建立第二套状态权威。
+- `production_state.json` 是旧制作流程状态的权威来源。没有明确迁移方案时，不要在生成产物中建立第二套状态权威。
 
 ## 授权边界
 
@@ -26,6 +29,8 @@
 - 除非批准的计划明确规定迁移，否则保持 API、文件格式和历史产物兼容。
 - 写任务锁、任务身份、失败清理和旧产物保留策略必须保持一致。
 - 对多文件生成产物，先校验完整组合再发布；读取端必须拒绝不完整或批次不一致的组合。
+- Handoff 下游读取端必须拒绝缺 companion 文件、revision 不一致、绝对路径泄漏和阻断级 schema 错误。
+- Handoff evidence ref 异常默认作为 warning，除非当前契约明确升级为阻断错误。
 - 阶段操作只放在对应阶段。删除或迁移 HTML 后，检查遗留 DOM 引用和事件处理器。
 - 转义不可信的展示文本，不在内联事件处理器中直接嵌入标识符或 JSON。
 - Web 响应不得暴露 API Key、个人绝对路径或完整本地命令路径。
@@ -39,6 +44,7 @@ git diff --check
 ruff check src tests
 mypy src
 pytest -q
+npm test
 ```
 
 前端变更还需检查 JavaScript 语法；条件允许时，在真实浏览器中验证相关流程。制作页重点回归：
