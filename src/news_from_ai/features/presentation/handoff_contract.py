@@ -308,10 +308,11 @@ def _is_absolute_path_like(value: object) -> bool:
     if not isinstance(value, str):
         return False
     parsed = urlparse(value)
+    if parsed.scheme == "file":
+        return True
     if parsed.scheme and parsed.netloc:
         return False
-    windows_drive_marker = f":{chr(92)}"
-    return value.startswith("/") or windows_drive_marker in value
+    return value.startswith("/") or bool(re.match(r"^[A-Za-z]:[\\/]", value))
 
 
 def _validate_evidence_refs(handoff: dict[str, Any], warnings: list[str]) -> None:

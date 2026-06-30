@@ -2,20 +2,29 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前主线已完成 v0.21 原材料包 Manifest 与完整性校验。下一步 v0.22 计划把结构化材料清单推进为完整 Materials Bundle、下游消费样板和 `/presentation` 导出验收闭环。
+当前主线已完成 v0.22 完整 Materials Bundle 后端、CLI、下游消费样板与校验闭环。`/presentation` 的 Bundle 导出 API/UI 与浏览器验收仍作为后续遗留项推进。
 
-## v0.22 完整材料包与下游验收闭环（计划中）
+## v0.22 完整材料包与下游验收闭环（已完成后端/CLI ✅）
 
 - 目标：把 `newsFromAI` 从“结构化材料可校验”推进到“完整材料包可复现、可交接、可被下游项目消费验证”。
-- 计划内容：
+- 已完成：
   - 新增 `materials_bundle.v1`，在 `materials_manifest.v1` 之上形成可复现材料包入口。
-  - 新增 `news-ai materials bundle` 与 `news-ai materials bundle validate`。
-  - 新增最小 downstream consumer fixture，证明独立项目可读取 Bundle/Handoff 核心契约。
-  - 在 `/presentation` 展示 Bundle readiness，并提供 revision 保护的导出入口。
+  - 新增 `news-ai materials bundle --date YYYY-MM-DD [--revision N] [--json]`。
+  - 新增 `news-ai materials bundle validate --date YYYY-MM-DD [--revision N] [--json]`。
+  - 新增 `docs/examples/materials_bundle_consumer.py`，证明独立项目可读取 Bundle/Handoff 核心契约。
+  - 新增 `tests/test_v022_materials_bundle.py`，覆盖导出成功、只读 validate、缺文件、坏 JSON、Manifest/Handoff 失败、revision mismatch、绝对路径泄漏、sha256/size 变化、可选资源 warning、失败不留半套产物、旧文件恢复、下游 fixture 和 CLI JSON/返回码。
 - 关键边界：
   - 不恢复 `/production` 为新功能主入口。
   - 不在本仓库重写 PPTX、视频、文章或 Newsletter 成品生成器。
   - 不把网页全文或图片二进制直接塞进 Manifest/Bundle JSON。
+- 关键决策：
+  - Bundle 复用 `presentation_pack_state.json.revision`，不新增第二套 revision 权威。
+  - Bundle JSON 只记录相对路径、hash、size、entrypoints、resources、summary、readiness 和 validation。
+  - `validate` 只读；`bundle` 导出失败时不保留本轮半套产物，覆盖失败时保留旧产物。
+  - 绝对路径泄漏同时覆盖 POSIX 路径、`file://` URI 和 Windows 盘符路径；普通远程 URL 不阻断。
+- 遗留风险：
+  - `/presentation` Materials Bundle readiness 展示、导出 API/UI 与 Playwright 浏览器验收尚未接入。
+  - `resource_snapshots.r{revision}.json` 和 `remote_resources.r{revision}.json` 当前是可选索引，缺失只产生 warning。
 - 计划文档：`docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md`。
 
 ## v0.21 原材料包 Manifest 与完整性校验（已完成 ✅）

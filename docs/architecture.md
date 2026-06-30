@@ -8,7 +8,7 @@
 
 `newsFromAI` 的核心职责是把分散来源中的 AI 相关信息采集回来，经过清洗、去重、分类、本地化、人工筛选和主题整合，形成可追溯、可复用的信息材料包。
 
-播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包、演示策划包、素材资产清单、通用 Handoff Bundle 或原材料 Manifest。
+播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包、演示策划包、素材资产清单、通用 Handoff Bundle、原材料 Manifest 或完整 Materials Bundle。
 
 ## 核心数据流
 
@@ -52,6 +52,12 @@
   -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
   -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
 
+完整材料包层（v0.22）
+  -> output/YYYY-MM-DD/materials_bundle.r{revision}.json
+  -> output/YYYY-MM-DD/materials_bundle.r{revision}.md
+  -> output/YYYY-MM-DD/resource_snapshots.r{revision}.json
+  -> output/YYYY-MM-DD/remote_resources.r{revision}.json
+
 输出适配器（兼容能力）
   -> output/YYYY-MM-DD/production_state.json
   -> output/YYYY-MM-DD/event_translations.json
@@ -77,7 +83,8 @@
 8. 生成并审核素材资产，导出 revisioned asset manifest。
 9. 导出 revisioned Handoff Bundle，交给独立下游项目消费。
 10. 导出 Materials Manifest，形成覆盖 `data/` 与 `output/` 主线产物的结构化原材料清单。
-11. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
+11. 导出 Materials Bundle，形成可复现、可校验、可由下游样板读取的完整材料包索引。
+12. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
 
 ## Presentation 与 Handoff API
 
@@ -115,6 +122,17 @@ POST /api/presentation/export/handoff          -> handoff.py
 - `news-ai materials validate` 是只读校验入口；`news-ai materials export` 仅在完整校验通过后写入同 revision JSON 与 Markdown 摘要。
 - 本层不抓取网页全文，不下载图片二进制，不新增 Web API。
 
+## Materials Bundle 契约（v0.22）
+
+- `materials_bundle.r{revision}.json` 是完整材料包索引入口，同 revision Markdown 摘要用于人工审阅。
+- Bundle 复用 `presentation_pack_state.json.revision`，不新增第二套 revision 权威。
+- Bundle 覆盖 Materials Manifest、Handoff、Markdown Deck、Asset Manifest、presentation assets、synthesis/topic/evidence、selected/review decisions，以及 raw/candidate/localized candidate。
+- Bundle 只记录相对路径、文件存在性、size、sha256、entrypoints、resources、summary、readiness 和 validation，不内联网页全文或图片二进制。
+- `news-ai materials bundle validate` 是只读校验入口，会检测已导出 Bundle 快照中的 sha256/size 是否与当前文件一致。
+- `news-ai materials bundle` 仅在完整校验通过后写入同 revision JSON 与 Markdown 摘要；失败时不保留本轮半套产物，覆盖失败时保留旧产物。
+- `docs/examples/materials_bundle_consumer.py` 是最小下游消费样板，用于证明独立读取器可通过 Bundle entrypoints 找到 Handoff、Markdown Deck 和 Asset Manifest。
+- 当前 v0.22 已完成后端 Bundle、CLI、下游样板和测试；`/presentation` 的 Materials Bundle readiness 展示、导出 API/UI 与 Playwright 浏览器验收仍是后续遗留项。
+
 ## 关键设计决策
 
 - `newsFromAI` 的核心产品边界是信息材料生产，不是内容成品生产。
@@ -125,6 +143,7 @@ POST /api/presentation/export/handoff          -> handoff.py
 - 信息整合包必须尽量保留证据链，避免只产出不可追溯的摘要。
 - Presentation Intent Pack、Markdown Deck、Asset Manifest 和 Handoff Bundle 都不是 PPTX，不绑定具体输出形态。
 - Materials Manifest 是审计和移交清单，不替代任何现有权威数据文件。
+- Materials Bundle 是可复现材料包索引，不替代 Manifest/Handoff 等已有权威文件，也不新增独立 revision。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
 
 ## 当前已知风险
@@ -134,4 +153,5 @@ POST /api/presentation/export/handoff          -> handoff.py
 - README、文档索引、历史和架构必须始终同步当前版本状态，避免入口信息滞后。
 - `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
 - 浏览器真实验收依赖可用的 Playwright runtime；v0.20 已把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。
-- Materials Manifest 已覆盖结构化主线材料；网页全文、图片二进制和远程资源快照仍属于后续独立规划。
+- Materials Bundle 已覆盖结构化主线材料索引；网页全文、图片二进制和真实远程资源快照仍属于后续独立规划。
+- `/presentation` 尚未接入 Materials Bundle 导出 API/UI，浏览器验收需在后续版本补齐。

@@ -11,8 +11,8 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
 - [2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md](2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md)
-  - 用途：v0.22 完整材料包、下游消费样板和 `/presentation` 导出验收的计划依据。
-  - 适用场景：确认 `materials_bundle.v1` 如何在 Materials Manifest 之上形成可复现材料包、下游 fixture 和浏览器验收闭环。
+  - 用途：v0.22 完整材料包、下游消费样板和 `/presentation` 导出验收的实施依据。
+  - 适用场景：确认 `materials_bundle.v1` 如何在 Materials Manifest 之上形成可复现材料包、下游 fixture，以及后续浏览器验收遗留边界。
 
 - [2026-06-30-v0.21-materials-manifest-plan.md](2026-06-30-v0.21-materials-manifest-plan.md)
   - 用途：v0.21 原材料包 Manifest、完整性校验和 CLI 导出的已完成实施依据。

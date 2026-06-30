@@ -1,4 +1,4 @@
-"""v0.21 command wrapper for handoff and materials tools."""
+"""v0.22 command wrapper for handoff and materials tools."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,15 @@ from datetime import date
 from typing import Any
 
 from news_from_ai.cli import main as legacy_main
+from news_from_ai.features.materials_bundle import (
+    export_materials_bundle,
+)
+from news_from_ai.features.materials_bundle import (
+    result_to_human_text as bundle_result_to_human_text,
+)
+from news_from_ai.features.materials_bundle import (
+    validate_materials_bundle as validate_exported_materials_bundle,
+)
 from news_from_ai.features.materials_manifest import (
     export_materials_manifest,
     validate_materials_bundle,
@@ -68,49 +77,47 @@ def _handle_standalone_command(argv: list[str]) -> int:
     if args.command == "handoff" and args.handoff_command == "validate":
         paths = date_paths(args.date, args.root)
         handoff_result = validate_handoff_bundle(paths, revision=args.revision)
-        if args.json:
-            print(json.dumps(handoff_result.to_dict(), ensure_ascii=False, indent=2))
-        else:
-            print(handoff_result_to_human_text(handoff_result))
+        _print_result(handoff_result, args.json, handoff_result_to_human_text)
         return 0 if handoff_result.is_valid else 1
 
     if args.command == "materials":
-        paths = date_paths(args.date, args.root)
-        if args.materials_command == "validate":
-            materials_result = validate_materials_bundle(paths, revision=args.revision)
-        elif args.materials_command == "export":
-            materials_result = export_materials_manifest(paths, revision=args.revision)
-        else:
-            return 1
-
-        if args.json:
-            print(json.dumps(materials_result.to_dict(), ensure_ascii=False, indent=2))
-        else:
-            print(materials_result_to_human_text(materials_result))
-        return 0 if materials_result.is_valid else 1
+        return _handle_materials_command(args)
 
     return 1
 
 
+def _handle_materials_command(args: argparse.Namespace) -> int:
+    paths = date_paths(args.date, args.root)
+    if args.materials_command == "validate":
+        result = validate_materials_bundle(paths, revision=args.revision)
+        _print_result(result, args.json, materials_result_to_human_text)
+        return 0 if result.is_valid else 1
+    if args.materials_command == "export":
+        result = export_materials_manifest(paths, revision=args.revision)
+        _print_result(result, args.json, materials_result_to_human_text)
+        return 0 if result.is_valid else 1
+    if args.materials_command == "bundle":
+        if getattr(args, "bundle_command", None) == "validate":
+            bundle_result = validate_exported_materials_bundle(paths, revision=args.revision)
+        else:
+            bundle_result = export_materials_bundle(paths, revision=args.revision)
+        _print_result(bundle_result, args.json, bundle_result_to_human_text)
+        return 0 if bundle_result.is_valid else 1
+    return 1
+
+
+def _print_result(result: Any, as_json: bool, text_renderer: Any) -> None:
+    if as_json:
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(text_renderer(result))
+
+
 def _add_handoff_parser(subparsers: Any) -> None:
     handoff_parser = subparsers.add_parser("handoff")
-    handoff_subparsers = handoff_parser.add_subparsers(
-        dest="handoff_command",
-        required=True,
-    )
+    handoff_subparsers = handoff_parser.add_subparsers(dest="handoff_command", required=True)
     validate_parser = handoff_subparsers.add_parser("validate")
-    validate_parser.add_argument(
-        "--date",
-        default=date.today().isoformat(),
-        help="Date in YYYY-MM-DD format",
-    )
-    validate_parser.add_argument(
-        "--revision",
-        type=int,
-        default=None,
-        help="Handoff revision",
-    )
-    validate_parser.add_argument("--json", action="store_true", help="Print JSON output")
+    _add_date_revision_json_args(validate_parser, "Handoff revision")
 
 
 def _add_materials_parser(subparsers: Any) -> None:
@@ -121,15 +128,19 @@ def _add_materials_parser(subparsers: Any) -> None:
     )
     for command in ["validate", "export"]:
         command_parser = materials_subparsers.add_parser(command)
-        command_parser.add_argument(
-            "--date",
-            default=date.today().isoformat(),
-            help="Date in YYYY-MM-DD format",
-        )
-        command_parser.add_argument(
-            "--revision",
-            type=int,
-            default=None,
-            help="Materials revision",
-        )
-        command_parser.add_argument("--json", action="store_true", help="Print JSON output")
+        _add_date_revision_json_args(command_parser, "Materials revision")
+    bundle_parser = materials_subparsers.add_parser("bundle")
+    _add_date_revision_json_args(bundle_parser, "Materials Bundle revision")
+    bundle_subparsers = bundle_parser.add_subparsers(dest="bundle_command")
+    bundle_validate_parser = bundle_subparsers.add_parser("validate")
+    _add_date_revision_json_args(bundle_validate_parser, "Materials Bundle revision")
+
+
+def _add_date_revision_json_args(parser: argparse.ArgumentParser, revision_help: str) -> None:
+    parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="Date in YYYY-MM-DD format",
+    )
+    parser.add_argument("--revision", type=int, default=None, help=revision_help)
+    parser.add_argument("--json", action="store_true", help="Print JSON output")

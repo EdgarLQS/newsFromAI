@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -501,10 +502,11 @@ def _validate_value_no_absolute_paths(value: object, errors: list[str], path: st
 def _is_absolute_path_like(value: object) -> bool:
     if not isinstance(value, str):
         return False
+    if value.startswith("file://"):
+        return True
     if "://" in value:
         return False
-    windows_drive_marker = f":{chr(92)}"
-    return value.startswith("/") or windows_drive_marker in value
+    return value.startswith("/") or bool(re.match(r"^[A-Za-z]:[\\/]", value))
 
 
 def _build_summary(loaded_json: dict[str, Any]) -> dict[str, int]:

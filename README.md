@@ -1,8 +1,8 @@
 # AI 信息获取与整合工作台
 
-每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle 和 Materials Manifest 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
+每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.21` 已把现有 `data/` 与 `output/` 主线产物整理成可校验、可审计、可下游消费的 Materials Manifest；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
+> 当前状态：`v0.22` 已在 `materials_manifest.v1` 之上新增可复现、可校验、可由下游消费样板读取的 `materials_bundle.v1`；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
 
 ## 快速入口
 
@@ -36,6 +36,8 @@
              -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
 原材料清单层 -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
              -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
+完整材料包层 -> output/YYYY-MM-DD/materials_bundle.r{revision}.json
+             -> output/YYYY-MM-DD/materials_bundle.r{revision}.md
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
@@ -117,6 +119,17 @@ news-ai materials validate --date 2026-06-27 --revision 3
 news-ai materials validate --date 2026-06-27 --json
 ```
 
+完整 Materials Bundle 导出与校验：
+
+```bash
+news-ai materials bundle --date 2026-06-27
+news-ai materials bundle --date 2026-06-27 --revision 3
+news-ai materials bundle --date 2026-06-27 --json
+news-ai materials bundle validate --date 2026-06-27
+news-ai materials bundle validate --date 2026-06-27 --revision 3
+news-ai materials bundle validate --date 2026-06-27 --json
+```
+
 可选兼容输出适配器：
 
 ```bash
@@ -127,13 +140,17 @@ news-ai render-audio --date 2026-06-27
 ## 说明
 
 - 默认人工入口是信息工作台和 `/presentation`，不再推荐手动拼接多条 CLI 作为主路径。
-- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle 和 Materials Manifest；具体输出形态建议由独立下游项目承接。
+- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle；具体输出形态建议由独立下游项目承接。
 - `news-ai handoff validate` 是只读消费者校验入口，优先读取 `presentation_pack_state.json.revision`，否则扫描最大 `presentation_handoff.r*.json` revision。
 - `news-ai materials validate` 是只读原材料包校验入口，不生成、不修复、不修改任何产物。
 - `news-ai materials export` 在完整校验通过后写入同 revision 的 JSON 与 Markdown 摘要。
+- `news-ai materials bundle validate` 是只读完整材料包校验入口，会检测 Bundle 快照中的 sha256/size 是否与当前文件一致。
+- `news-ai materials bundle` 在完整校验通过后写入同 revision 的 JSON 与 Markdown 摘要，失败时不保留本轮半套 Bundle 文件。
+- `/presentation` 当前尚未接入 Materials Bundle readiness 展示与导出按钮；本轮先完成后端 Bundle、CLI、下游样板和测试闭环。
 - Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
 - Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。
 - Materials Manifest 文件命名契约为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
+- Materials Bundle 文件命名契约为 `output/YYYY-MM-DD/materials_bundle.r{revision}.json` 和 `output/YYYY-MM-DD/materials_bundle.r{revision}.md`。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。
