@@ -2,12 +2,29 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前主线推进到 v0.20 Handoff 消费契约与 CI 验收闭环。v0.20 的完成标准是：`presentation_handoff.v1` 有稳定消费者校验、只读 CLI、示例 fixture、CI 可执行浏览器验收和长期文档同步。
+当前主线推进到 v0.21 原材料包 Manifest 与完整性校验。v0.21 的完成标准是：`materials_manifest.v1` 能覆盖 `data/` 与 `output/` 主线结构化产物，提供只读校验、CLI 导出、文件完整性摘要和长期文档同步。
 
-## v0.20 Handoff 消费契约与 CI 验收闭环（计划中）
+## v0.21 原材料包 Manifest 与完整性校验（计划中）
+
+- 目标：把现有结构化材料链路整理成可校验、可审计、可下游消费的 Raw Materials Manifest。
+- 计划范围：
+  - 新增 `materials_manifest.v1`，覆盖 `data/YYYY-MM-DD/` 与 `output/YYYY-MM-DD/` 下的主线材料文件。
+  - 新增 `news-ai materials export --date YYYY-MM-DD [--revision N]` 和 `news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]`。
+  - Manifest 只保存相对路径、文件存在性、大小、sha256、关键统计和 readiness，不内联复制完整 JSON 内容。
+  - 复用 `presentation_pack_state.json.revision` 作为 revision 来源，不新增独立 materials revision。
+- 关键决策：
+  - v0.21 的“完整原材料”定义为完整结构化生产材料，不包含网页全文、图片二进制或远程资源快照。
+  - `materials_manifest.v1` 是审计与移交入口；`presentation_handoff.v1` 继续是演示下游消费入口。
+  - 本版本不新增 Web API，不扩展 `/production`。
+  - 导出前必须先校验完整组合；任何必需主线文件缺失、revision 不一致、JSON 无法解析、绝对路径泄漏都阻断导出。
+- 验收要求：
+  - 完整门禁为 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
+  - 新增测试覆盖 manifest 导出、校验、sha256/size、缺文件、坏 JSON、revision 不一致、绝对路径泄漏和 CLI 返回码。
+
+## v0.20 Handoff 消费契约与 CI 验收闭环（已完成 ✅）
 
 - 目标：把 v0.19 已经能导出的 Handoff Bundle，推进为下游项目可以稳定读取、校验和自动验收的消费契约。
-- 计划范围：
+- 已完成：
   - 新增只读 Handoff 消费校验模块，验证 `presentation_handoff.v1` 的必需字段、revision companion 文件、相对路径约束和证据引用 warning。
   - 新增 `news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`，供人工、本机和下游 CI 使用。
   - 新增 `docs/examples/presentation_handoff.v1.example.json` 作为稳定消费者示例。
@@ -17,9 +34,11 @@
   - 校验器只读，不生成、不修复、不修改任何 handoff 产物。
   - 未知 evidence ref 作为 warning，不阻断下游消费；结构错误、revision 不一致、绝对路径泄漏和 companion 文件缺失作为 error。
   - `/production` 继续作为冻结兼容入口，不承载 v0.20 新能力。
-- 验收要求：
-  - 完整门禁为 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
-  - CI 必须具备 Playwright runtime；本机缺 runtime 可记录为环境缺口，但不能替代 CI 验收。
+- 验收记录：
+  - 已执行 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
+  - 已以单提交合并到 `main`。
+- 遗留风险：
+  - Handoff 可以被校验和消费，但还缺一层覆盖 `data/` 与 `output/` 全链路结构化材料的 Manifest；该问题进入 v0.21。
 
 ## v0.19 通用 Handoff Bundle 与浏览器验收闭环（已完成 ✅）
 

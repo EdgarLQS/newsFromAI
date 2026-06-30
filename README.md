@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.20` 正在把 Handoff Bundle 推进为可被下游稳定消费和 CI 验收的契约；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
+> 当前状态：`v0.21` 将把现有 `data/` 与 `output/` 主线产物整理成可校验、可审计、可下游消费的 Materials Manifest；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
 
 ## 快速入口
 
@@ -10,7 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
+- 当前计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)
+- v0.20 实施计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
 - v0.19 实施计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
 - v0.18 实施计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
 
@@ -32,6 +33,9 @@
              -> output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json
 交接包层    -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
              -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
+原材料清单层（v0.21 计划）
+             -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
+             -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
@@ -103,6 +107,13 @@ news-ai handoff validate --date 2026-06-27 --revision 3
 news-ai handoff validate --date 2026-06-27 --json
 ```
 
+原材料 Manifest 导出与校验（v0.21 计划命令，实施后可用）：
+
+```bash
+news-ai materials export --date 2026-06-27
+news-ai materials validate --date 2026-06-27 --json
+```
+
 可选兼容输出适配器：
 
 ```bash
@@ -118,5 +129,6 @@ news-ai render-audio --date 2026-06-27
 - Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
 - Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。
+- Materials Manifest 文件命名契约计划为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。

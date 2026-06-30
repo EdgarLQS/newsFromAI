@@ -10,8 +10,12 @@
 - [history.md](history.md)
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
+- [2026-06-30-v0.21-materials-manifest-plan.md](2026-06-30-v0.21-materials-manifest-plan.md)
+  - 用途：当前 v0.21 原材料包 Manifest、完整性校验和 CLI 导出计划。
+  - 适用场景：确认 `materials_manifest.v1` 如何覆盖 `data/` 与 `output/` 主线产物、revision 来源、校验规则和测试门禁。
+
 - [2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
-  - 用途：当前 v0.20 Handoff 消费契约、只读校验 CLI、示例 fixture 与 CI 浏览器验收计划。
+  - 用途：v0.20 Handoff 消费契约、只读校验 CLI、示例 fixture 与 CI 浏览器验收计划。
   - 适用场景：确认下游如何校验 `presentation_handoff.v1`、CLI 输出结构和 Playwright CI 收口边界。
 
 - [2026-06-30-v0.19-handoff-browser-acceptance-plan.md](2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
@@ -77,7 +81,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md`
+4. `docs/2026-06-30-v0.21-materials-manifest-plan.md`
 5. `docs/history.md`
 
 ## 维护规则

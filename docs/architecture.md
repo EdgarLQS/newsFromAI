@@ -8,7 +8,7 @@
 
 `newsFromAI` 的核心职责是把分散来源中的 AI 相关信息采集回来，经过清洗、去重、分类、本地化、人工筛选和主题整合，形成可追溯、可复用的信息材料包。
 
-播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包、演示策划包、素材资产清单或通用 Handoff Bundle。
+播报稿、音频、PPT HTML、PPT 大纲和 `ppt-master` 项目包继续作为历史兼容能力和可选输出适配器存在，但不再是系统主流程的完成标准。后续文章、PPT、播客、视频、Newsletter 等具体内容成品，建议由独立下游项目消费本项目产出的信息整合包、演示策划包、素材资产清单、通用 Handoff Bundle 或原材料 Manifest。
 
 ## 核心数据流
 
@@ -48,6 +48,10 @@
   -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
   -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
 
+原材料清单层（v0.21 计划）
+  -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
+  -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
+
 输出适配器（兼容能力）
   -> output/YYYY-MM-DD/production_state.json
   -> output/YYYY-MM-DD/event_translations.json
@@ -72,7 +76,8 @@
 7. 导出 revisioned Markdown Deck。
 8. 生成并审核素材资产，导出 revisioned asset manifest。
 9. 导出 revisioned Handoff Bundle，交给独立下游项目消费。
-10. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
+10. 导出 Materials Manifest，形成覆盖 `data/` 与 `output/` 主线产物的结构化原材料清单。
+11. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
 
 ## Presentation 与 Handoff API
 
@@ -101,6 +106,14 @@ POST /api/presentation/export/handoff          -> handoff.py
 - API 响应只返回相对文件名和结构化数据。
 - v0.20 起，Handoff 下游消费应先通过只读 validator 校验 `presentation_handoff.v1`、同 revision companion 文件、相对路径约束和证据引用 warning。
 
+## Materials Manifest 契约（v0.21 计划）
+
+- `materials_manifest.r{revision}.json` 计划作为结构化原材料审计与移交入口。
+- Manifest 覆盖 `data/YYYY-MM-DD/` 与 `output/YYYY-MM-DD/` 中的主线产物，包括 raw、candidate、localized candidate、selected、synthesis、topic/evidence、presentation、asset manifest 和 handoff。
+- Manifest 只记录相对路径、存在性、size、sha256、关键统计和 readiness，不复制完整 JSON 内容。
+- revision 复用 `presentation_pack_state.json.revision`，不新增独立 materials revision。
+- 本层不抓取网页全文，不下载图片二进制，不新增 Web API。
+
 ## 关键设计决策
 
 - `newsFromAI` 的核心产品边界是信息材料生产，不是内容成品生产。
@@ -110,6 +123,7 @@ POST /api/presentation/export/handoff          -> handoff.py
 - 工作台所有写操作共享同一把写任务锁，避免文件竞争。
 - 信息整合包必须尽量保留证据链，避免只产出不可追溯的摘要。
 - Presentation Intent Pack、Markdown Deck、Asset Manifest 和 Handoff Bundle 都不是 PPTX，不绑定具体输出形态。
+- Materials Manifest 是审计和移交清单，不替代任何现有权威数据文件。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
 
 ## 当前已知风险
@@ -118,4 +132,5 @@ POST /api/presentation/export/handoff          -> handoff.py
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。
 - README、文档索引、历史和架构必须始终同步当前版本状态，避免入口信息滞后。
 - `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
-- 浏览器真实验收依赖可用的 Playwright runtime；v0.20 需要把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。
+- 浏览器真实验收依赖可用的 Playwright runtime；v0.20 已把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。
+- v0.21 Materials Manifest 仍处于计划阶段，实现前不要把 `news-ai materials ...` 视为已可用命令。
