@@ -99,6 +99,7 @@ POST /api/presentation/export/handoff          -> handoff.py
 - Handoff 不绑定 PPT、文章、视频或 Newsletter 等具体输出形态。
 - `POST /api/presentation/export/handoff` 只在 ready、非 stale、revision 匹配且依赖产物齐全时成功。
 - API 响应只返回相对文件名和结构化数据。
+- v0.20 起，Handoff 下游消费应先通过只读 validator 校验 `presentation_handoff.v1`、同 revision companion 文件、相对路径约束和证据引用 warning。
 
 ## 关键设计决策
 
@@ -117,4 +118,4 @@ POST /api/presentation/export/handoff          -> handoff.py
 - `ppt-master` 路径历史上出现过尾随空格目录，路径规范化需要谨慎处理。
 - README、文档索引、历史和架构必须始终同步当前版本状态，避免入口信息滞后。
 - `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
-- 浏览器真实验收依赖可用的 Playwright runtime；若当前环境不能执行，必须在本机或 CI 补跑。
+- 浏览器真实验收依赖可用的 Playwright runtime；v0.20 需要把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。

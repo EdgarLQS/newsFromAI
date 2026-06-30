@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.19` Handoff Bundle 与 `/presentation` 浏览器验收闭环正在作为当前主线收口；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
+> 当前状态：`v0.20` 正在把 Handoff Bundle 推进为可被下游稳定消费和 CI 验收的契约；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
 
 ## 快速入口
 
@@ -10,7 +10,8 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
+- 当前计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
+- v0.19 实施计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
 - v0.18 实施计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
 
 ## 数据流

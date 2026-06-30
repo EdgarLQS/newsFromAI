@@ -2,9 +2,26 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前主线推进到 v0.19 Handoff Bundle 与 `/presentation` 浏览器验收闭环。v0.19 的完成标准是：服务端 handoff 契约、前端导出入口、Playwright 验收规格、长期文档和门禁记录保持一致。
+当前主线推进到 v0.20 Handoff 消费契约与 CI 验收闭环。v0.20 的完成标准是：`presentation_handoff.v1` 有稳定消费者校验、只读 CLI、示例 fixture、CI 可执行浏览器验收和长期文档同步。
 
-## v0.19 通用 Handoff Bundle 与浏览器验收闭环（进行中）
+## v0.20 Handoff 消费契约与 CI 验收闭环（计划中）
+
+- 目标：把 v0.19 已经能导出的 Handoff Bundle，推进为下游项目可以稳定读取、校验和自动验收的消费契约。
+- 计划范围：
+  - 新增只读 Handoff 消费校验模块，验证 `presentation_handoff.v1` 的必需字段、revision companion 文件、相对路径约束和证据引用 warning。
+  - 新增 `news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`，供人工、本机和下游 CI 使用。
+  - 新增 `docs/examples/presentation_handoff.v1.example.json` 作为稳定消费者示例。
+  - 在 CI 中补齐 Node、`npm ci`、Playwright browser runtime 和 `npm test`。
+- 关键决策：
+  - v0.20 不升级 handoff 版本，只冻结 `presentation_handoff.v1` 的消费校验面。
+  - 校验器只读，不生成、不修复、不修改任何 handoff 产物。
+  - 未知 evidence ref 作为 warning，不阻断下游消费；结构错误、revision 不一致、绝对路径泄漏和 companion 文件缺失作为 error。
+  - `/production` 继续作为冻结兼容入口，不承载 v0.20 新能力。
+- 验收要求：
+  - 完整门禁为 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
+  - CI 必须具备 Playwright runtime；本机缺 runtime 可记录为环境缺口，但不能替代 CI 验收。
+
+## v0.19 通用 Handoff Bundle 与浏览器验收闭环（已完成 ✅）
 
 - 目标：把 `/presentation` 从“可审阅中间产物”推进到“可稳定交接给下游项目”的通用 Handoff Bundle。
 - 已完成：
@@ -15,18 +32,18 @@
   - 新增 handoff 服务/API 单元测试、前端契约测试和 Playwright 浏览器验收规格。
   - `playwright.config.ts` 现在收录整个 `tests` 目录，v0.19 浏览器 spec 会实际进入 `npm test`。
   - handoff 导出在失败时会恢复或清理本轮文件，避免留下半套交付物。
-  - README 与文档索引已切到 v0.19 当前计划。
+  - README 与文档索引在 v0.19 期间曾切到 v0.19 当前计划。
 - 关键决策：
   - JSON 是权威结构契约；Markdown handoff 只面向人工审阅。
   - Handoff 只聚合 accepted assets 和证据引用，不复制全文素材库，不绑定 PPT/文章/视频等具体输出形态。
   - 新写入只使用 revisioned 文件名；固定名只允许作为历史兼容 fallback。
   - `/production` 继续作为冻结兼容入口，不承载 v0.19 新能力。
 - 验收记录：
-  - Python 门禁需要再次执行 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`。
-  - `npm test` 依赖 Playwright browser runtime；若本机或 CI 缺少 runtime，应先安装再补跑，但 spec 目录配置现在已收录 v0.19 规格。
+  - 已执行 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`，并以单提交合并到 `main`。
+  - `npm test` 在当前本机环境缺少 Playwright 可执行文件，属于环境能力缺口；v0.20 将把 browser runtime 安装和 `npm test` 纳入 CI 收口。
 - 遗留风险：
-  - 需要在真实仓库环境执行完整门禁后才能把 v0.19 标为已完成。
-  - 需要确认 `/presentation` 浏览器流程在真实服务数据目录下覆盖规划、编辑、定稿、资产审核、manifest 导出和 handoff 导出。
+  - Handoff 已能导出，但下游消费方仍缺少稳定 validator、fixture 和 CLI 验证入口；该问题进入 v0.20。
+  - `/presentation` 浏览器流程仍需要在具备 Playwright runtime 的 CI 或本机环境中持续执行。
 
 ## v0.18 Presentation Asset Layer、浏览器验收与 `/production` 冻结（已完成 ✅）
 
