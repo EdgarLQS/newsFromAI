@@ -186,6 +186,38 @@ class DatePaths:
             pass
         return self.output_dir / "presentation_handoff.md"
 
+    def materials_manifest_revision_json(self, revision: int) -> Path:
+        return self.output_dir / f"materials_manifest.r{revision}.json"
+
+    def materials_manifest_revision_md(self, revision: int) -> Path:
+        return self.output_dir / f"materials_manifest.r{revision}.md"
+
+    @property
+    def materials_manifest_json(self) -> Path:
+        try:
+            if self.presentation_pack_state_json.exists():
+                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    revision = int(data.get("revision", 0))
+                    if revision > 0:
+                        return self.materials_manifest_revision_json(revision)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+        return self.output_dir / "materials_manifest.json"
+
+    @property
+    def materials_manifest_md(self) -> Path:
+        try:
+            if self.presentation_pack_state_json.exists():
+                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    revision = int(data.get("revision", 0))
+                    if revision > 0:
+                        return self.materials_manifest_revision_md(revision)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+        return self.output_dir / "materials_manifest.md"
+
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 

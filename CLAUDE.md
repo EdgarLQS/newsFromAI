@@ -6,9 +6,9 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.20` 正在把 v0.19 Handoff Bundle 推进为下游可稳定读取、校验和 CI 验收的消费契约。
+- 当前状态：`v0.21` 已把现有 `data/` 与 `output/` 主线产物整理成可校验、可审计、可下游消费的 Materials Manifest。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
-- 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`
+- 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]` 和 `news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]`
 - 当前主要产物：
   - `data/YYYY-MM-DD/raw.json`
   - `data/YYYY-MM-DD/candidate.json`
@@ -26,6 +26,8 @@
   - `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`
   - `output/YYYY-MM-DD/presentation_handoff.r{revision}.json`
   - `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`
+  - `output/YYYY-MM-DD/materials_manifest.r{revision}.json`
+  - `output/YYYY-MM-DD/materials_manifest.r{revision}.md`
   - `output/YYYY-MM-DD/production_state.json`
   - `output/YYYY-MM-DD/event_translations.json`
   - `output/YYYY-MM-DD/event_scripts.json`
@@ -55,6 +57,8 @@
 news-ai serve --date 2026-06-30
 news-ai daily --date 2026-06-30 --mode auto --count 8
 news-ai handoff validate --date 2026-06-30 --json
+news-ai materials validate --date 2026-06-30 --json
+news-ai materials export --date 2026-06-30
 news-ai export-ppt-project --date 2026-06-30
 news-ai render-audio --date 2026-06-30
 ```
@@ -72,6 +76,7 @@ news-ai render-audio --date 2026-06-30
 演示策划层  -> output/YYYY-MM-DD/{presentation_pack.json,presentation_pack_state.json,presentation_deck.rN.md}
 素材资产层  -> output/YYYY-MM-DD/{presentation_assets.json,presentation_asset_manifest.rN.json}
 交接包层    -> output/YYYY-MM-DD/{presentation_handoff.rN.json,presentation_handoff.rN.md}
+原材料清单层 -> output/YYYY-MM-DD/{materials_manifest.rN.json,materials_manifest.rN.md}
 兼容输出适配器 -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json,ppt.html,script.md,script_parts.json,audio.mp3,ppt_outline.json,image_prompts.json,ppt_style.json}
 ```
 
@@ -89,9 +94,10 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - `newsFromAI` 的核心产品边界是信息材料生产，不是 PPTX、文章、视频、Newsletter 等成品生产。
 - `config.yaml` 管人工配置，运行态进入数据目录、SQLite 或轻量状态文件，不混写。
 - 候选池边界固定为 `raw -> candidate -> selected`，下游依赖候选 schema，不直接读原始抓取结果。
-- 信息整合包、Presentation Pack、Markdown Deck、Asset Manifest 和 Handoff Bundle 必须保留可追溯证据链。
+- 信息整合包、Presentation Pack、Markdown Deck、Asset Manifest、Handoff Bundle 和 Materials Manifest 必须保留可追溯证据链。
 - `presentation_handoff.r{revision}.json` 是下游消费权威契约；同 revision Markdown 只用于人工审阅。
 - v0.20 的 handoff consumer validator 是只读能力，不生成、不修改任何产物。
+- `materials_manifest.r{revision}.json` 是结构化原材料审计与移交入口；`news-ai materials validate` 只读，`export` 仅在校验通过后写入产物。
 - 工作台所有写操作共享同一把写任务锁，冲突返回 `409`。
 - `/production`、PPT、音频能力仍保留为兼容输出适配器，但不再作为主流程完成标准。
 - PPT 采用双仓协作，不在 `newsFromAI` 中重写 `ppt-master` 能力。
@@ -102,7 +108,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - `handlers.py` 仍承担部分业务逻辑；部分 `serve/api/*` 模块仍指向 handlers 方法，完整迁移属于后续优化。
 - `/production`、PPT、音频能力仍可用，如果继续放在默认入口，会干扰“信息获取与整合”的产品定位。
 - Playwright 浏览器真实验收依赖可用 runtime；CI 必须安装 Node、依赖和 Chromium 后运行 `npm test`。
-- Handoff 下游消费必须先跑只读 validator，避免不完整、revision 不一致或证据引用异常的包进入下游。
+- Handoff 和 Materials Manifest 下游消费必须先跑只读 validator，避免不完整、revision 不一致或证据引用异常的包进入下游。
 
 ## 守则
 

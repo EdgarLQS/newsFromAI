@@ -2,24 +2,25 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前主线推进到 v0.21 原材料包 Manifest 与完整性校验。v0.21 的完成标准是：`materials_manifest.v1` 能覆盖 `data/` 与 `output/` 主线结构化产物，提供只读校验、CLI 导出、文件完整性摘要和长期文档同步。
+当前主线已完成 v0.21 原材料包 Manifest 与完整性校验。`materials_manifest.v1` 覆盖 `data/` 与 `output/` 主线结构化产物，提供只读校验、CLI 导出、文件完整性摘要和长期文档同步。
 
-## v0.21 原材料包 Manifest 与完整性校验（计划中）
+## v0.21 原材料包 Manifest 与完整性校验（已完成 ✅）
 
 - 目标：把现有结构化材料链路整理成可校验、可审计、可下游消费的 Raw Materials Manifest。
-- 计划范围：
+- 已完成：
   - 新增 `materials_manifest.v1`，覆盖 `data/YYYY-MM-DD/` 与 `output/YYYY-MM-DD/` 下的主线材料文件。
   - 新增 `news-ai materials export --date YYYY-MM-DD [--revision N]` 和 `news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]`。
   - Manifest 只保存相对路径、文件存在性、大小、sha256、关键统计和 readiness，不内联复制完整 JSON 内容。
   - 复用 `presentation_pack_state.json.revision` 作为 revision 来源，不新增独立 materials revision。
+  - `validate` 保持只读；`export` 仅在完整校验通过后写入同 revision JSON 与 Markdown 摘要。
 - 关键决策：
   - v0.21 的“完整原材料”定义为完整结构化生产材料，不包含网页全文、图片二进制或远程资源快照。
   - `materials_manifest.v1` 是审计与移交入口；`presentation_handoff.v1` 继续是演示下游消费入口。
   - 本版本不新增 Web API，不扩展 `/production`。
   - 导出前必须先校验完整组合；任何必需主线文件缺失、revision 不一致、JSON 无法解析、绝对路径泄漏都阻断导出。
-- 验收要求：
-  - 完整门禁为 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
+- 验收记录：
   - 新增测试覆盖 manifest 导出、校验、sha256/size、缺文件、坏 JSON、revision 不一致、绝对路径泄漏和 CLI 返回码。
+  - 已执行 `git diff --check`、`ruff check src tests`、`mypy src`、`pytest -q`、`npm test`。
 
 ## v0.20 Handoff 消费契约与 CI 验收闭环（已完成 ✅）
 

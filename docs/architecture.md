@@ -48,7 +48,7 @@
   -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
   -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
 
-原材料清单层（v0.21 计划）
+原材料清单层（v0.21）
   -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
   -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
 
@@ -106,12 +106,13 @@ POST /api/presentation/export/handoff          -> handoff.py
 - API 响应只返回相对文件名和结构化数据。
 - v0.20 起，Handoff 下游消费应先通过只读 validator 校验 `presentation_handoff.v1`、同 revision companion 文件、相对路径约束和证据引用 warning。
 
-## Materials Manifest 契约（v0.21 计划）
+## Materials Manifest 契约（v0.21）
 
-- `materials_manifest.r{revision}.json` 计划作为结构化原材料审计与移交入口。
-- Manifest 覆盖 `data/YYYY-MM-DD/` 与 `output/YYYY-MM-DD/` 中的主线产物，包括 raw、candidate、localized candidate、selected、synthesis、topic/evidence、presentation、asset manifest 和 handoff。
+- `materials_manifest.r{revision}.json` 是结构化原材料审计与移交入口，同 revision Markdown 摘要用于人工审阅。
+- Manifest 覆盖 `data/YYYY-MM-DD/` 与 `output/YYYY-MM-DD/` 中的主线产物，包括 raw、candidate、localized candidate、review decisions、selected、synthesis、topic/evidence、presentation、asset manifest 和 handoff。
 - Manifest 只记录相对路径、存在性、size、sha256、关键统计和 readiness，不复制完整 JSON 内容。
 - revision 复用 `presentation_pack_state.json.revision`，不新增独立 materials revision。
+- `news-ai materials validate` 是只读校验入口；`news-ai materials export` 仅在完整校验通过后写入同 revision JSON 与 Markdown 摘要。
 - 本层不抓取网页全文，不下载图片二进制，不新增 Web API。
 
 ## 关键设计决策
@@ -133,4 +134,4 @@ POST /api/presentation/export/handoff          -> handoff.py
 - README、文档索引、历史和架构必须始终同步当前版本状态，避免入口信息滞后。
 - `handlers.py` 仍承担部分业务逻辑；路由表分发已投产，但部分 `api/*` 模块仍指向 handlers 方法。完整迁移到独立模块属于后续优化。
 - 浏览器真实验收依赖可用的 Playwright runtime；v0.20 已把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。
-- v0.21 Materials Manifest 仍处于计划阶段，实现前不要把 `news-ai materials ...` 视为已可用命令。
+- Materials Manifest 已覆盖结构化主线材料；网页全文、图片二进制和远程资源快照仍属于后续独立规划。

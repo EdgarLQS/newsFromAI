@@ -11,7 +11,7 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
 - [2026-06-30-v0.21-materials-manifest-plan.md](2026-06-30-v0.21-materials-manifest-plan.md)
-  - 用途：当前 v0.21 原材料包 Manifest、完整性校验和 CLI 导出计划。
+  - 用途：v0.21 原材料包 Manifest、完整性校验和 CLI 导出的已完成实施依据。
   - 适用场景：确认 `materials_manifest.v1` 如何覆盖 `data/` 与 `output/` 主线产物、revision 来源、校验规则和测试门禁。
 
 - [2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)

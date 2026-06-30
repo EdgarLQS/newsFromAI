@@ -1,8 +1,8 @@
 # AI 信息获取与整合工作台
 
-每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
+每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle 和 Materials Manifest 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.21` 将把现有 `data/` 与 `output/` 主线产物整理成可校验、可审计、可下游消费的 Materials Manifest；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
+> 当前状态：`v0.21` 已把现有 `data/` 与 `output/` 主线产物整理成可校验、可审计、可下游消费的 Materials Manifest；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
 
 ## 快速入口
 
@@ -10,7 +10,7 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- 当前计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)
+- v0.21 实施计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)
 - v0.20 实施计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
 - v0.19 实施计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
 - v0.18 实施计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
@@ -33,8 +33,7 @@
              -> output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json
 交接包层    -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
              -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
-原材料清单层（v0.21 计划）
-             -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
+原材料清单层 -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
              -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
@@ -107,10 +106,13 @@ news-ai handoff validate --date 2026-06-27 --revision 3
 news-ai handoff validate --date 2026-06-27 --json
 ```
 
-原材料 Manifest 导出与校验（v0.21 计划命令，实施后可用）：
+原材料 Manifest 导出与校验：
 
 ```bash
 news-ai materials export --date 2026-06-27
+news-ai materials export --date 2026-06-27 --revision 3
+news-ai materials validate --date 2026-06-27
+news-ai materials validate --date 2026-06-27 --revision 3
 news-ai materials validate --date 2026-06-27 --json
 ```
 
@@ -124,11 +126,13 @@ news-ai render-audio --date 2026-06-27
 ## 说明
 
 - 默认人工入口是信息工作台和 `/presentation`，不再推荐手动拼接多条 CLI 作为主路径。
-- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单和通用 Handoff Bundle；具体输出形态建议由独立下游项目承接。
+- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle 和 Materials Manifest；具体输出形态建议由独立下游项目承接。
 - `news-ai handoff validate` 是只读消费者校验入口，优先读取 `presentation_pack_state.json.revision`，否则扫描最大 `presentation_handoff.r*.json` revision。
+- `news-ai materials validate` 是只读原材料包校验入口，不生成、不修复、不修改任何产物。
+- `news-ai materials export` 在完整校验通过后写入同 revision 的 JSON 与 Markdown 摘要。
 - Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
 - Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
 - Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。
-- Materials Manifest 文件命名契约计划为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
+- Materials Manifest 文件命名契约为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
 - 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。
