@@ -66,7 +66,6 @@ class DatePaths:
     def ppt_project_dir(self) -> Path:
         return self.output_dir / "ppt-project"
 
-    # v0.13 production composer paths
     @property
     def production_state_json(self) -> Path:
         return self.output_dir / "production_state.json"
@@ -79,7 +78,6 @@ class DatePaths:
     def event_scripts_json(self) -> Path:
         return self.output_dir / "event_scripts.json"
 
-    # v0.14 ppt outline paths
     @property
     def ppt_outline_json(self) -> Path:
         return self.output_dir / "ppt_outline.json"
@@ -92,12 +90,10 @@ class DatePaths:
     def ppt_style_json(self) -> Path:
         return self.output_dir / "ppt_style.json"
 
-    # v0.14.7 review decisions path
     @property
     def review_decisions_json(self) -> Path:
         return self.output_dir / "review_decisions.json"
 
-    # v0.15 synthesis paths
     @property
     def synthesis_pack_json(self) -> Path:
         return self.output_dir / "synthesis_pack.json"
@@ -114,7 +110,6 @@ class DatePaths:
     def synthesis_state_json(self) -> Path:
         return self.output_dir / "synthesis_state.json"
 
-    # v0.16 presentation intent pack paths
     @property
     def presentation_pack_json(self) -> Path:
         return self.output_dir / "presentation_pack.json"
@@ -123,18 +118,11 @@ class DatePaths:
     def presentation_pack_state_json(self) -> Path:
         return self.output_dir / "presentation_pack_state.json"
 
-    # v0.17 presentation deck export paths
     def presentation_deck_revision_md(self, revision: int) -> Path:
         return self.output_dir / f"presentation_deck.r{revision}.md"
 
     @property
     def presentation_deck_md(self) -> Path:
-        """Current Markdown deck path.
-
-        New v0.17 exports are revisioned as presentation_deck.r{revision}.md.
-        The legacy fixed presentation_deck.md path is only a compatibility fallback
-        when no readable presentation state/revision exists.
-        """
         try:
             if self.presentation_pack_state_json.exists():
                 data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
@@ -145,6 +133,26 @@ class DatePaths:
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
         return self.output_dir / "presentation_deck.md"
+
+    @property
+    def presentation_assets_json(self) -> Path:
+        return self.output_dir / "presentation_assets.json"
+
+    def presentation_asset_manifest_revision_json(self, revision: int) -> Path:
+        return self.output_dir / f"presentation_asset_manifest.r{revision}.json"
+
+    @property
+    def presentation_asset_manifest_json(self) -> Path:
+        try:
+            if self.presentation_pack_state_json.exists():
+                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    revision = int(data.get("revision", 0))
+                    if revision > 0:
+                        return self.presentation_asset_manifest_revision_json(revision)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+        return self.output_dir / "presentation_asset_manifest.json"
 
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"

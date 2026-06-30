@@ -4,6 +4,23 @@
 
 当前已完成版本已进入 v0.17 Presentation Quality Loop 与 Markdown Deck 导出；本轮稳定化只冻结事实、契约和验收边界，不扩展新产品主线。
 
+## v0.18 Presentation Asset Layer、浏览器验收与 `/production` 冻结（已完成 ✅）
+
+- 目标：在 `/presentation` 上补资产清单与 asset manifest 的审阅层，并将旧 `/production` 冻结为兼容入口。
+- 已完成：
+  - `PresentationAssetLayer` 接入 `/presentation`，支持资产规划、审核保存与 manifest 导出。
+  - `/presentation` 恢复 intent、narrative、block 编辑闭环，并保留 Markdown Deck 导出。
+  - `/production` 保留为旧输出适配器兼容页，显示冻结提示但不删旧后端链路。
+  - 新增前端契约测试与 Playwright 配置，用于浏览器验收入口。
+- 验收记录：
+  - `ruff check src tests`、`mypy src` 与 `pytest -q` 已通过。
+  - 浏览器验收需要可用的 Playwright 运行时；若本地环境缺少 `playwright` 可执行文件，这属于环境能力缺口，不是代码实现错误。
+- 关键决策：
+  - `/production` 不在本轮彻底删除，只做冻结隐藏。
+  - `/presentation` 继续作为主线审阅入口，资产层是增量能力，不取代已有编辑闭环。
+- 遗留问题：
+  - 浏览器真实验收仍应在具备 Playwright 运行时的环境里执行。
+
 ## v0.17 Presentation Quality Loop 与 Markdown Deck（已落地 ✅）
 
 - 目标：把 v0.16 的 Presentation Intent Pack 从“可生成、可编辑、可定稿”推进到“可由 LLM 优化、可规则回退、可导出中间 Markdown Deck、可作为下一迭代基线”。

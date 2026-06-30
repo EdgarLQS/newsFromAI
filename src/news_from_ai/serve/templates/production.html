@@ -3,356 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 资讯日报制作台</title>
+<title>AI 资讯日报制作台 - 旧输出适配器冻结</title>
 <link rel="stylesheet" href="/static/css/base.css">
-<link rel="stylesheet" href="/static/css/production.css">
 <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
-    .container { height: 100vh; display: flex; flex-direction: column; }
-
-    /* ── Top Header ───────────────────────────────── */
-    .top-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
-    .top-header h1 { font-size: 18px; }
-    .top-header .date { font-size: 13px; color: #666; }
-    .top-header .back-link { text-decoration: none; color: #1976D2; font-size: 13px; margin-left: 16px; }
-    .top-header .back-link:hover { text-decoration: underline; }
-
-    /* ── Top Progress Bar ─────────────────────────── */
-    .top-progress { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 8px 20px; display: flex; align-items: center; gap: 20px; font-size: 13px; flex-shrink: 0; flex-wrap: wrap; }
-    .stat-item { display: flex; align-items: center; gap: 4px; }
-    .stat-value { font-weight: 600; color: #1976D2; }
-    .stat-label { color: #666; }
-    .final-script-btn { margin-left: auto; padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
-    .final-script-btn:disabled { background: #b0bec5; cursor: not-allowed; }
-    .final-script-btn:hover:not(:disabled) { background: #1565C0; }
-
-    /* ── Main 3-Column Layout ────────────────────── */
-    .main-area { flex: 1; display: flex; overflow: hidden; }
-
-    /* Left: News Queue */
-    .left-panel { width: 300px; min-width: 260px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow: hidden; }
-    .panel-title { padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fafafa; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
-    .news-list { flex: 1; overflow-y: auto; }
-    .news-item { display: flex; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; gap: 8px; transition: background 0.15s; }
-    .news-item:hover { background: #f5f8ff; }
-    .news-item.active { background: #e3f2fd; }
-    .news-item.disabled { opacity: 0.5; }
-    .news-checkbox { margin-top: 2px; cursor: pointer; flex-shrink: 0; }
-    .news-content { flex: 1; min-width: 0; }
-    .news-title { font-size: 13px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .news-meta { font-size: 11px; color: #888; margin-top: 4px; }
-    .news-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
-    .badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; }
-    .badge-pending { background: #fff3e0; color: #e65100; }
-    .badge-confirmed { background: #e8f5e9; color: #2e7d32; }
-    .badge-draft { background: #e8eaf6; color: #283593; }
-    .badge-translate { background: #fce4ec; color: #c62828; }
-    .badge-not-needed { background: #f1f8e9; color: #558b2f; }
-    .news-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
-    .news-action-btn { background: none; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 11px; padding: 2px 4px; color: #555; }
-    .news-action-btn:hover { background: #e3f2fd; border-color: #90caf9; }
-
-    /* Center: Detail Panel */
-    .center-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f5f5; }
-    .tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; }
-    .tab-btn { padding: 10px 18px; font-size: 13px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 2px solid transparent; }
-    .tab-btn:hover { color: #1976D2; background: #f5f8ff; }
-    .tab-btn.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
-    .tab-content { flex: 1; overflow-y: auto; padding: 16px; }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-    .detail-field { margin-bottom: 12px; }
-    .detail-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 2px; }
-    .detail-value { font-size: 14px; }
-    .detail-textarea { width: 100%; min-height: 160px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; line-height: 1.6; font-family: inherit; resize: vertical; }
-    .detail-textarea:focus { outline: none; border-color: #1976D2; }
-    .tag { display: inline-block; padding: 2px 6px; background: #e3f2fd; color: #1976D2; border-radius: 3px; font-size: 11px; margin: 1px 2px; }
-
-    /* Translation tab: original/translated toggle */
-    .lang-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
-    .lang-btn { padding: 4px 12px; border: 1px solid #ddd; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
-    .lang-btn.active { background: #1976D2; color: #fff; border-color: #1976D2; }
-
-    /* Right: Action Panel */
-    .right-panel { width: 260px; min-width: 220px; background: #fff; border-left: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow-y: auto; padding: 16px; }
-    .action-header { font-size: 14px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e3f2fd; }
-    .action-status { margin-bottom: 16px; }
-    .action-status-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
-    .action-status-label { color: #888; }
-    .action-status-value { font-weight: 500; }
-    .action-btn { display: block; width: 100%; padding: 8px 12px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 13px; text-align: center; }
-    .action-btn:hover { background: #e3f2fd; border-color: #90caf9; }
-    .action-btn.primary { background: #1976D2; color: #fff; border-color: #1976D2; }
-    .action-btn.primary:hover { background: #1565C0; }
-    .action-btn.warning { background: #ff9800; color: #fff; border-color: #ff9800; }
-    .action-btn.warning:hover { background: #f57c00; }
-    .action-btn.danger { background: #f44336; color: #fff; border-color: #f44336; }
-    .action-btn.danger:hover { background: #d32f2f; }
-    .action-btn:disabled { background: #e0e0e0; color: #999; border-color: #ddd; cursor: not-allowed; }
-
-    /* Empty state */
-    .empty-state { text-align: center; padding: 40px 20px; }
-    .empty-state h2 { font-size: 18px; color: #999; margin-bottom: 8px; }
-    .empty-state p { font-size: 14px; color: #aaa; }
-
-    /* Loading / Error */
-    .loading-state { text-align: center; padding: 40px; color: #888; }
-    .error-state { text-align: center; padding: 40px; }
-    .error-state h2 { font-size: 18px; color: #f44336; margin-bottom: 8px; }
-
-    /* ── Stage Navigation ─────────────────────────── */
-    .stage-nav { background: #fff; border-bottom: 2px solid #e0e0e0; padding: 0 20px; display: flex; gap: 0; flex-shrink: 0; }
-    .stage-tab { padding: 12px 24px; font-size: 14px; cursor: pointer; border: none; background: none; color: #666; border-bottom: 3px solid transparent; transition: all 0.2s; position: relative; }
-    .stage-tab:hover:not(.disabled) { color: #1976D2; background: #f5f8ff; }
-    .stage-tab.active { color: #1976D2; border-bottom-color: #1976D2; font-weight: 600; }
-    .stage-tab.disabled { color: #bbb; cursor: not-allowed; opacity: 0.6; }
-    .stage-tab.disabled::after { content: " (v0.15)"; font-size: 11px; color: #999; }
-
-    /* Stage content areas */
-    .stage-content { display: none; flex: 1; overflow: hidden; }
-    .stage-content.active { display: flex; }
-
-    /* Badge color unification */
-    .badge-ready { background: #e8f5e9; color: #2e7d32; }
-    .badge-stale { background: #fff3e0; color: #e65100; }
-    .badge-failed { background: #ffebee; color: #c62828; }
-    .badge-disabled { background: #f5f5f5; color: #999; }
-
-    /* Technical field folding */
-    .debug-info { margin-top: 12px; }
-    .debug-info summary { cursor: pointer; font-size: 12px; color: #888; padding: 4px 0; }
-    .debug-info[open] summary { color: #1976D2; }
-    .debug-info-content { padding: 8px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 4px; margin-top: 4px; font-size: 11px; color: #666; font-family: monospace; }
-
-    .refresh-btn { padding: 6px 16px; background: #1976D2; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-top: 12px; }
-
-    /* Task progress in top bar */
-    .task-msg { font-size: 12px; color: #ff9800; }
-    .progress-bar { height: 4px; background: #e0e0e0; border-radius: 2px; flex: 1; max-width: 200px; }
-    .progress-fill { height: 100%; background: #4CAF50; border-radius: 2px; transition: width 0.5s ease; }
-
-    /* Toast */
-    .toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; border-radius: 6px; color: #fff; font-size: 13px; z-index: 2000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-    .toast.show { opacity: 1; }
-    .toast.success { background: #4CAF50; }
-    .toast.error { background: #f44336; }
-    .toast.info { background: #1976D2; }
-
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
+.container { min-height: 100vh; display: flex; flex-direction: column; }
+.top-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+.top-header h1 { font-size: 18px; margin: 0; }
+.back-link { text-decoration: none; color: #1976D2; font-size: 13px; }
+.deprecated-banner { background: #fff3e0; border-bottom: 2px solid #ff9800; color: #e65100; padding: 12px 20px; font-size: 14px; }
+.main { max-width: 980px; width: 100%; margin: 24px auto; padding: 0 20px; }
+.card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px; margin-bottom: 14px; }
+.card h2 { margin: 0 0 10px; font-size: 17px; }
+.card p { line-height: 1.7; margin: 8px 0; }
+.action-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.btn { display: inline-block; padding: 8px 14px; border-radius: 4px; background: #1976D2; color: #fff; text-decoration: none; font-size: 13px; }
+.btn.secondary { background: #607D8B; }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f5f5f5; padding: 2px 5px; border-radius: 3px; }
+ul { line-height: 1.8; }
 </style>
 </head>
 <body>
-
 <div class="container">
-    <!-- Top Header -->
-    <div class="top-header">
-        <div style="display:flex;align-items:center;gap:12px">
-            <h1>🎙️ AI 资讯日报制作台</h1>
-            <span class="date" id="pageDate">—</span>
-            <a href="/" class="back-link">← 返回工作台</a>
-        </div>
-        <div id="taskIndicator"></div>
+  <div class="top-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <h1>🎙️ AI 资讯日报制作台</h1>
+      <span id="pageDate"></span>
+      <a href="/" class="back-link">← 返回工作台</a>
     </div>
-
-    <!-- Top Progress -->
-    <div class="top-progress" id="topProgress">
-        <span>加载中...</span>
-    </div>
-
-    <!-- Main 3-Panel Layout -->
-
-    <div class="stage-nav" id="stageNav">
-        <button class="stage-tab active" data-stage="news" data-action="switch-stage">📰 新闻制作</button>
-        <button class="stage-tab" data-stage="script" data-action="switch-stage">📝 总播报稿</button>
-        <button class="stage-tab" data-stage="ppt" data-action="switch-stage">📊 PPT 大纲</button>
-        <button class="stage-tab" data-stage="audio" data-action="switch-stage">🔊 音频</button>
-        <button class="stage-tab" data-stage="ppt-project" data-action="switch-stage">📦 PPT 项目</button>
-    </div>
-
-    <div class="main-area stage-content active" data-stage="news">
-        <!-- Left: News Queue -->
-        <div class="left-panel">
-            <div class="panel-title">
-                <span>📰 新闻队列</span>
-                <button class="news-action-btn" data-action="open-add-dialog" title="从候选池加入新闻">+ 加入</button>
-            </div>
-            <div class="news-list" id="newsList">
-                <div class="loading-state">加载中...</div>
-            </div>
-        </div>
-
-        <!-- Center: Detail Tabs -->
-        <div class="center-panel" id="centerPanel">
-            <div class="tab-bar">
-                <button class="tab-btn active" data-tab="overview">概览</button>
-                <button class="tab-btn" data-tab="materials">素材</button>
-                <button class="tab-btn" data-tab="translation">翻译</button>
-                <button class="tab-btn" data-tab="script">播报稿</button>
-                <button class="tab-btn" data-tab="ppt">PPT 素材</button>
-            </div>
-            <div class="tab-content" id="tabContent">
-                <div class="tab-pane active" id="tabOverview">
-                    <div class="empty-state"><h2>📋 选择一条新闻</h2><p>点击左侧新闻查看详情</p></div>
-                </div>
-                <div class="tab-pane" id="tabMaterials">
-                    <div class="empty-state"><h2>📂 素材</h2><p>请选择一条新闻</p></div>
-                </div>
-                <div class="tab-pane" id="tabTranslation">
-                    <div class="empty-state"><h2>🌐 翻译</h2><p>请选择一条新闻</p></div>
-                </div>
-                <div class="tab-pane" id="tabScript">
-                    <div class="empty-state"><h2>📝 播报稿</h2><p>请选择一条新闻</p></div>
-                </div>
-                <div class="tab-pane" id="tabPpt">
-                    <div class="empty-state"><h2>🖼 PPT 素材</h2><p>v0.14 启用</p></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right: Action Panel -->
-        <div class="right-panel" id="rightPanel">
-            <div class="action-header">⚙️ 动作面板</div>
-            <div id="actionContent">
-                <div class="empty-state"><p style="font-size:13px">选择左侧新闻<br>查看可执行的操作</p></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main-area stage-content" data-stage="script">
-        <!-- Left: Script Parts List -->
-        <div class="left-panel">
-            <div class="panel-title">📝 稿件段落</div>
-            <div class="news-list" id="scriptPartsList">
-                <div class="empty-state"><p style="font-size:13px">暂无稿件</p></div>
-            </div>
-        </div>
-
-        <!-- Center: Script Preview -->
-        <div class="center-panel">
-            <div class="tab-bar">
-                <button class="tab-btn active" data-tab="script-preview">预览</button>
-                <button class="tab-btn" data-tab="script-parts">段落详情</button>
-            </div>
-            <div class="tab-content" id="scriptTabContent">
-                <div class="tab-pane active" id="tabScriptPreview">
-                    <div class="empty-state"><h2>📝 总播报稿</h2><p>请先生成总播报稿</p></div>
-                </div>
-                <div class="tab-pane" id="tabScriptParts">
-                    <div class="empty-state"><h2>📋 段落详情</h2><p>请选择一个段落</p></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right: Script Actions -->
-        <div class="right-panel">
-            <div class="action-header">🎯 总播报稿操作</div>
-            <div id="scriptActionContent">
-                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main-area stage-content" data-stage="ppt">
-        <!-- Left: Slide List -->
-        <div class="left-panel">
-            <div class="panel-title">📊 幻灯片列表</div>
-            <div class="news-list" id="slideList">
-                <div class="empty-state"><p style="font-size:13px">暂无幻灯片</p></div>
-            </div>
-        </div>
-
-        <!-- Center: Slide Detail -->
-        <div class="center-panel">
-            <div class="tab-content" id="pptSlideDetail" style="padding:16px">
-                <div class="empty-state"><h2>📄 PPT 大纲</h2><p>请先生成 PPT 大纲</p></div>
-            </div>
-        </div>
-
-        <!-- Right: PPT Actions -->
-        <div class="right-panel">
-            <div class="action-header">🎬 PPT 大纲操作</div>
-            <div id="pptActionContent">
-                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main-area stage-content" data-stage="audio">
-        <!-- Left: Audio Status -->
-        <div class="left-panel">
-            <div class="panel-title">🔊 音频状态</div>
-            <div class="news-list" id="audioStatusList">
-                <div class="empty-state"><p style="font-size:13px">暂无音频</p></div>
-            </div>
-        </div>
-
-        <!-- Center: Audio Player -->
-        <div class="center-panel">
-            <div class="tab-content" id="audioPlayerContent" style="padding:16px">
-                <div class="empty-state"><h2>🔊 音频播报</h2><p>请先生成音频</p></div>
-            </div>
-        </div>
-
-        <!-- Right: Audio Actions -->
-        <div class="right-panel">
-            <div class="action-header">🎙 音频操作</div>
-            <div id="audioActionContent">
-                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main-area stage-content" data-stage="ppt-project">
-        <!-- Left: PPT Project Status -->
-        <div class="left-panel">
-            <div class="panel-title">📦 PPT 项目状态</div>
-            <div class="news-list" id="pptProjectStatusList">
-                <div class="empty-state"><p style="font-size:13px">暂无项目</p></div>
-            </div>
-        </div>
-
-        <!-- Center: PPT Project Detail -->
-        <div class="center-panel">
-            <div class="tab-content" id="pptProjectDetail" style="padding:16px">
-                <div class="empty-state"><h2>📦 PPT 项目</h2><p>请先导出 PPT 项目包</p></div>
-            </div>
-        </div>
-
-        <!-- Right: PPT Project Actions -->
-        <div class="right-panel">
-            <div class="action-header">📦 PPT 项目操作</div>
-            <div id="pptProjectActionContent">
-                <div class="empty-state"><p style="font-size:13px">加载中...</p></div>
-            </div>
-        </div>
-    </div>
+    <div class="code">/production 已冻结</div>
+  </div>
+  <div class="deprecated-banner" role="status">
+    ⚠️ `/production` 已在 v0.18 冻结：此页面仅作为旧输出适配器兼容入口保留，不再承载新功能。新输出需求请优先使用 `/presentation` 的素材资产层或独立下游项目。
+  </div>
+  <!-- Production Deprecated -->
+  <main class="main">
+    <section class="card">
+      <h2>当前状态</h2>
+      <p>旧制作流程的后端 API、CLI 输出命令、历史产物读取和既有测试仍保留；本页面不再作为主流程入口，也不再扩展新能力。</p>
+      <p>v0.18 主线入口是信息工作台和 <span class="code">/presentation</span>：先生成演示策划包，再生成、审核并导出 <span class="code">presentation_assets.json</span> 与 revisioned asset manifest。</p>
+      <div class="action-row">
+        <a class="btn" href="/presentation">进入 /presentation</a>
+        <a class="btn secondary" href="/">返回信息工作台</a>
+      </div>
+    </section>
+    <section class="card">
+      <h2>兼容保留的旧产物</h2>
+      <ul>
+        <li><span class="code">production_state.json</span></li>
+        <li><span class="code">event_translations.json</span></li>
+        <li><span class="code">event_scripts.json</span></li>
+        <li><span class="code">script.md</span> / <span class="code">script_parts.json</span></li>
+        <li><span class="code">ppt_outline.json</span> / <span class="code">image_prompts.json</span> / <span class="code">ppt_style.json</span></li>
+      </ul>
+    </section>
+    <!-- legacy compatibility reference: static/js/pages/production.js -->
+  </main>
 </div>
-
-<!-- Add Items Dialog -->
-<div id="addDialog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1000;justify-content:center;align-items:center" data-action="close-add-dialog-backdrop">
-    <div style="background:#fff;border-radius:8px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-            <h3 style="font-size:16px">从候选池加入新闻</h3>
-            <button data-action="close-add-dialog" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">&times;</button>
-        </div>
-        <div id="addDialogList">
-            <p style="color:#888;font-size:13px">加载候选数据...</p>
-        </div>
-        <div style="margin-top:12px;text-align:right">
-            <button data-action="close-add-dialog" style="padding:6px 16px;background:#f5f5f5;border:1px solid #ddd;border-radius:4px;margin-right:8px;cursor:pointer">取消</button>
-            <button data-action="confirm-add-items" style="padding:6px 16px;background:#1976D2;color:#fff;border:none;border-radius:4px;cursor:pointer">确认加入</button>
-        </div>
-    </div>
-</div>
-
-<!-- Toast -->
-<div class="toast" id="toast"></div>
-
-<script type="module" src="/static/js/pages/production.js"></script>
+<script>
+document.getElementById('pageDate').textContent = new URLSearchParams(location.search).get('date') || '';
+</script>
 </body>
 </html>
