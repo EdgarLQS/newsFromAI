@@ -6,8 +6,8 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
-- 下一计划：`v0.23` 将根工作台收口为筛选与生成入口，新增只读 `/synthesis` 信息整合预览页；当前尚未实施。
+- 当前状态：`v0.23` 已将根工作台收口为筛选与生成入口，并新增只读 `/synthesis` 信息整合预览页。
+- 上一版本：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`、`news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]` 和 `news-ai materials bundle validate --date YYYY-MM-DD [--revision N] [--json]`
 - 当前主要产物：
@@ -124,6 +124,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 ## 守则
 
 - **修复 Bug 必须加测试**：任何 Bug 修复代码变更必须附带对应的回归测试，覆盖该 Bug 的核心场景（成功路径+失败路径），确保同类问题不再复现。
+- **默认测试预算 2 分钟**：本仓库的默认本地测试循环应尽量控制在 2 分钟内；超过这个预算的用例应视为慢测，默认不进入日常门禁，必要时单独运行。
 - 默认保持兼容输出适配器可用，除非当前计划明确要求迁移或删除。
 - 不把临时执行总结、重复进度报告新增为长期文档；稳定事实进入 `architecture.md`，版本事实进入 `history.md`。
 

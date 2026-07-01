@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信息整合预览</title>
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/synthesis.css">
+</head>
+<body>
+    <div class="synthesis-shell">
+        <header class="synthesis-header">
+            <div>
+                <p class="eyebrow">Synthesis Pack</p>
+                <h1>📦 信息整合预览</h1>
+                <p id="packMeta" class="pack-meta">正在读取整合包...</p>
+            </div>
+            <nav class="page-nav">
+                <a href="/" class="nav-link">← 返回工作台</a>
+                <a href="/presentation" class="nav-link secondary">进入演示策划 →</a>
+            </nav>
+        </header>
+
+        <main id="synthesisRoot" class="synthesis-content" aria-live="polite">
+            <section class="state-card loading-state">
+                <div class="spinner"></div>
+                <h2>正在加载信息整合包</h2>
+                <p>读取主题、关键事实、未解问题和证据链。</p>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="/static/js/pages/synthesis.js"></script>
+</body>
+</html>

@@ -54,13 +54,6 @@ def get_route_handler(method: str, path: str) -> str | None:
     """Look up the handler method name for a method+path combination.
 
     Exact match first, then prefix match. Returns None if no match found.
-
-    Args:
-        method: HTTP method.
-        path: Full request path.
-
-    Returns:
-        Handler method name, or None.
     """
     method_upper = method.upper()
     path_base = path.split("?")[0]
@@ -82,10 +75,7 @@ def get_route_handler(method: str, path: str) -> str | None:
 
 
 def needs_full_path(method: str, path: str) -> bool:
-    """Check if the matched handler needs the full request path.
-
-    Returns True for PREFIX-matched routes (the handler parses the URL itself).
-    """
+    """Check if the matched handler needs the full request path."""
     method_upper = method.upper()
     path_base = path.split("?")[0]
     routes = _ROUTES.get(method_upper, {})
@@ -105,6 +95,7 @@ def register_routes(app: Any, context: Any) -> None:
     """Register all API routes with the application."""
     from news_from_ai.serve.api.audio import register_audio_routes
     from news_from_ai.serve.api.handoff import register_handoff_routes
+    from news_from_ai.serve.api.pages import register_page_routes
     from news_from_ai.serve.api.pipeline import register_pipeline_routes
     from news_from_ai.serve.api.ppt_project import register_ppt_project_routes
     from news_from_ai.serve.api.presentation import register_presentation_routes
@@ -124,9 +115,9 @@ def register_routes(app: Any, context: Any) -> None:
     register_handoff_routes(app, context)
     register_settings_routes(app, context)
     register_synthesis_routes(app, context)
+    register_page_routes(app, context)
 
-    logger.info("All API routes registered (%d total)",
-                 sum(len(r) for r in _ROUTES.values()))
+    logger.info("All API routes registered (%d total)", sum(len(r) for r in _ROUTES.values()))
 
 
 def clear_routes() -> None:
