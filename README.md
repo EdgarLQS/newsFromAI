@@ -3,6 +3,7 @@
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
 > 当前状态：`v0.23` 已将信息整合预览拆为独立 `/synthesis` 页面，并收口根工作台的重复详情区域；`v0.22` 的 `materials_bundle.v1` 继续作为稳定材料层保留。
+> 当前计划：`v0.24` 将从采集到 Markdown Deck 建立端到端内容质量闭环，重点解决标签主题过碎、重复正文、低信息密度和占位结论。
 
 ## 快速入口
 
@@ -10,6 +11,7 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
+- v0.24 实施计划：[docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md](docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md)
 - v0.23 实施计划：[docs/2026-07-01-v0.23-synthesis-preview-page-plan.md](docs/2026-07-01-v0.23-synthesis-preview-page-plan.md)
 - v0.22 实施计划：[docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md](docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md)
 - v0.21 实施计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)

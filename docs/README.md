@@ -10,6 +10,10 @@
 - [history.md](history.md)
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
+- [2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md](2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md)
+  - 用途：v0.24 从采集、整理、本地化、筛选、信息整合到 Markdown Deck 的端到端内容质量闭环实施依据。
+  - 适用场景：确认新闻主线归并、分析层生成、页面密度规划、编辑质量门禁和黄金样本验收标准。
+
 - [2026-07-01-v0.23-synthesis-preview-page-plan.md](2026-07-01-v0.23-synthesis-preview-page-plan.md)
   - 用途：v0.23 信息整合预览独立页、工作台两栏收口和生成后自动跳转的实施依据。
   - 适用场景：确认 `/synthesis` 页面职责、根工作台删除重复详情后的边界、失败状态和浏览器验收标准。
@@ -89,7 +93,7 @@
 1. `README.md`
 2. `CLAUDE.md`
 3. `docs/architecture.md`
-4. `docs/2026-07-01-v0.23-synthesis-preview-page-plan.md`
+4. `docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md`
 5. `docs/history.md`
 
 ## 维护规则

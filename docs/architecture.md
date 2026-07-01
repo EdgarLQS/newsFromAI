@@ -88,9 +88,9 @@
 
 ## 页面职责与下一迭代边界
 
-当前根工作台 `/` 同时承载候选筛选、生成信息整合包和内嵌预览；`/presentation` 承载演示策划与交接产物审核；`/production` 是冻结兼容入口。
+当前根工作台 `/` 负责候选筛选与生成信息整合包；只读 `/synthesis` 负责整合包预览；`/presentation` 承载演示策划与交接产物审核；`/production` 是冻结兼容入口。
 
-已批准的 v0.23 计划将保持数据与 API 契约不变，只调整 Web 页面职责：根工作台收口为筛选和生成入口，新增只读 `/synthesis` 作为信息整合包独立预览页，生成成功后自动跳转。该页面在实现并验收前不视为当前可用能力。
+v0.24 将保持现有页面、文件、generation ID、revision、Handoff、Manifest 和 Bundle 权威契约不变，集中改进从采集到 Markdown Deck 的内容质量：Synthesis 从标签分组升级为新闻主线归并，Presentation 根据内容密度规划页序，并在 finalize/export 前阻断重复句、占位文本、空洞结论和无证据 claim。
 
 ## Presentation 与 Handoff API
 
