@@ -2,7 +2,7 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.22` 已在 `materials_manifest.v1` 之上新增可复现、可校验、可由下游消费样板读取的 `materials_bundle.v1`；旧 `/production` 继续保持冻结兼容入口，不承载新功能。
+> 当前状态：`v0.22` 已在 `materials_manifest.v1` 之上新增可复现、可校验、可由下游消费样板读取的 `materials_bundle.v1`；下一迭代 v0.23 计划将信息整合预览拆为独立 `/synthesis` 页面，并收口根工作台的重复详情区域。
 
 ## 快速入口
 
@@ -10,6 +10,7 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
+- v0.23 实施计划：[docs/2026-07-01-v0.23-synthesis-preview-page-plan.md](docs/2026-07-01-v0.23-synthesis-preview-page-plan.md)
 - v0.22 实施计划：[docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md](docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md)
 - v0.21 实施计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)
 - v0.20 实施计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)

@@ -86,6 +86,12 @@
 11. 导出 Materials Bundle，形成可复现、可校验、可由下游样板读取的完整材料包索引。
 12. 如需沿用旧流程，可进入 `/production` 或相关输出适配器。
 
+## 页面职责与下一迭代边界
+
+当前根工作台 `/` 同时承载候选筛选、生成信息整合包和内嵌预览；`/presentation` 承载演示策划与交接产物审核；`/production` 是冻结兼容入口。
+
+已批准的 v0.23 计划将保持数据与 API 契约不变，只调整 Web 页面职责：根工作台收口为筛选和生成入口，新增只读 `/synthesis` 作为信息整合包独立预览页，生成成功后自动跳转。该页面在实现并验收前不视为当前可用能力。
+
 ## Presentation 与 Handoff API
 
 ```text
@@ -163,3 +169,4 @@ POST /api/presentation/export/handoff          -> handoff.py
 - 浏览器真实验收依赖可用的 Playwright runtime；v0.20 已把 runtime 安装、本地服务启动和 `npm test` 纳入 CI。
 - Materials Bundle 已覆盖结构化主线材料索引；网页全文、图片二进制和真实远程资源快照仍属于后续独立规划。
 - `/presentation` 尚未接入 Materials Bundle 导出 API/UI，浏览器验收需在后续版本补齐。
+- 根工作台的信息详情与整合预览目前仍共用右侧面板；v0.23 将删除重复详情展示并把整合预览迁移到独立只读页面。
