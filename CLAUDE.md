@@ -132,6 +132,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 ## 文档入口
 
 - 架构与当前事实：`docs/architecture.md`
+- 当前唯一实施计划：`docs/plan.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
 - 旧计划稿如需查看，优先从 git 历史恢复

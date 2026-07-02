@@ -10,6 +10,7 @@
 - 协作上下文：[CLAUDE.md](CLAUDE.md)
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
+- 当前计划：[docs/plan.md](docs/plan.md)
 - 版本历史：[docs/history.md](docs/history.md)
 
 ## 数据流
