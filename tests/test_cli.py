@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-from news_from_ai.cli import main
+from news_from_ai.cli import handle_mcp, main
 from news_from_ai.models.raw import RawItem
 
 
@@ -25,37 +25,57 @@ def test_render_output_accepts_downloaded_selected_path(fixture_dir, tmp_path) -
 
 
 def test_daily_auto_generates_full_output(monkeypatch, tmp_path) -> None:
-    def fake_collect_rss(config, runtime_db):  # noqa: ANN001
-        return [
-            RawItem(
-                source_id="techcrunch-ai",
-                source_name="TechCrunch AI",
-                source_type="rss",
-                source_tier="core",
-                title="OpenAI launches GPT-5",
-                summary="OpenAI announced a new model.",
-                url="https://example.com/openai-gpt5",
-                published_at="2026-06-23T08:00:00Z",
-                crawled_at="2026-06-23T10:00:00Z",
-                lang="en",
-            )
-        ]
+    class FakeRssAdapter:
+        source_type = "rss"
 
-    monkeypatch.setattr("news_from_ai.cli.collect_rss", fake_collect_rss)
+        @staticmethod
+        def collect(config, runtime_db):
+            return [
+                RawItem(
+                    source_id="techcrunch-ai",
+                    source_name="TechCrunch AI",
+                    source_type="rss",
+                    source_tier="core",
+                    title="OpenAI launches GPT-5",
+                    summary="OpenAI announced a new model.",
+                    url="https://example.com/openai-gpt5",
+                    published_at="2026-06-23T08:00:00Z",
+                    crawled_at="2026-06-23T10:00:00Z",
+                    lang="en",
+                )
+            ]
 
-    exit_code = main(
-        [
-            "--root",
-            str(tmp_path),
-            "daily",
-            "--date",
-            "2026-06-23",
-            "--mode",
-            "auto",
-            "--count",
-            "8",
-        ]
-    )
+    class FakeApiAdapter:
+        @staticmethod
+        def collect(config, runtime_db):
+            return []
+
+    import news_from_ai.acquisition.adapter as adapter_mod
+
+    original_rss = adapter_mod._adapters.get("rss")
+    original_api = adapter_mod._adapters.get("api")
+    try:
+        adapter_mod._adapters["rss"] = FakeRssAdapter
+        if "api" in adapter_mod._adapters:
+            adapter_mod._adapters["api"] = FakeApiAdapter
+        exit_code = main(
+            [
+                "--root",
+                str(tmp_path),
+                "daily",
+                "--date",
+                "2026-06-23",
+                "--mode",
+                "auto",
+                "--count",
+                "8",
+            ]
+        )
+    finally:
+        if original_rss:
+            adapter_mod._adapters["rss"] = original_rss
+        if original_api:
+            adapter_mod._adapters["api"] = original_api
 
     assert exit_code == 0
     assert (tmp_path / "output" / "2026-06-23" / "selected.json").exists()
@@ -76,6 +96,21 @@ def test_schedule_status_is_safe_when_not_installed(monkeypatch, tmp_path, capsy
     output = capsys.readouterr().out
     assert "未安装" in output
     mock_backend.status.assert_called_once()
+
+
+def test_handle_mcp_uses_configured_root_without_stdout(monkeypatch, tmp_path, capsys) -> None:
+    called: dict[str, str] = {}
+
+    def fake_run_mcp_server(*, root: str) -> None:
+        called["root"] = root
+
+    monkeypatch.setattr("news_from_ai.mcp.server.run_mcp_server", fake_run_mcp_server)
+
+    handle_mcp({"_config_path": str(tmp_path / "config.yaml")}, root=str(tmp_path))
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert called["root"] == str(tmp_path)
 
 
 # --- v0.5.1: sources validate CLI 测试 ---

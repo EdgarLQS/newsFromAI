@@ -5,6 +5,7 @@ import { showToast } from "../core/toast.js";
 const state = {
   pipeline: { status: "idle", step: null, error: null, message: null },
   candidate: { loading: false, data: null },
+  trend: { loading: false, data: null, filter: "all" },
   selection: { items: new Set() },
   decisions: null,
   filters: { category: "all", tag: "all", interest: "all", source: "all", status: "all" },
@@ -17,6 +18,7 @@ let synthesisPollingTimer = null;
 export default function init() {
   bindEvents();
   loadCandidate();
+  loadTrendIndex();
   loadStatus();
   startPolling();
   loadModelConfig();
@@ -70,6 +72,19 @@ function bindEvents() {
   bindFilterGroup("sourceFilters", "source", "source");
   bindFilterGroup("interestFilters", "interest", "interest");
   bindFilterGroup("statusFilters", "status", "status");
+
+  const trendFilters = document.getElementById("trendFilters");
+  if (trendFilters) {
+    trendFilters.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-trend-filter]");
+      if (!button) return;
+      state.trend.filter = button.dataset.trendFilter || "all";
+      trendFilters.querySelectorAll(".trend-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn === button);
+      });
+      renderTrendCard();
+    });
+  }
 }
 
 function bindFilterGroup(containerId, stateKey, datasetKey) {
@@ -125,6 +140,7 @@ async function loadStatus() {
       localized_candidate_json: "statusLocalized",
       selected_json: "statusSelected",
       synthesis_pack_json: "statusSynthesis",
+      trend_index_json: "statusTrend",
     };
     for (const [key, id] of Object.entries(mapping)) {
       const element = document.getElementById(id);
@@ -147,6 +163,9 @@ async function loadStatus() {
     }
 
     setSynthesisButtonState(!!artifacts.selected_json);
+    if (artifacts.trend_index_json && !state.trend.data && !state.trend.loading) {
+      loadTrendIndex();
+    }
     updateTaskStatus(data.task || {});
   } catch (err) {
     console.error("Failed to load status:", err);
@@ -242,6 +261,25 @@ async function loadModelConfig() {
   }
 }
 
+async function loadTrendIndex() {
+  if (state.trend.loading) return;
+  state.trend.loading = true;
+  renderTrendCard();
+
+  try {
+    const data = await apiGet("/api/trend");
+    state.trend.data = data;
+  } catch (err) {
+    if (!err.message?.includes("404")) {
+      console.error("Failed to load trend index:", err);
+    }
+    state.trend.data = null;
+  } finally {
+    state.trend.loading = false;
+    renderTrendCard();
+  }
+}
+
 function makeLine(prefix, value, emphasize = false) {
   const row = document.createElement("div");
   if (prefix) row.append(document.createTextNode(`${prefix} `));
@@ -261,6 +299,62 @@ function makeLine(prefix, value, emphasize = false) {
     row.style.fontSize = "0.85em";
   }
   return row;
+}
+
+function renderTrendCard() {
+  const summary = document.getElementById("trendSummary");
+  const list = document.getElementById("trendList");
+  const card = document.getElementById("trendCard");
+  if (!summary || !list || !card) return;
+
+  card.style.display = "block";
+  const data = state.trend.data;
+
+  if (state.trend.loading) {
+    summary.textContent = "加载中...";
+    list.innerHTML = "";
+    return;
+  }
+
+  if (!data || !Array.isArray(data.clusters)) {
+    summary.innerHTML = "<div>还没有趋势索引，先运行 `trend` 命令。</div>";
+    list.innerHTML = "";
+    return;
+  }
+
+  const summaryData = data.summary || {};
+  summary.innerHTML = `
+    <div>日期：${escapeHtml(data.date || "")}，共 ${escapeHtml(String(summaryData.total || 0))} 个集群</div>
+    <div>新出现 ${escapeHtml(String(summaryData.emerging || 0))}，升温 ${escapeHtml(String(summaryData.rising || 0))}，稳定 ${escapeHtml(String(summaryData.steady || 0))}，回落 ${escapeHtml(String(summaryData.cooling || 0))}</div>
+  `;
+
+  const clusters = data.clusters.filter((cluster) => {
+    if (state.trend.filter === "all") return true;
+    return cluster.trend_state === state.trend.filter;
+  });
+  list.innerHTML = clusters.length
+    ? clusters.map(renderTrendCluster).join("")
+    : "<div style='color: #64748b;'>当前筛选下没有趋势条目。</div>";
+}
+
+function renderTrendCluster(cluster) {
+  const counts = Array.isArray(cluster.daily_counts)
+    ? cluster.daily_counts
+        .map((entry) => `${escapeHtml(entry.day || "")}: ${escapeHtml(String(entry.mentions ?? 0))}`)
+        .join(" · ")
+    : "";
+  return `
+    <div class="trend-item">
+      <div class="trend-item-top">
+        <div>
+          <div class="trend-item-title">${escapeHtml(cluster.subject || cluster.cluster_id || "")}</div>
+          <div class="trend-item-meta">${escapeHtml(cluster.trend_state || "")} · 分数 ${escapeHtml(String(cluster.trend_score ?? 0))} · 来源 ${escapeHtml(String(cluster.source_count ?? 0))}</div>
+        </div>
+        <div class="trend-item-meta">${escapeHtml(String(cluster.interest_score ?? 0))}</div>
+      </div>
+      <div class="trend-item-meta" style="margin-top: 8px;">${escapeHtml(counts)}</div>
+    </div>
+  `;
 }
 
 function disableWriteButtons(disabled) {

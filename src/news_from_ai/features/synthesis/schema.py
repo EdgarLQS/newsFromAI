@@ -185,6 +185,11 @@ class KeyFact:
     source_item_id: str
     source_url: str = ""
     confidence: str = "medium"
+    # v0.27 research quality fields (backward-compatible)
+    verification_status: str = "unverified"  # verified / unverified / contradicted
+    source_names: list[str] = field(default_factory=list)
+    evidence_excerpts: list[str] = field(default_factory=list)
+    evidence_urls: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -197,6 +202,10 @@ class KeyFact:
             source_item_id=data["source_item_id"],
             source_url=data.get("source_url", ""),
             confidence=data.get("confidence", "medium"),
+            verification_status=data.get("verification_status", "unverified"),
+            source_names=data.get("source_names", []),
+            evidence_excerpts=data.get("evidence_excerpts", []),
+            evidence_urls=data.get("evidence_urls", []),
         )
 
 
@@ -219,6 +228,10 @@ class SynthesisTopic:
     risks: list[str] = field(default_factory=list)
     opportunities: list[str] = field(default_factory=list)
     watch_items: list[str] = field(default_factory=list)
+    # v0.27 research quality fields (backward-compatible)
+    evidence_coverage: float = 0.0  # 0.0-1.0, fraction of facts with >=2 sources
+    independent_source_count: int = 0
+    conflicting_claims: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -237,6 +250,9 @@ class SynthesisTopic:
             "risks": self.risks,
             "opportunities": self.opportunities,
             "watch_items": self.watch_items,
+            "evidence_coverage": self.evidence_coverage,
+            "independent_source_count": self.independent_source_count,
+            "conflicting_claims": self.conflicting_claims,
         }
 
     @classmethod
@@ -257,6 +273,11 @@ class SynthesisTopic:
             risks=data.get("risks", []),
             opportunities=data.get("opportunities", []),
             watch_items=data.get("watch_items", []),
+            evidence_coverage=float(data.get("evidence_coverage", 0.0)),
+            independent_source_count=int(
+                data.get("independent_source_count", 0)
+            ),
+            conflicting_claims=data.get("conflicting_claims", []),
         )
 
 

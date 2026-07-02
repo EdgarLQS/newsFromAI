@@ -69,6 +69,9 @@ def curate_raw_items(
             freshness=freshness,
             multi_sources=multi_sources,
             summary=primary.summary,
+            # v0.26: basic trend/interest from cluster metadata
+            trend_score=_compute_trend_score(event_status, repeat_count),
+            interest_score=_compute_interest_score(repeat_count, len(multi_sources)),
         )
         candidates.append(
             CandidateItem(
@@ -194,3 +197,26 @@ def _published_timestamp(value: str) -> float:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed.timestamp()
+
+
+def _compute_trend_score(event_status: str, repeat_count: int) -> int:
+    """Compute a basic trend score from available cluster metadata at curation time.
+
+    New events get a small boost; repeated/ongoing events with high mention
+    counts get a larger boost. Range: 0-5.
+    """
+    if event_status == "new_event":
+        return 1
+    if event_status == "ongoing_update":
+        return 2 + min(3, repeat_count)
+    if event_status == "repeated":
+        return 1 + min(2, repeat_count)
+    return 0
+
+
+def _compute_interest_score(repeat_count: int, source_count: int) -> int:
+    """Compute a basic interest score from available metadata.
+
+    Higher repeat counts and more sources = more interesting. Range: 0-5.
+    """
+    return min(5, repeat_count + source_count)

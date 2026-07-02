@@ -43,14 +43,14 @@ def test_production_template_is_frozen_legacy_adapter() -> None:
     assert "/presentation" in html
 
 
-def test_docs_promote_v019_as_current_entry() -> None:
+def test_docs_promote_current_entry() -> None:
     readme = _read("README.md")
     docs_index = _read("docs/README.md")
 
     assert "docs/history.md" in readme
     assert "docs/architecture.md" in readme
     assert "docs/README.md" in readme
-    assert "v0.24" in readme
+    assert "v0.28" in readme
     assert "v0.23" in readme
     assert "architecture.md" in docs_index
     assert "history.md" in docs_index

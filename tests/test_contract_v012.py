@@ -299,7 +299,7 @@ class TestCandidateItemFromDict:
         data = _make_candidate_dict()
         del data["score_breakdown"]
         item = CandidateItem.from_dict(data)
-        assert item.score_breakdown == {} or item.score_breakdown == {"content_quality": 0}
+        assert item.score_breakdown == {"content_quality": 0, "trend": 0, "interest": 0}
 
     def test_repeat_count_double_sign_str_raises(self) -> None:
         """repeat_count 传双符号字符串时抛出 TypeError"""

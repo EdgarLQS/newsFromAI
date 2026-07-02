@@ -4,6 +4,10 @@
 
 ## 主线演进
 
+- v0.28：只读 MCP 查询收口，补齐 `list_dates`、`get_topics`、`search_evidence`、`get_bundle` 和 `get_handoff`；工作台补上跨日趋势只读面板。
+- v0.27：研究质量字段进入 synthesis pack，覆盖证据覆盖率、来源独立性、冲突主张和待确认问题。
+- v0.26：跨日趋势索引落地，新增 `trend_index.json` 与趋势评分。
+- v0.25：Source Adapter 抽象、多源采集和兼容的 `RawItem` 扩展字段落地。
 - v0.24：Synthesis 升级为事件级新闻主线，内容密度规划和编辑质量门禁接入 Markdown Deck；采集、整理、本地化的结构化增强延后。
 - v0.23：根工作台收口为筛选与生成入口，新增只读 `/synthesis` 预览页。
 - v0.22：Materials Bundle 在 Materials Manifest 之上形成可复现、可校验的完整材料包索引。

@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import shutil
+import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,9 +24,11 @@ from pathlib import Path
 from typing import Any
 
 from news_from_ai.features.editorial_quality import (
+    build_evidence_quality_summary,
     candidate_items_to_storyline_topics,
     cross_topic_insights,
     diagnose_raw_items,
+    enhance_topic_evidence,
     recommended_actions,
 )
 from news_from_ai.features.synthesis.schema import (
@@ -241,9 +246,7 @@ class SynthesisService:
             evidence_index = self._build_evidence_index(selected, pack, generation_id)
 
             # Write artifacts
-            self._write_synthesis_pack(pack)
-            self._write_topic_index(topic_index)
-            self._write_evidence_index(evidence_index)
+            self._publish_synthesis_artifacts(pack, topic_index, evidence_index)
 
             # Mark success
             final_state = SynthesisState(
@@ -268,16 +271,16 @@ class SynthesisService:
             )
             self._write_state(failed_state)
 
-            # Try to write partial artifacts
-            try:
-                selected = self._read_selected()
-                pack = self._build_synthesis_pack(selected, generation_id, partial=True)
-                self._write_synthesis_pack(pack)
-                failed_state.status = SYNTHESIS_STATUS_PARTIAL
-                failed_state.message = "部分整合包已生成（降级模式）"
-                self._write_state(failed_state)
-            except Exception:
-                logger.exception("Failed to generate partial pack")
+            if not self._has_existing_synthesis_artifacts():
+                try:
+                    selected = self._read_selected()
+                    pack = self._build_synthesis_pack(selected, generation_id, partial=True)
+                    self._write_synthesis_pack(pack)
+                    failed_state.status = SYNTHESIS_STATUS_PARTIAL
+                    failed_state.message = "部分整合包已生成（降级模式）"
+                    self._write_state(failed_state)
+                except Exception:
+                    logger.exception("Failed to generate partial pack")
 
             return failed_state
 
@@ -495,6 +498,68 @@ class SynthesisService:
         self.paths.ensure_output_dir()
         write_json_atomic(str(self.paths.evidence_index_json), index.to_dict())
 
+    def _publish_synthesis_artifacts(
+        self,
+        pack: SynthesisPack,
+        topic_index: TopicIndex,
+        evidence_index: EvidenceIndex,
+    ) -> None:
+        """Publish the synthesis artifact trio with rollback on failure."""
+        pack_path = self.paths.synthesis_pack_json
+        topic_path = self.paths.topic_index_json
+        evidence_path = self.paths.evidence_index_json
+        backups = {
+            pack_path: self._backup_existing_file(pack_path),
+            topic_path: self._backup_existing_file(topic_path),
+            evidence_path: self._backup_existing_file(evidence_path),
+        }
+        try:
+            self._write_synthesis_pack(pack)
+            self._write_topic_index(topic_index)
+            self._write_evidence_index(evidence_index)
+        except BaseException:
+            self._restore_or_remove(pack_path, backups[pack_path])
+            self._restore_or_remove(topic_path, backups[topic_path])
+            self._restore_or_remove(evidence_path, backups[evidence_path])
+            raise
+        else:
+            for backup in backups.values():
+                self._cleanup_backup(backup)
+
+    def _has_existing_synthesis_artifacts(self) -> bool:
+        return any(
+            path.exists()
+            for path in (
+                self.paths.synthesis_pack_json,
+                self.paths.topic_index_json,
+                self.paths.evidence_index_json,
+            )
+        )
+
+    def _backup_existing_file(self, path: Path) -> Path | None:
+        if not path.exists():
+            return None
+        fd, backup_path_str = tempfile.mkstemp(
+            dir=path.parent,
+            prefix=f".{path.name}.bak.",
+            suffix=".tmp",
+        )
+        os.close(fd)
+        backup_path = Path(backup_path_str)
+        shutil.copy2(path, backup_path)
+        return backup_path
+
+    def _restore_or_remove(self, path: Path, backup: Path | None) -> None:
+        if backup is None:
+            path.unlink(missing_ok=True)
+            return
+        os.replace(backup, path)
+
+    def _cleanup_backup(self, backup: Path | None) -> None:
+        if backup is None:
+            return
+        backup.unlink(missing_ok=True)
+
     # ─── Internal: Build Logic ──────────────────────────────
 
     def _build_synthesis_pack(
@@ -558,6 +623,23 @@ class SynthesisService:
                 )
             )
 
+        # v0.27: enhance each topic with evidence quality metrics
+        source_by_item: dict[str, str] = {
+            item.id: item.source_name for item in selected.items
+        }
+        item_metadata: dict[str, dict[str, Any]] = {
+            item.id: {
+                "source_name": item.source_name,
+                "source_tier": item.source_tier,
+                "tags": item.tags,
+            }
+            for item in selected.items
+        }
+        topics = [
+            enhance_topic_evidence(t, source_by_item, item_metadata)
+            for t in topics
+        ]
+
         fact_count = sum(len(topic.key_facts) for topic in topics)
         open_question_count = sum(len(t.open_questions) for t in topics)
         created_at = _now_iso()
@@ -620,6 +702,10 @@ class SynthesisService:
             )
             <= 1
         )
+        # v0.27: evidence quality metrics
+        evidence_quality = build_evidence_quality_summary(
+            topics, source_by_item
+        )
         return {
             "raw_item_count": raw_count,
             "candidate_item_count": candidate_count,
@@ -627,6 +713,21 @@ class SynthesisService:
             "selected_item_count": len(selected.items),
             "storyline_count": len(topics),
             "single_source_storyline_count": single_source_count,
+            "evidence_coverage": evidence_quality["evidence_coverage"],
+            "evidence_coverage_by_topic": evidence_quality.get(
+                "evidence_coverage_by_topic", {}
+            ),
+            "mean_independent_sources": evidence_quality[
+                "mean_independent_sources"
+            ],
+            "independent_sources_by_topic": evidence_quality.get(
+                "independent_sources_by_topic", {}
+            ),
+            "topics_with_conflicts": evidence_quality["topics_with_conflicts"],
+            "total_conflicts": evidence_quality["total_conflicts"],
+            "conflicts_by_topic": evidence_quality.get(
+                "conflicts_by_topic", {}
+            ),
         }
 
     def _build_topic_index(

@@ -25,6 +25,18 @@ def init_cluster_dbs(seen_db: str | Path, clusters_db: str | Path) -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_hash ON seen_titles(title_hash);
             CREATE INDEX IF NOT EXISTS idx_cluster ON seen_titles(cluster_id);
+            CREATE TABLE IF NOT EXISTS seen_title_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cluster_id TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                source_id TEXT,
+                source_url TEXT,
+                mention_count INTEGER DEFAULT 1
+            );
+            CREATE INDEX IF NOT EXISTS idx_seen_title_events_cluster
+                ON seen_title_events(cluster_id);
+            CREATE INDEX IF NOT EXISTS idx_seen_title_events_day
+                ON seen_title_events(observed_at);
             """
         )
     with connect(clusters_db) as conn:
@@ -127,6 +139,21 @@ def assign_cluster(
                     cluster_id,
                 ),
             )
+        seen.execute(
+            """
+            INSERT INTO seen_title_events (
+                cluster_id, observed_at, source_id, source_url, mention_count
+            )
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                cluster_id,
+                run_date,
+                group.primary.source_id,
+                group.primary.url,
+                len(group.items),
+            ),
+        )
         seen.commit()
 
     with connect(clusters_db) as clusters:

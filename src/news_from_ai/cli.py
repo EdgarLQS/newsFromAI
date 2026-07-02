@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import argparse
 import copy
+import logging
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-from news_from_ai.acquisition.rss_fetcher import collect_rss
+from news_from_ai.acquisition import (
+    hn_fetcher,  # noqa: F401 — ensure adapter registration
+    rss_fetcher,  # noqa: F401 — ensure adapter registration
+)
+from news_from_ai.acquisition.adapter import get_adapter, list_adapters
 from news_from_ai.config.loader import load_config, schedule_daily_time
 from news_from_ai.curation.auto_select import auto_select as build_auto_selection
 from news_from_ai.curation.pipeline import curate_raw_items
@@ -20,6 +26,8 @@ from news_from_ai.rendering.slides import render_slides
 from news_from_ai.scheduling import get_scheduler_backend
 from news_from_ai.storage.json_io import read_json, write_json_atomic
 from news_from_ai.storage.paths import date_paths
+
+logger = logging.getLogger(__name__)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -165,6 +173,17 @@ def main(argv: list[str] | None = None) -> int:
         help="日期，格式 YYYY-MM-DD",
     )
 
+    # v0.26: trend command
+    trend_parser = subparsers.add_parser("trend")
+    trend_parser.add_argument(
+        "--date",
+        default=date.today().isoformat(),
+        help="日期，格式 YYYY-MM-DD",
+    )
+
+    # v0.28: mcp command (read-only MCP server)
+    subparsers.add_parser("mcp")
+
     # v0.14.6: server status/stop commands
     server_parser = subparsers.add_parser("server")
     server_subparsers = server_parser.add_subparsers(
@@ -258,6 +277,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     elif args.command == "doctor":
         handle_doctor(args)
+    elif args.command == "trend":
+        handle_trend(config, paths)
+    elif args.command == "mcp":
+        handle_mcp(config, args.root)
     elif args.command == "run":
         collect(config, paths)
         curate(config, paths)
@@ -271,9 +294,26 @@ def main(argv: list[str] | None = None) -> int:
 
 def collect(config: dict[str, Any], paths: Any) -> None:
     paths.ensure_data_dir()
-    raw_items = collect_rss(config, paths.runtime_db)
+    raw_items: list[RawItem] = []
+    adapter_types = list_adapters()
+    for stype in adapter_types:
+        try:
+            adapter_cls = get_adapter(stype)
+            adapter = adapter_cls()
+            items = adapter.collect(config, paths.runtime_db)
+            raw_items.extend(items)
+        except Exception as exc:
+            logger.warning("适配器采集失败 %s: %s", stype, exc)
+            continue
     write_json_atomic(paths.raw_json, [item.to_dict() for item in raw_items])
-    print(f"采集完成: {paths.raw_json} ({len(raw_items)} 条)")
+    if raw_items:
+        type_counts = ", ".join(
+            f"{stype}={sum(1 for i in raw_items if i.source_type == stype)}"
+            for stype in sorted(set(i.source_type for i in raw_items))
+        )
+        print(f"采集完成: {paths.raw_json} ({len(raw_items)} 条, {type_counts})")
+    else:
+        print(f"采集完成: {paths.raw_json} (0 条)")
 
 
 def curate(config: dict[str, Any], paths: Any) -> None:
@@ -829,6 +869,35 @@ def handle_schedule(args: argparse.Namespace, config: dict[str, Any]) -> None:
     )
     print(f"定时任务已安装: {installed}")
     print(f"每日 {hour:02d}:{minute:02d} 运行，模式: {args.mode}")
+
+
+def handle_mcp(_config: dict[str, Any], root: str) -> None:
+    """Run the read-only MCP server (stdio transport)."""
+    from news_from_ai.mcp.server import run_mcp_server
+
+    print("启动 MCP 服务器（stdio），等待 MCP 客户端连接...", file=sys.stderr)
+    run_mcp_server(root=str(Path(root).resolve()))
+
+
+def handle_trend(config: dict[str, Any], paths: Any) -> None:
+    """Compute trend index for a given date."""
+    from news_from_ai.storage.json_io import write_json_atomic
+    from news_from_ai.trend.compute import compute_trend_index
+
+    paths.ensure_output_dir()
+    trend_index = compute_trend_index(
+        date=paths.date,
+        clusters_db=paths.story_clusters_db,
+        seen_db=paths.seen_titles_db,
+    )
+    write_json_atomic(paths.trend_index_json, trend_index.to_dict())
+    s = trend_index.summary
+    print(f"趋势分析完成: {paths.trend_index_json}")
+    print(f"  共 {s['total']} 个集群:")
+    print(f"    新兴: {s.get('emerging', 0)}")
+    print(f"    升温: {s.get('rising', 0)}")
+    print(f"    稳定: {s.get('steady', 0)}")
+    print(f"    降温: {s.get('cooling', 0)}")
 
 
 def print_next_steps(paths: Any) -> None:

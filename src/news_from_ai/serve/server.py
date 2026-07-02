@@ -906,11 +906,18 @@ def export_ppt_project_task(
 
 def _run_collect(config: dict[str, Any], paths: Any) -> None:
     """执行采集步骤"""
-    from news_from_ai.acquisition.rss_fetcher import collect_rss
+    from news_from_ai.acquisition.adapter import get_adapter, list_adapters
     from news_from_ai.storage.json_io import write_json_atomic
 
     paths.ensure_data_dir()
-    raw_items = collect_rss(config, paths.runtime_db)
+    raw_items = []
+    for source_type in list_adapters():
+        try:
+            adapter_cls = get_adapter(source_type)
+            adapter = adapter_cls()
+            raw_items.extend(adapter.collect(config, paths.runtime_db))
+        except Exception as exc:
+            logger.warning("适配器采集失败 %s: %s", source_type, exc)
     write_json_atomic(paths.raw_json, [item.to_dict() for item in raw_items])
     logger.info(f"采集完成: {paths.raw_json} ({len(raw_items)} 条)")
 

@@ -67,6 +67,7 @@ def build_status_payload(handler: Any) -> dict[str, Any]:
         "synthesis_pack_json": exists("synthesis_pack_json"),
         "topic_index_json": exists("topic_index_json"),
         "evidence_index_json": exists("evidence_index_json"),
+        "trend_index_json": exists("trend_index_json"),
         "synthesis_state_json": exists("synthesis_state_json"),
         "presentation_pack_json": exists("presentation_pack_json"),
         "presentation_pack_state_json": exists("presentation_pack_state_json"),
@@ -103,6 +104,7 @@ def build_status_payload(handler: Any) -> dict[str, Any]:
             artifacts["topic_index_json"],
             artifacts["evidence_index_json"],
         ),
+        "trend": _stage_state(artifacts["trend_index_json"]),
         "presentation": _stage_state(
             artifacts["presentation_pack_json"],
             artifacts["presentation_pack_state_json"],

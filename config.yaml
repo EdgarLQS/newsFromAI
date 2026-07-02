@@ -78,6 +78,16 @@ acquisition:
         url: "https://www.qbitai.com/"
         parse_method: "article_list"
         lang: "zh"
+  api:
+    enabled: true
+    sources:
+      - id: "hacker-news-api"
+        name: "Hacker News API"
+        type: "api"
+        tier: "core"
+        enabled: true
+        lang: "en"
+        max_items: 30
 
 curation:
   cluster_exclusions:

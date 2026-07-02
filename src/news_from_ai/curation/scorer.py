@@ -24,6 +24,8 @@ def score_item(
     freshness: str,
     multi_sources: list[str],
     summary: str = "",
+    trend_score: int | None = None,
+    interest_score: int | None = None,
 ) -> tuple[int, dict[str, int], str]:
     scoring = config.get("curation", {}).get("scoring", {})
     tier_score = scoring.get("tier", {}).get(source_tier, 0)
@@ -47,17 +49,21 @@ def score_item(
     raw_total = tier_score + event_score + multi_score + freshness_score + quality_score
     total = max(0, min(10, raw_total))
     label = "high" if total >= 5 else "medium" if total >= 2 else "low"
-    return (
-        total,
-        {
-            "tier": tier_score,
-            "event": event_score,
-            "multi_source": multi_score,
-            "freshness": freshness_score,
-            "content_quality": quality_score,
-        },
-        label,
-    )
+    breakdown: dict[str, int] = {
+        "tier": tier_score,
+        "event": event_score,
+        "multi_source": multi_score,
+        "freshness": freshness_score,
+        "content_quality": quality_score,
+    }
+
+    # v0.25 optional sub-scores (informational, excluded from total)
+    if trend_score is not None:
+        breakdown["trend"] = trend_score
+    if interest_score is not None:
+        breakdown["interest"] = interest_score
+
+    return total, breakdown, label
 
 
 def _parse_dt(value: str) -> datetime:

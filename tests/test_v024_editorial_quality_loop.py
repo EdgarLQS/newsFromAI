@@ -424,3 +424,18 @@ def test_editorial_warning_does_not_block_quality_gate() -> None:
 
     assert any(issue.severity == "warning" for issue in validation.issues)
     assert validation.is_valid is True
+
+
+def test_editorial_quality_gate_blocks_low_evidence_summary() -> None:
+    synthesis = _pack(_golden_items())
+    synthesis.quality = {
+        "evidence_coverage": 0.25,
+        "topics_with_conflicts": 0,
+        "total_conflicts": 0,
+    }
+    presentation = plan_density_presentation_pack(synthesis)
+
+    validation = validate_editorial_quality(presentation, synthesis)
+
+    assert validation.is_valid is False
+    assert any("low_evidence_coverage" in issue.message for issue in validation.issues)

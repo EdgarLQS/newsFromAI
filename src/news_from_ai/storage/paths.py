@@ -260,6 +260,10 @@ class DatePaths:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 
     @property
+    def trend_index_json(self) -> Path:
+        return self.output_dir / "trend_index.json"
+
+    @property
     def runtime_db(self) -> Path:
         return self.root / "runtime_status.db"
 

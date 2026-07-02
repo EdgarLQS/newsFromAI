@@ -172,13 +172,18 @@ class CandidateItem:
 
         # Collection fields
         data["multi_sources"] = _expect_list_of_str(data["multi_sources"], "multi_sources")
-        data["score_breakdown"] = _expect_dict_str_int(
-            data.get("score_breakdown", {}), "score_breakdown"
-        )
+        sb = data.get("score_breakdown")
+        if sb is None:
+            sb = {}
+        data["score_breakdown"] = _expect_dict_str_int(sb, "score_breakdown")
 
         # Ensure score_breakdown has content_quality
         if "content_quality" not in data["score_breakdown"]:
             data["score_breakdown"]["content_quality"] = 0
+
+        # v0.25 backward compatibility: ensure trend/interest exist (default 0)
+        data["score_breakdown"].setdefault("trend", 0)
+        data["score_breakdown"].setdefault("interest", 0)
 
         # v0.10 material fields
         data["tags"] = _expect_list_of_str(

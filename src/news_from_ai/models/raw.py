@@ -88,6 +88,10 @@ class RawItem:
     content_text: str | None = None
     external_links: list[str] = field(default_factory=list)
     image_candidates: list[dict[str, str]] = field(default_factory=list)
+    # v0.25 multi-source enhancement fields (optional, backward-compatible)
+    source_rank: int | None = None
+    source_heat: float | None = None
+    observed_at: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -105,6 +109,15 @@ class RawItem:
             "image_candidates": [],
         }
         for key, default_value in defaults.items():
+            if key not in data:
+                data[key] = default_value
+        # v0.25 backward compatibility: missing multi-source fields get None
+        v025_defaults: dict[str, Any] = {
+            "source_rank": None,
+            "source_heat": None,
+            "observed_at": None,
+        }
+        for key, default_value in v025_defaults.items():
             if key not in data:
                 data[key] = default_value
         return cls(**data)
@@ -150,6 +163,28 @@ class RawItem:
         # Optional fields
         data["error"] = _expect_str_or_none(data.get("error"), "error")
         data["content_text"] = _expect_str_or_none(data.get("content_text"), "content_text")
+
+        # v0.25 optional multi-source fields — accept int/float/None
+        data.setdefault("source_rank", None)
+        sr = data["source_rank"]
+        if sr is not None and not isinstance(sr, int):
+            try:
+                data["source_rank"] = int(sr)
+            except (ValueError, TypeError):
+                raise TypeError(
+                    f"source_rank: expected int or None, got {type(sr).__name__}"
+                ) from None
+        data.setdefault("source_heat", None)
+        sh = data["source_heat"]
+        if sh is not None and not isinstance(sh, (int, float)):
+            try:
+                data["source_heat"] = float(sh)
+            except (ValueError, TypeError):
+                raise TypeError(
+                    f"source_heat: expected float or None, got {type(sh).__name__}"
+                ) from None
+        data.setdefault("observed_at", None)
+        data["observed_at"] = _expect_str_or_none(data.get("observed_at"), "observed_at")
 
         # List fields — guard against None values from JSON null
         data["authors"] = _expect_list_of_str(

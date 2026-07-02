@@ -488,6 +488,32 @@ def validate_editorial_quality(
                     "slides",
                 )
             )
+        quality = synthesis.quality if isinstance(synthesis.quality, dict) else {}
+        evidence_coverage = quality.get("evidence_coverage")
+        if isinstance(evidence_coverage, (int, float)) and synthesis.topics:
+            if evidence_coverage < 0.5:
+                issues.append(
+                    ValidationIssue(
+                        "error",
+                        f"low_evidence_coverage: {evidence_coverage:.2f}",
+                        "synthesis.quality",
+                    )
+                )
+        topics_with_conflicts = quality.get("topics_with_conflicts")
+        total_conflicts = quality.get("total_conflicts")
+        if (
+            isinstance(topics_with_conflicts, int)
+            and topics_with_conflicts > 0
+            and isinstance(total_conflicts, int)
+            and total_conflicts > 0
+        ):
+            issues.append(
+                ValidationIssue(
+                    "error",
+                    f"unresolved_conflicts: {total_conflicts}",
+                    "synthesis.quality",
+                )
+            )
     has_errors = any(issue.severity == "error" for issue in issues)
     return ValidationResult(
         is_valid=not has_errors,
@@ -544,6 +570,151 @@ def compute_quality_metrics(pack: PresentationPack, synthesis: SynthesisPack) ->
             )
         ),
     )
+
+
+# ─── v0.27 Research Quality Helpers ───────────────────────
+
+
+def compute_evidence_coverage(
+    topic: SynthesisTopic,
+    source_by_item: dict[str, str],
+) -> float:
+    """Compute the fraction of key facts that have >=2 independent sources.
+
+    A fact with multiple source_names or evidence_urls is considered
+    cross-verified. Returns 0.0-1.0.
+    """
+    if not topic.key_facts:
+        return 0.0
+    well_sourced = 0
+    for fact in topic.key_facts:
+        source_count = len(set(fact.source_names)) if fact.source_names else 0
+        url_count = len(set(fact.evidence_urls)) if fact.evidence_urls else 0
+        if source_count >= 2 or url_count >= 2:
+            well_sourced += 1
+    return well_sourced / len(topic.key_facts) if topic.key_facts else 0.0
+
+
+def compute_independent_source_count(
+    topic: SynthesisTopic,
+    source_by_item: dict[str, str],
+) -> int:
+    """Count distinct source names contributing items to a topic."""
+    sources: set[str] = set()
+    for item_id in topic.items:
+        if item_id in source_by_item:
+            sources.add(source_by_item[item_id])
+    for fact in topic.key_facts:
+        for name in fact.source_names:
+            if name:
+                sources.add(name)
+    return len(sources)
+
+
+def detect_conflicting_claims(
+    topic: SynthesisTopic,
+) -> list[str]:
+    """Detect potentially conflicting claims within a topic.
+
+    Looks for contradictory language patterns in fact text and
+    open_questions. Returns a list of conflicting claim descriptions.
+    """
+    conflicts: list[str] = []
+    all_texts = [fact.fact for fact in topic.key_facts] + topic.open_questions
+
+    # Simple contradiction heuristics
+    contradictory_pairs = [
+        ("增长", "下降"), ("增加", "减少"), ("上升", "下降"),
+        ("支持", "反对"), ("通过", "否决"), ("merge", "reject"),
+        ("approve", "deny"), ("accept", "reject"),
+    ]
+    for a, b in contradictory_pairs:
+        has_a = any(a in text for text in all_texts)
+        has_b = any(b in text for text in all_texts)
+        if has_a and has_b:
+            conflicts.append(f"'{a}' vs '{b}' — 发现相反的主张")
+
+    # Confidence diversity: mixed high/low facts may indicate uncertainty
+    confidences = {fact.confidence for fact in topic.key_facts if fact.confidence}
+    if len(confidences) > 1 and "high" in confidences and "low" in confidences:
+        conflicts.append("事实置信度差异大（高/低并存）")
+
+    # Verification diversity: both verified and contradicted facts
+    statuses = {
+        fact.verification_status
+        for fact in topic.key_facts
+        if fact.verification_status and fact.verification_status != "unverified"
+    }
+    if "contradicted" in statuses:
+        conflicts.append("存在被证伪的事实")
+
+    return conflicts
+
+
+def build_evidence_quality_summary(
+    topics: list[SynthesisTopic],
+    source_by_item: dict[str, str],
+) -> dict[str, Any]:
+    """Build a research quality summary from synthesis topics.
+
+    Returns a dict with coverage, source independence, and conflict metrics
+    that can be merged into SynthesisPack.quality.
+    """
+    if not topics:
+        return {"evidence_coverage": 0.0, "mean_independent_sources": 0,
+                "topics_with_conflicts": 0, "total_conflicts": 0}
+
+    coverages = [compute_evidence_coverage(t, source_by_item) for t in topics]
+    source_counts = [compute_independent_source_count(t, source_by_item) for t in topics]
+    conflict_lists = [detect_conflicting_claims(t) for t in topics]
+
+    return {
+        "evidence_coverage": sum(coverages) / len(coverages),
+        "evidence_coverage_by_topic": {
+            t.topic_id: c for t, c in zip(topics, coverages, strict=True)
+        },
+        "mean_independent_sources": sum(source_counts) / len(source_counts),
+        "independent_sources_by_topic": {
+            t.topic_id: s for t, s in zip(topics, source_counts, strict=True)
+        },
+        "topics_with_conflicts": sum(1 for cl in conflict_lists if cl),
+        "total_conflicts": sum(len(cl) for cl in conflict_lists),
+        "conflicts_by_topic": {
+            t.topic_id: cl for t, cl in zip(topics, conflict_lists, strict=True) if cl
+        },
+    }
+
+
+def enhance_topic_evidence(
+    topic: SynthesisTopic,
+    source_by_item: dict[str, str],
+    item_metadata: dict[str, dict[str, Any]],
+) -> SynthesisTopic:
+    """Enrich a SynthesisTopic with evidence quality metrics and per-fact
+    source tracking.
+
+    Populates:
+    - topic.evidence_coverage
+    - topic.independent_source_count
+    - topic.conflicting_claims
+    - fact.source_names (from source items)
+    """
+    # Populate fact-level source_names from item metadata
+    for fact in topic.key_facts:
+        meta = item_metadata.get(fact.source_item_id)
+        if meta and not fact.source_names:
+            source_name = meta.get("source_name", "")
+            if source_name:
+                fact.source_names = [source_name]
+        if meta and not fact.evidence_urls and fact.source_url:
+            fact.evidence_urls = [fact.source_url]
+
+    topic.evidence_coverage = compute_evidence_coverage(topic, source_by_item)
+    topic.independent_source_count = compute_independent_source_count(
+        topic, source_by_item
+    )
+    topic.conflicting_claims = detect_conflicting_claims(topic)
+    return topic
 
 
 def _topic_from_group(

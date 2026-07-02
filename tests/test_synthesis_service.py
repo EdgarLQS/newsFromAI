@@ -344,6 +344,42 @@ class TestSynthesisBuild:
         assert second_state.status == SYNTHESIS_STATUS_READY
         assert second_state.generation_id == first_state.generation_id
 
+    def test_failed_rebuild_preserves_previous_artifacts(self, paths_with_multi_selected) -> None:
+        """A failed publish should leave the previous pack files intact."""
+        paths, items = paths_with_multi_selected
+        service = SynthesisService(paths)
+        first_state = service.build()
+        assert first_state.status == SYNTHESIS_STATUS_READY
+
+        old_pack = paths.synthesis_pack_json.read_bytes()
+        old_topic_index = paths.topic_index_json.read_bytes()
+        old_evidence_index = paths.evidence_index_json.read_bytes()
+
+        updated_items = [
+            _make_item(
+                "item-new-001",
+                title="Different Story",
+                summary="A different summary.",
+                source_name="Different Source",
+                category="new-category",
+                tags=["new"],
+                url="https://example.com/new-story",
+            ),
+        ]
+        _write_json(
+            paths.selected_json,
+            _make_selected_data(items=updated_items, selection_generation_id="sel-test-002"),
+        )
+
+        service._write_evidence_index = MagicMock(side_effect=RuntimeError("boom"))
+
+        failed_state = service.build()
+
+        assert failed_state.status in {SYNTHESIS_STATUS_FAILED, "partial"}
+        assert paths.synthesis_pack_json.read_bytes() == old_pack
+        assert paths.topic_index_json.read_bytes() == old_topic_index
+        assert paths.evidence_index_json.read_bytes() == old_evidence_index
+
     def test_pack_has_summary_counts(self, paths_with_multi_selected) -> None:
         """Pack should have summary counts."""
         paths, items = paths_with_multi_selected
