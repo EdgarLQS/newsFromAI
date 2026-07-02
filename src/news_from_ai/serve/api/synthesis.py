@@ -1,4 +1,4 @@
-"""Synthesis API routes (v0.15).
+"""Synthesis API routes (v0.15~v0.24).
 
 Provides endpoints for managing information integration pack generation:
 - GET  /api/synthesis/state   - current build state
@@ -13,6 +13,7 @@ import logging
 from http import HTTPStatus
 from typing import Any
 
+from news_from_ai.features.editorial_quality import enrich_synthesis_pack
 from news_from_ai.features.synthesis.schema import (
     SYNTHESIS_STATUS_BUILDING,
     SYNTHESIS_STATUS_FAILED,
@@ -25,15 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 def register_synthesis_routes(app: Any, context: Any) -> None:
-    """Register synthesis-related routes.
-
-    Routes:
-    GET  /api/synthesis/state
-    POST /api/synthesis/build
-    GET  /api/synthesis/pack
-    GET  /api/synthesis/topics
-    GET  /api/synthesis/evidence
-    """
+    """Register synthesis-related routes."""
     register_route("GET", "/api/synthesis/state", "_get_synthesis_state_rt")
     register_route("POST", "/api/synthesis/build", "_post_synthesis_build_rt")
     register_route("GET", "/api/synthesis/pack", "_get_synthesis_pack_rt")
@@ -68,7 +61,6 @@ def _handle_post_synthesis_build(handler: Any) -> tuple[int, dict[str, Any] | st
     """POST /api/synthesis/build - trigger synthesis pack build."""
     from news_from_ai.serve.task_state import task_state_manager
 
-    # Acquire write lock directly (no pre-flight check — avoid TOCTOU race)
     if not task_state_manager.try_acquire_write_lock():
         return HTTPStatus.CONFLICT, {"error": "写任务锁已被占用"}
 
@@ -84,10 +76,7 @@ def _handle_post_synthesis_build(handler: Any) -> tuple[int, dict[str, Any] | st
         elif state.status == SYNTHESIS_STATUS_FAILED:
             status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 
-        # Set task_id for update isolation
         task_state_manager.set_task_id("synthesis-build")
-
-        # Update task state using keyword args
         task_state_manager.update(
             status="success" if state.status == SYNTHESIS_STATUS_READY else state.status,
             step="synthesis",
@@ -121,7 +110,9 @@ def _handle_get_synthesis_pack(handler: Any) -> tuple[int, dict[str, Any] | str]
                 },
                 "message": "无信息整合包，请先生成",
             }
-        return HTTPStatus.OK, pack.to_dict()
+        data = pack.to_dict()
+        data.update(enrich_synthesis_pack(pack))
+        return HTTPStatus.OK, data
     except Exception as e:
         logger.exception("Failed to get synthesis pack: %s", e)
         return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}

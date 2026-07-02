@@ -9,6 +9,7 @@ It supports:
 - Graceful degradation: LLM failure does not block pack generation
 - Full traceability: each fact links back to source_item_id or source_url
 """
+
 from __future__ import annotations
 
 import json
@@ -19,6 +20,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from news_from_ai.features.editorial_quality import (
+    candidate_items_to_storyline_topics,
+    cross_topic_insights,
+    diagnose_raw_items,
+    recommended_actions,
+)
 from news_from_ai.features.synthesis.schema import (
     SYNTHESIS_GENERATION_ID_PREFIX,
     SYNTHESIS_STATUS_BUILDING,
@@ -149,8 +156,15 @@ class SynthesisService:
                     synthesis_prefs = data.get("synthesis", {})
                     if isinstance(synthesis_prefs, dict):
                         return SynthesisConfig.from_dict(synthesis_prefs)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to load synthesis config: %s", e)
         return SynthesisConfig()
 
@@ -168,8 +182,15 @@ class SynthesisService:
                 data = read_json(str(state_path))
                 if isinstance(data, dict):
                     return SynthesisState.from_dict(data)
-            except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+            except (
+                FileNotFoundError,
+                PermissionError,
+                OSError,
+                ValueError,
+                TypeError,
+                KeyError,
+                json.JSONDecodeError,
+            ) as e:
                 logger.warning("Failed to read synthesis state, inferring: %s", e)
 
         # Infer state from artifacts
@@ -193,8 +214,10 @@ class SynthesisService:
         previous_state = self.get_state()
         current_selection_id = self._read_selection_generation_id()
 
-        if (previous_state.status == SYNTHESIS_STATUS_READY
-                and previous_state.selection_generation_id == current_selection_id):
+        if (
+            previous_state.status == SYNTHESIS_STATUS_READY
+            and previous_state.selection_generation_id == current_selection_id
+        ):
             # Already built with same selection version — return as-is
             return previous_state
 
@@ -215,7 +238,7 @@ class SynthesisService:
             # Build the three artifacts
             pack = self._build_synthesis_pack(selected, generation_id)
             topic_index = self._build_topic_index(selected, pack, generation_id)
-            evidence_index = self._build_evidence_index(selected, generation_id)
+            evidence_index = self._build_evidence_index(selected, pack, generation_id)
 
             # Write artifacts
             self._write_synthesis_pack(pack)
@@ -228,8 +251,7 @@ class SynthesisService:
                 generation_id=generation_id,
                 selection_generation_id=current_selection_id,
                 message=(
-                    f"整合包已生成: {len(pack.topics)} 个主题"
-                    f", {len(evidence_index.facts)} 个事实"
+                    f"整合包已生成: {len(pack.topics)} 个主题, {len(evidence_index.facts)} 个事实"
                 ),
                 completed_at=_now_iso(),
             )
@@ -267,8 +289,15 @@ class SynthesisService:
             data = read_json(str(self.paths.synthesis_pack_json))
             if isinstance(data, dict):
                 return SynthesisPack.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read synthesis pack: %s", e)
         return None
 
@@ -280,8 +309,15 @@ class SynthesisService:
             data = read_json(str(self.paths.topic_index_json))
             if isinstance(data, dict):
                 return TopicIndex.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read topic index: %s", e)
         return None
 
@@ -293,8 +329,15 @@ class SynthesisService:
             data = read_json(str(self.paths.evidence_index_json))
             if isinstance(data, dict):
                 return EvidenceIndex.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read evidence index: %s", e)
         return None
 
@@ -313,8 +356,15 @@ class SynthesisService:
             data = read_json(str(self.paths.selected_json))
             if isinstance(data, dict):
                 return _get_selection_generation_id(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError):
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ):
             pass
         return ""
 
@@ -333,8 +383,15 @@ class SynthesisService:
             data = read_json(str(self.paths.localized_candidate_json))
             if isinstance(data, dict):
                 return CandidateFile.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read localized_candidate.json: %s", e)
         return None
 
@@ -346,8 +403,15 @@ class SynthesisService:
             data = read_json(str(self.paths.candidate_json))
             if isinstance(data, dict):
                 return CandidateFile.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read candidate.json: %s", e)
         return None
 
@@ -399,8 +463,15 @@ class SynthesisService:
             data = read_json(str(self.paths.synthesis_pack_json))
             if isinstance(data, dict):
                 return data.get("selection_generation_id", "")
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError):
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ):
             pass
         return ""
 
@@ -462,117 +533,32 @@ class SynthesisService:
                 },
             )
 
-        # Read localized data for enrichment
+        # Prefer localized candidate content while preserving selected item identity.
         localized = self._read_localized()
         candidate = self._read_candidate()
-
-        # Group items by tags
-        tag_groups: dict[str, list[CandidateItem]] = {}
-        category_groups: dict[str, list[CandidateItem]] = {}
-        uncategorized: list[CandidateItem] = []
-
-        for sel_item in selected.items:
-            item = self._find_item_in_candidate(sel_item.id, localized, candidate) or sel_item
-
-            if item.tags:
-                for tag in item.tags:
-                    tag_groups.setdefault(tag, []).append(item)
-            else:
-                cat = item.category
-                if cat:
-                    category_groups.setdefault(cat, []).append(item)
-                else:
-                    uncategorized.append(item)
-
-        # Build topics from tag groups
-        topics: list[SynthesisTopic] = []
-        all_facts: list[KeyFact] = []
-
-        topic_id_counter = 0
-        max_topics = self._config.max_topics
-        facts_per_topic = self._config.facts_per_topic
-        summary_length = self._config.summary_length
-
-        for tag, tag_items in sorted(tag_groups.items()):
-            if len(topics) >= max_topics:
-                break
-            topic_id_counter += 1
-            topic_id = self._make_topic_id(tag, topic_id_counter)
-            item_ids = [i.id for i in tag_items]
-
-            # Generate key facts from summaries/titles, respecting limits
-            key_facts = self._extract_key_facts(tag_items, all_facts, limit=facts_per_topic)
-
-            summary_text = f"聚合了 {len(tag_items)} 条与「{tag}」相关的信息。"
-            if len(summary_text) > summary_length:
-                summary_text = summary_text[:summary_length]
-
-            topics.append(SynthesisTopic(
-                topic_id=topic_id,
-                title=self._topic_title_from_tag(tag),
-                summary=summary_text,
-                items=item_ids,
-                key_facts=key_facts,
-                open_questions=[],
-                recommended_use=["daily_brief", "research_note"],
-            ))
-
-        # Add category groups if no tags
-        if not tag_groups:
-            for cat, cat_items in sorted(category_groups.items()):
-                if len(topics) >= max_topics:
-                    break
-                topic_id_counter += 1
-                topic_id = f"category-{cat.lower().replace(' ', '-')}-{topic_id_counter}"
-                item_ids = [i.id for i in cat_items]
-                key_facts = self._extract_key_facts(cat_items, all_facts, limit=facts_per_topic)
-
-                summary_text = f"聚合了 {len(cat_items)} 条来自「{cat}」类别的信息。"
-                if len(summary_text) > summary_length:
-                    summary_text = summary_text[:summary_length]
-
-                topics.append(SynthesisTopic(
-                    topic_id=topic_id,
-                    title=cat,
-                    summary=summary_text,
-                    items=item_ids,
-                    key_facts=key_facts,
-                    open_questions=[],
-                    recommended_use=["daily_brief"],
-                ))
-
-        # Add uncategorized items as a single topic
-        if uncategorized and len(topics) < max_topics:
-            topic_id_counter += 1
-            item_ids = [i.id for i in uncategorized]
-            key_facts = self._extract_key_facts(uncategorized, all_facts, limit=facts_per_topic)
-
-            summary_text = f"聚合了 {len(uncategorized)} 条未分类信息。"
-            if len(summary_text) > summary_length:
-                summary_text = summary_text[:summary_length]
-
-            topics.append(SynthesisTopic(
-                topic_id=f"uncategorized-{topic_id_counter}",
-                title="其他信息",
-                summary=summary_text,
-                items=item_ids,
-                key_facts=key_facts,
-                open_questions=[],
-                recommended_use=["daily_brief"],
-            ))
+        resolved_items = [
+            self._find_item_in_candidate(item.id, localized, candidate) or item
+            for item in selected.items
+        ]
+        topics = candidate_items_to_storyline_topics(
+            resolved_items,
+            facts_per_topic=self._config.facts_per_topic,
+        )[: self._config.max_topics]
 
         if not topics:
-            topics.append(SynthesisTopic(
-                topic_id="uncategorized",
-                title="全部已选信息",
-                summary=f"聚合了 {len(selected.items)} 条已选信息。",
-                items=[i.id for i in selected.items],
-                key_facts=[],
-                open_questions=[],
-                recommended_use=["daily_brief"],
-            ))
+            topics.append(
+                SynthesisTopic(
+                    topic_id="uncategorized",
+                    title="全部已选信息",
+                    summary=f"聚合了 {len(selected.items)} 条已选信息。",
+                    items=[i.id for i in selected.items],
+                    key_facts=[],
+                    open_questions=[],
+                    recommended_use=["daily_brief"],
+                )
+            )
 
-        fact_count = len(all_facts)
+        fact_count = sum(len(topic.key_facts) for topic in topics)
         open_question_count = sum(len(t.open_questions) for t in topics)
         created_at = _now_iso()
         source_snapshot = self._build_source_snapshot(
@@ -581,7 +567,7 @@ class SynthesisService:
             now_iso=created_at,
         )
 
-        return SynthesisPack(
+        pack = SynthesisPack(
             date=selected.date,
             generation_id=generation_id,
             selection_generation_id=_get_selection_generation_id(
@@ -595,8 +581,53 @@ class SynthesisService:
                 "item_count": len(selected.items),
                 "fact_count": fact_count,
                 "open_question_count": open_question_count,
+                "storyline_count": len(topics),
             },
+            cross_topic_insights=cross_topic_insights(topics),
+            recommended_actions=recommended_actions(topics),
+            quality=self._build_quality_summary(selected, candidate, topics),
         )
+        return pack
+
+    def _build_quality_summary(
+        self,
+        selected: SelectedFile,
+        candidate: CandidateFile | None,
+        topics: list[SynthesisTopic],
+    ) -> dict[str, Any]:
+        candidate_count = (
+            sum(len(category.items) for category in candidate.categories.values())
+            if candidate is not None
+            else len(selected.items)
+        )
+        raw_count = len(selected.items)
+        duplicate_group_count = 0
+        try:
+            raw_data = read_json(str(self.paths.raw_json))
+            if isinstance(raw_data, dict) and isinstance(raw_data.get("items"), list):
+                diagnostics = diagnose_raw_items(raw_data["items"])
+                raw_count = diagnostics["raw_item_count"]
+                duplicate_group_count = diagnostics["duplicate_group_count"]
+        except (FileNotFoundError, PermissionError, OSError, ValueError, TypeError):
+            pass
+
+        source_by_item = {item.id: item.source_name for item in selected.items}
+        single_source_count = sum(
+            1
+            for topic in topics
+            if len(
+                {source_by_item[item_id] for item_id in topic.items if item_id in source_by_item}
+            )
+            <= 1
+        )
+        return {
+            "raw_item_count": raw_count,
+            "candidate_item_count": candidate_count,
+            "duplicate_group_count": duplicate_group_count,
+            "selected_item_count": len(selected.items),
+            "storyline_count": len(topics),
+            "single_source_storyline_count": single_source_count,
+        }
 
     def _build_topic_index(
         self,
@@ -620,14 +651,16 @@ class SynthesisService:
             # Determine priority based on key_facts count and item count
             priority = self._determine_topic_priority(syn_topic)
 
-            topics.append(TopicEntry(
-                topic_id=syn_topic.topic_id,
-                title=syn_topic.title,
-                item_ids=syn_topic.items,
-                tags=sorted(tags),
-                source_count=len(source_names),
-                priority=priority,
-            ))
+            topics.append(
+                TopicEntry(
+                    topic_id=syn_topic.topic_id,
+                    title=syn_topic.title,
+                    item_ids=syn_topic.items,
+                    tags=sorted(tags),
+                    source_count=len(source_names),
+                    priority=priority,
+                )
+            )
 
         return TopicIndex(
             date=selected.date,
@@ -641,28 +674,30 @@ class SynthesisService:
     def _build_evidence_index(
         self,
         selected: SelectedFile,
+        pack: SynthesisPack,
         generation_id: str,
     ) -> EvidenceIndex:
-        """Build the evidence index from selected items."""
+        """Build evidence entries from the authoritative facts in the pack."""
         facts: list[FactEntry] = []
-
-        for idx, item in enumerate(selected.items):
-            # Use display_summary or summary as the fact excerpt
-            excerpt = item.display_summary or item.summary or ""
-            fact_text = self._make_fact_text(item)
-            if not fact_text:
-                continue
-
-            facts.append(FactEntry(
-                fact_id=_make_fact_id(idx + 1),
-                fact=fact_text,
-                item_id=item.id,
-                source_name=item.source_name,
-                source_url=item.url,
-                excerpt=excerpt[:200],  # Truncate long excerpts
-                published_at=item.published_at,
-                confidence="medium",
-            ))
+        item_map = {item.id: item for item in selected.items}
+        for topic in pack.topics:
+            for key_fact in topic.key_facts:
+                item = item_map.get(key_fact.source_item_id)
+                if item is None:
+                    continue
+                excerpt = item.display_summary or item.summary or ""
+                facts.append(
+                    FactEntry(
+                        fact_id=key_fact.fact_id,
+                        fact=key_fact.fact,
+                        item_id=item.id,
+                        source_name=item.source_name,
+                        source_url=key_fact.source_url or item.url,
+                        excerpt=excerpt[:200],
+                        published_at=item.published_at,
+                        confidence=key_fact.confidence,
+                    )
+                )
 
         return EvidenceIndex(
             date=selected.date,
@@ -681,8 +716,15 @@ class SynthesisService:
             data = read_json(str(self.paths.selected_json))
             if isinstance(data, dict):
                 return data
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError):
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ):
             pass
         return {}
 

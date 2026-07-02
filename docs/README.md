@@ -11,7 +11,7 @@
   - 用途：按版本查看做过什么、为什么这么做、踩过哪些坑、还有什么遗留问题。
 
 - [2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md](2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md)
-  - 用途：v0.24 从采集、整理、本地化、筛选、信息整合到 Markdown Deck 的端到端内容质量闭环实施依据。
+  - 用途：v0.24 Synthesis/Presentation 核心质量闭环的实施依据，并记录延期的上游结构化增强。
   - 适用场景：确认新闻主线归并、分析层生成、页面密度规划、编辑质量门禁和黄金样本验收标准。
 
 - [2026-07-01-v0.23-synthesis-preview-page-plan.md](2026-07-01-v0.23-synthesis-preview-page-plan.md)

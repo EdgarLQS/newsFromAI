@@ -2,8 +2,8 @@
 
 每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
 
-> 当前状态：`v0.23` 已将信息整合预览拆为独立 `/synthesis` 页面，并收口根工作台的重复详情区域；`v0.22` 的 `materials_bundle.v1` 继续作为稳定材料层保留。
-> 当前计划：`v0.24` 将从采集到 Markdown Deck 建立端到端内容质量闭环，重点解决标签主题过碎、重复正文、低信息密度和占位结论。
+> 当前状态：`v0.24` 已将 Synthesis 从标签主题升级为事件级新闻主线，并将内容密度规划与编辑质量门禁接入 Markdown Deck 主流程；采集、整理和本地化层的结构化增强仍待后续迭代。
+> 稳定基础：`v0.23` 的独立 `/synthesis` 页面和 `v0.22` 的 `materials_bundle.v1` 继续保留。
 
 ## 快速入口
 

@@ -2,7 +2,18 @@
 
 本文档按版本记录做过什么、为什么这么做、踩过哪些坑、还剩什么问题。旧的阶段性计划、进度和修复文档已吸收到这里。
 
-当前主线已完成 v0.23 信息整合预览独立页与工作台收口。v0.22 完整 Materials Bundle 后端、CLI、下游消费样板与校验闭环继续保留为上一阶段基础能力。
+当前主线已完成 v0.24 的 Synthesis/Presentation 内容质量核心闭环。采集、整理和本地化层的结构化增强仍待后续迭代；v0.23 的信息整合预览页与 v0.22 的完整 Materials Bundle 继续作为稳定基础能力。
+
+## v0.24 内容质量核心闭环（核心链路已完成）
+
+- SynthesisService 直接生成事件级新闻主线，`synthesis_pack.json`、`topic_index.json` 和 `evidence_index.json` 从同一 Pack 派生。
+- `synthesis_pack.v1` 以兼容可选字段补充主线实体、事件类型、意义、影响对象、风险、机会、观察项、跨主线判断和建议。
+- PresentationService 使用内容密度规划器作为规则主路径，保留用户 intent 配置、LLM 增强与 trace 契约。
+- validate 保持只读；finalize 和 Markdown export 组合执行结构、语义和编辑质量门禁，warning 不作为阻断错误。
+- 编辑门禁覆盖重复标题、重复正文、占位文案、无证据 claim 和主线缺失提示。
+- 回归测试覆盖黄金样本、非黄金样本、同实体不同事件、短中文重复句、schema round-trip、三件套一致性和服务生命周期。
+- 延期项：采集来源诊断的流程展示、整理层近重复关系、本地化事实结构和筛选前质量提示尚未接入主流程。
+- 计划文档：`docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md`。
 
 ## v0.23 信息整合预览独立页与工作台收口（已完成 ✅）
 

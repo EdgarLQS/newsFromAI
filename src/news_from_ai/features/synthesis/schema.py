@@ -211,6 +211,14 @@ class SynthesisTopic:
     key_facts: list[KeyFact] = field(default_factory=list)
     open_questions: list[str] = field(default_factory=list)
     recommended_use: list[str] = field(default_factory=list)
+    importance: str = "medium"
+    primary_entities: list[str] = field(default_factory=list)
+    event_type: str = ""
+    why_it_matters: list[str] = field(default_factory=list)
+    affected_parties: list[str] = field(default_factory=list)
+    risks: list[str] = field(default_factory=list)
+    opportunities: list[str] = field(default_factory=list)
+    watch_items: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -221,6 +229,14 @@ class SynthesisTopic:
             "key_facts": [f.to_dict() for f in self.key_facts],
             "open_questions": self.open_questions,
             "recommended_use": self.recommended_use,
+            "importance": self.importance,
+            "primary_entities": self.primary_entities,
+            "event_type": self.event_type,
+            "why_it_matters": self.why_it_matters,
+            "affected_parties": self.affected_parties,
+            "risks": self.risks,
+            "opportunities": self.opportunities,
+            "watch_items": self.watch_items,
         }
 
     @classmethod
@@ -233,6 +249,14 @@ class SynthesisTopic:
             key_facts=[KeyFact.from_dict(f) for f in data.get("key_facts", [])],
             open_questions=data.get("open_questions", []),
             recommended_use=data.get("recommended_use", []),
+            importance=data.get("importance", "medium"),
+            primary_entities=data.get("primary_entities", []),
+            event_type=data.get("event_type", ""),
+            why_it_matters=data.get("why_it_matters", []),
+            affected_parties=data.get("affected_parties", []),
+            risks=data.get("risks", []),
+            opportunities=data.get("opportunities", []),
+            watch_items=data.get("watch_items", []),
         )
 
 
@@ -270,13 +294,16 @@ class SynthesisPack:
     selection_generation_id: str
     created_at: str
     source_snapshot: SourceSnapshot = field(default_factory=SourceSnapshot)
-    summary: dict[str, int] = field(default_factory=lambda: {
+    summary: dict[str, Any] = field(default_factory=lambda: {
         "topic_count": 0,
         "item_count": 0,
         "fact_count": 0,
         "open_question_count": 0,
     })
     topics: list[SynthesisTopic] = field(default_factory=list)
+    cross_topic_insights: list[str] = field(default_factory=list)
+    recommended_actions: list[str] = field(default_factory=list)
+    quality: dict[str, Any] = field(default_factory=dict)
     schema_version: str = "1.0"
 
     def to_dict(self) -> dict[str, Any]:
@@ -289,6 +316,9 @@ class SynthesisPack:
             "source_snapshot": self.source_snapshot.to_dict(),
             "summary": self.summary,
             "topics": [t.to_dict() for t in self.topics],
+            "cross_topic_insights": self.cross_topic_insights,
+            "recommended_actions": self.recommended_actions,
+            "quality": self.quality,
         }
 
     @classmethod
@@ -304,4 +334,7 @@ class SynthesisPack:
             ),
             summary=data.get("summary", {}),
             topics=[SynthesisTopic.from_dict(t) for t in data.get("topics", [])],
+            cross_topic_insights=data.get("cross_topic_insights", []),
+            recommended_actions=data.get("recommended_actions", []),
+            quality=data.get("quality", {}),
         )

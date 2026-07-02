@@ -90,7 +90,7 @@
 
 当前根工作台 `/` 负责候选筛选与生成信息整合包；只读 `/synthesis` 负责整合包预览；`/presentation` 承载演示策划与交接产物审核；`/production` 是冻结兼容入口。
 
-v0.24 将保持现有页面、文件、generation ID、revision、Handoff、Manifest 和 Bundle 权威契约不变，集中改进从采集到 Markdown Deck 的内容质量：Synthesis 从标签分组升级为新闻主线归并，Presentation 根据内容密度规划页序，并在 finalize/export 前阻断重复句、占位文本、空洞结论和无证据 claim。
+v0.24 在保持现有页面、文件、generation ID、revision、Handoff、Manifest 和 Bundle 权威契约不变的前提下，将 Synthesis 从标签分组升级为新闻主线归并。Presentation 根据内容密度规划页序，并在 validate、finalize 和 export 阶段组合执行结构、语义与编辑质量门禁。
 
 ## Presentation 与 Handoff API
 

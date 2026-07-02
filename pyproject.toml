@@ -1,6 +1,6 @@
 [project]
 name = "news-from-ai"
-version = "0.22.0"
+version = "0.24.0"
 description = "AI information intake, curation, synthesis, presentation planning, and handoff workflow."
 readme = "README.md"
 requires-python = ">=3.12"

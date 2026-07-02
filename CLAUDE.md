@@ -6,9 +6,9 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.23` 已将根工作台收口为筛选与生成入口，并新增只读 `/synthesis` 信息整合预览页。
-- 当前计划：`v0.24` 端到端内容质量闭环，重点从标签主题归并为新闻主线，并补齐分析判断、行动建议与 Markdown Deck 编辑质量门禁。
-- 上一版本：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
+- 当前状态：`v0.24` 已完成 Synthesis/Presentation 核心质量闭环；采集、整理和本地化层的结构化增强仍待后续迭代。
+- 上一版本：`v0.23` 已将根工作台收口为筛选与生成入口，并新增只读 `/synthesis` 信息整合预览页。
+- 稳定材料层：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`、`news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]` 和 `news-ai materials bundle validate --date YYYY-MM-DD [--revision N] [--json]`
 - 当前主要产物：
@@ -134,5 +134,5 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 当前计划：`docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md`
+- 最近完成计划：`docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md`
 - 上一计划：`docs/2026-07-01-v0.23-synthesis-preview-page-plan.md`

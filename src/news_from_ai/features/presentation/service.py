@@ -8,6 +8,7 @@ Service responsibilities:
 5. Stale detection: bind state to synthesis_generation_id
 6. Export: generate Markdown Deck from ready packs (v0.17)
 """
+
 from __future__ import annotations
 
 import json
@@ -20,6 +21,10 @@ from typing import Any
 
 import requests
 
+from news_from_ai.features.editorial_quality import (
+    plan_density_presentation_pack,
+    validate_editorial_quality,
+)
 from news_from_ai.features.presentation.schema import (
     BLOCK_TYPES,
     PRESENTATION_STATUS_DRAFT,
@@ -91,60 +96,89 @@ def validate_structural(pack: PresentationPack) -> ValidationResult:
     issues: list[ValidationIssue] = []
 
     if not pack.pack_id:
-        issues.append(ValidationIssue(
-            severity="error", path="pack_id", message="pack_id is required"))
+        issues.append(
+            ValidationIssue(severity="error", path="pack_id", message="pack_id is required")
+        )
 
     if pack.version != "presentation_pack.v1":
-        issues.append(ValidationIssue(
-            severity="error", path="version",
-            message=f"invalid version: {pack.version}"))
+        issues.append(
+            ValidationIssue(
+                severity="error", path="version", message=f"invalid version: {pack.version}"
+            )
+        )
 
     if not pack.synthesis_generation_id:
-        issues.append(ValidationIssue(
-            severity="error", path="synthesis_generation_id",
-            message="synthesis_generation_id is required"))
+        issues.append(
+            ValidationIssue(
+                severity="error",
+                path="synthesis_generation_id",
+                message="synthesis_generation_id is required",
+            )
+        )
 
     if not isinstance(pack.intent, Intent):
-        issues.append(ValidationIssue(
-            severity="error", path="intent", message="intent is required"))
+        issues.append(
+            ValidationIssue(severity="error", path="intent", message="intent is required")
+        )
 
     if not isinstance(pack.slides, list):
-        issues.append(ValidationIssue(
-            severity="error", path="slides", message="slides must be a list"))
+        issues.append(
+            ValidationIssue(severity="error", path="slides", message="slides must be a list")
+        )
     else:
         seen_ids: set[str] = set()
         for i, slide in enumerate(pack.slides):
             if not slide.slide_id:
-                issues.append(ValidationIssue(
-                    severity="error", path=f"slides[{i}]",
-                    message="slide_id is required"))
+                issues.append(
+                    ValidationIssue(
+                        severity="error", path=f"slides[{i}]", message="slide_id is required"
+                    )
+                )
             elif slide.slide_id in seen_ids:
-                issues.append(ValidationIssue(
-                    severity="error", path=f"slides[{i}].slide_id",
-                    message=f"duplicate slide_id: {slide.slide_id}"))
+                issues.append(
+                    ValidationIssue(
+                        severity="error",
+                        path=f"slides[{i}].slide_id",
+                        message=f"duplicate slide_id: {slide.slide_id}",
+                    )
+                )
             seen_ids.add(slide.slide_id)
 
             if slide.slide_type not in SLIDE_TYPES:
-                issues.append(ValidationIssue(
-                    severity="warning", path=f"slides[{i}].slide_type",
-                    message=f"unknown slide_type: {slide.slide_type}"))
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        path=f"slides[{i}].slide_type",
+                        message=f"unknown slide_type: {slide.slide_type}",
+                    )
+                )
 
             if not isinstance(slide.blocks, list):
-                issues.append(ValidationIssue(
-                    severity="error", path=f"slides[{i}].blocks",
-                    message="blocks must be a list"))
+                issues.append(
+                    ValidationIssue(
+                        severity="error",
+                        path=f"slides[{i}].blocks",
+                        message="blocks must be a list",
+                    )
+                )
             else:
                 for j, block in enumerate(slide.blocks):
                     if not block.block_id:
-                        issues.append(ValidationIssue(
-                            severity="error",
-                            path=f"slides[{i}].blocks[{j}]",
-                            message="block_id is required"))
+                        issues.append(
+                            ValidationIssue(
+                                severity="error",
+                                path=f"slides[{i}].blocks[{j}]",
+                                message="block_id is required",
+                            )
+                        )
                     if block.block_type not in BLOCK_TYPES:
-                        issues.append(ValidationIssue(
-                            severity="warning",
-                            path=f"slides[{i}].blocks[{j}].block_type",
-                            message=f"unknown block_type: {block.block_type}"))
+                        issues.append(
+                            ValidationIssue(
+                                severity="warning",
+                                path=f"slides[{i}].blocks[{j}].block_type",
+                                message=f"unknown block_type: {block.block_type}",
+                            )
+                        )
 
     is_structural_ok = not any(issue.severity == "error" for issue in issues)
     return ValidationResult(
@@ -154,7 +188,9 @@ def validate_structural(pack: PresentationPack) -> ValidationResult:
     )
 
 
-def validate_semantic(pack: PresentationPack, synthesis: SynthesisPack | None = None) -> ValidationResult:  # noqa: E501
+def validate_semantic(
+    pack: PresentationPack, synthesis: SynthesisPack | None = None
+) -> ValidationResult:  # noqa: E501
     """Second-layer validation: slide ordering, evidence links, content limits.
 
     Semantic issues allow saving as draft but prevent finalization.
@@ -162,33 +198,46 @@ def validate_semantic(pack: PresentationPack, synthesis: SynthesisPack | None = 
     issues: list[ValidationIssue] = []
 
     if not pack.slides:
-        issues.append(ValidationIssue(
-            severity="error", path="slides", message="must have at least one slide"))
+        issues.append(
+            ValidationIssue(severity="error", path="slides", message="must have at least one slide")
+        )
         is_semantic_ok = False
         return ValidationResult(is_valid=False, is_semantic_ok=False, issues=issues)
 
     # First slide must be cover
     if pack.slides[0].slide_type != "cover":
-        issues.append(ValidationIssue(
-            severity="warning", path="slides[0].slide_type",
-            message="first slide should be cover"))
+        issues.append(
+            ValidationIssue(
+                severity="warning",
+                path="slides[0].slide_type",
+                message="first slide should be cover",
+            )
+        )
 
     # Slide IDs must be unique
     slide_ids = [s.slide_id for s in pack.slides]
     if len(slide_ids) != len(set(slide_ids)):
-        issues.append(ValidationIssue(
-            severity="error", path="slides", message="slide_id values must be unique"))
+        issues.append(
+            ValidationIssue(
+                severity="error", path="slides", message="slide_id values must be unique"
+            )
+        )
 
     # Claim slides must have evidence
     claim_types = {"insight", "impact", "recommendation"}
     for i, slide in enumerate(pack.slides):
         if slide.slide_type in claim_types:
             if not slide.blocks:
-                issues.append(ValidationIssue(
-                    severity="warning",
-                    path=f"slides[{i}]",
-                    message=f"slide '{slide.slide_id}' ({slide.slide_type}) has no content blocks",
-                ))
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        path=f"slides[{i}]",
+                        message=(
+                            f"slide '{slide.slide_id}' ({slide.slide_type}) "
+                            "has no content blocks"
+                        ),
+                    )
+                )
             else:
                 has_evidence = any(
                     b.evidence_refs
@@ -197,11 +246,13 @@ def validate_semantic(pack: PresentationPack, synthesis: SynthesisPack | None = 
                     for b in slide.blocks
                 )
                 if not has_evidence:
-                    issues.append(ValidationIssue(
-                        severity="error",
-                        path=f"slides[{i}]",
-                        message=f"claim slide '{slide.slide_id}' has no evidence references",
-                    ))
+                    issues.append(
+                        ValidationIssue(
+                            severity="error",
+                            path=f"slides[{i}]",
+                            message=f"claim slide '{slide.slide_id}' has no evidence references",
+                        )
+                    )
 
     # Evidence references must be resolvable if synthesis is provided
     if synthesis is not None:
@@ -212,24 +263,34 @@ def validate_semantic(pack: PresentationPack, synthesis: SynthesisPack | None = 
             for j, block in enumerate(slide.blocks):
                 for ev in block.evidence_refs:
                     if ev not in all_item_ids:
-                        issues.append(ValidationIssue(
-                            severity="warning",
-                            path=f"slides[{i}].blocks[{j}].evidence_refs",
-                            message=f"evidence ref '{ev}' not found in synthesis items",
-                        ))
+                        issues.append(
+                            ValidationIssue(
+                                severity="warning",
+                                path=f"slides[{i}].blocks[{j}].evidence_refs",
+                                message=f"evidence ref '{ev}' not found in synthesis items",
+                            )
+                        )
 
     # Slide count limits
     if len(pack.slides) > 150:
-        issues.append(ValidationIssue(
-            severity="warning", path="slides",
-            message="slide count exceeds 150 — may be too long"))
+        issues.append(
+            ValidationIssue(
+                severity="warning",
+                path="slides",
+                message="slide count exceeds 150 — may be too long",
+            )
+        )
 
     # Title length limits
     for i, slide in enumerate(pack.slides):
         if len(slide.title) > 200:
-            issues.append(ValidationIssue(
-                severity="warning", path=f"slides[{i}].title",
-                message=f"title too long ({len(slide.title)} chars, max 200)"))
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    path=f"slides[{i}].title",
+                    message=f"title too long ({len(slide.title)} chars, max 200)",
+                )
+            )
 
     is_semantic_ok = not any(issue.severity == "error" for issue in issues)
     return ValidationResult(
@@ -239,15 +300,18 @@ def validate_semantic(pack: PresentationPack, synthesis: SynthesisPack | None = 
     )
 
 
-def validate_full(pack: PresentationPack, synthesis: SynthesisPack | None = None) -> ValidationResult:  # noqa: E501
-    """Run both structural and semantic validation, return combined result."""
+def validate_full(
+    pack: PresentationPack, synthesis: SynthesisPack | None = None
+) -> ValidationResult:  # noqa: E501
+    """Run structural, semantic, and editorial validation."""
     struct = validate_structural(pack)
     sem = validate_semantic(pack, synthesis)
-    combined_issues = struct.issues + sem.issues
+    editorial = validate_editorial_quality(pack, synthesis)
+    combined_issues = struct.issues + sem.issues + editorial.issues
     return ValidationResult(
-        is_valid=struct.is_structural_ok and sem.is_semantic_ok,
+        is_valid=(struct.is_structural_ok and sem.is_semantic_ok and editorial.is_valid),
         is_structural_ok=struct.is_structural_ok,
-        is_semantic_ok=sem.is_semantic_ok,
+        is_semantic_ok=sem.is_semantic_ok and editorial.is_semantic_ok,
         issues=combined_issues,
     )
 
@@ -294,44 +358,52 @@ def _build_topics_slides(topics: list[SynthesisTopic], start_index: int = 4) -> 
 
         # Summary paragraph
         if topic.summary:
-            blocks.append(ContentBlock(
-                block_id=_make_block_id(slide_id, 1),
-                block_type="paragraph",
-                content=topic.summary,
-                evidence_refs=topic.items[:3],
-            ))
+            blocks.append(
+                ContentBlock(
+                    block_id=_make_block_id(slide_id, 1),
+                    block_type="paragraph",
+                    content=topic.summary,
+                    evidence_refs=topic.items[:3],
+                )
+            )
 
         # Key facts as bullets
         for fact_idx, fact in enumerate(topic.key_facts, start=2):
-            blocks.append(ContentBlock(
-                block_id=_make_block_id(slide_id, fact_idx),
-                block_type="bullets",
-                content=fact.fact,
-                items=[fact.fact],
-                evidence_refs=[fact.source_item_id] if fact.source_item_id else [],
-            ))
+            blocks.append(
+                ContentBlock(
+                    block_id=_make_block_id(slide_id, fact_idx),
+                    block_type="bullets",
+                    content=fact.fact,
+                    items=[fact.fact],
+                    evidence_refs=[fact.source_item_id] if fact.source_item_id else [],
+                )
+            )
 
         # Open questions as quote if present
         if topic.open_questions:
             q_idx = len(blocks) + 1
             for q in topic.open_questions:
-                blocks.append(ContentBlock(
-                    block_id=_make_block_id(slide_id, q_idx),
-                    block_type="quote",
-                    content=q,
-                ))
+                blocks.append(
+                    ContentBlock(
+                        block_id=_make_block_id(slide_id, q_idx),
+                        block_type="quote",
+                        content=q,
+                    )
+                )
                 q_idx += 1
 
-        slides.append(Slide(
-            slide_id=slide_id,
-            slide_type="insight",
-            title=topic.title,
-            subtitle="",
-            blocks=blocks,
-            visual_brief=f"Data visualization or key metrics for {topic.title}",
-            notes="",
-            has_evidence=bool(topic.key_facts),
-        ))
+        slides.append(
+            Slide(
+                slide_id=slide_id,
+                slide_type="insight",
+                title=topic.title,
+                subtitle="",
+                blocks=blocks,
+                visual_brief=f"Data visualization or key metrics for {topic.title}",
+                notes="",
+                has_evidence=bool(topic.key_facts),
+            )
+        )
     return slides
 
 
@@ -351,71 +423,76 @@ def plan_by_rule(synthesis_pack: SynthesisPack) -> PresentationPack:
 
     # 1. Cover slide
     cover_id = _make_slide_id(1)
-    slides.append(Slide(
-        slide_id=cover_id,
-        slide_type="cover",
-        title="AI 资讯日报",
-        subtitle=f"{synthesis_pack.date} · AI 资讯整合",
-        blocks=[
-            ContentBlock(
-                block_id=_make_block_id(cover_id, 1),
-                block_type="paragraph",
-                content=(
-                    f"{synthesis_pack.summary.get('topic_count', 0)} 个主题，"
-                    f"{synthesis_pack.summary.get('fact_count', 0)} 个关键事实"
+    slides.append(
+        Slide(
+            slide_id=cover_id,
+            slide_type="cover",
+            title="AI 资讯日报",
+            subtitle=f"{synthesis_pack.date} · AI 资讯整合",
+            blocks=[
+                ContentBlock(
+                    block_id=_make_block_id(cover_id, 1),
+                    block_type="paragraph",
+                    content=(
+                        f"{synthesis_pack.summary.get('topic_count', 0)} 个主题，"
+                        f"{synthesis_pack.summary.get('fact_count', 0)} 个关键事实"
+                    ),
                 ),
-            ),
-        ],
-        visual_brief="Title slide with date and topic count",
-        notes="",
-        has_evidence=False,
-    ))
+            ],
+            visual_brief="Title slide with date and topic count",
+            notes="",
+            has_evidence=False,
+        )
+    )
 
     # 2. Agenda slide
     agenda_id = _make_slide_id(2)
     agenda_items = [f"{t.title}" for t in synthesis_pack.topics]
-    slides.append(Slide(
-        slide_id=agenda_id,
-        slide_type="agenda",
-        title="今日议程",
-        subtitle="",
-        blocks=[
-            ContentBlock(
-                block_id=_make_block_id(agenda_id, 1),
-                block_type="bullets",
-                content="",
-                items=agenda_items,
-                evidence_refs=all_item_ids[:5],
-            ),
-        ],
-        visual_brief="Table of contents / agenda",
-        notes="",
-        has_evidence=False,
-    ))
+    slides.append(
+        Slide(
+            slide_id=agenda_id,
+            slide_type="agenda",
+            title="今日议程",
+            subtitle="",
+            blocks=[
+                ContentBlock(
+                    block_id=_make_block_id(agenda_id, 1),
+                    block_type="bullets",
+                    content="",
+                    items=agenda_items,
+                    evidence_refs=all_item_ids[:5],
+                ),
+            ],
+            visual_brief="Table of contents / agenda",
+            notes="",
+            has_evidence=False,
+        )
+    )
 
     # 3. Overview slide
     overview_id = _make_slide_id(3)
     overview_items = [
-        f"{t.title}: {t.summary[:80]}..." if t.summary else t.title
-        for t in synthesis_pack.topics
+        f"{t.title}: {t.summary[:80]}..." if t.summary else t.title for t in synthesis_pack.topics
     ]
-    slides.append(Slide(
-        slide_id=overview_id,
-        slide_type="overview",
-        title="主题概览",
-        subtitle=f"共 {len(synthesis_pack.topics)} 个主题",
-        blocks=[
-            ContentBlock(
-                block_id=_make_block_id(overview_id, 1),
-                block_type="bullets",
-                content="",
-                items=overview_items,
-            ),
-        ],
-        visual_brief="Overview of all topics",
-        notes="",
-        has_evidence=False,
-    ))
+    slides.append(
+        Slide(
+            slide_id=overview_id,
+            slide_type="overview",
+            title="主题概览",
+            subtitle=f"共 {len(synthesis_pack.topics)} 个主题",
+            blocks=[
+                ContentBlock(
+                    block_id=_make_block_id(overview_id, 1),
+                    block_type="bullets",
+                    content="",
+                    items=overview_items,
+                ),
+            ],
+            visual_brief="Overview of all topics",
+            notes="",
+            has_evidence=False,
+        )
+    )
 
     # 4. Topic insight slides
     insight_start = len(slides) + 1  # next slide index after cover, agenda, overview
@@ -424,43 +501,47 @@ def plan_by_rule(synthesis_pack: SynthesisPack) -> PresentationPack:
 
     # 5. Impact slide
     impact_id = _make_slide_id(len(slides) + 1)
-    slides.append(Slide(
-        slide_id=impact_id,
-        slide_type="impact",
-        title="影响与机会",
-        subtitle="",
-        blocks=[
-            ContentBlock(
-                block_id=_make_block_id(impact_id, 1),
-                block_type="paragraph",
-                content="本日资讯涵盖多个 AI 领域的重要进展，反映出行业加速发展的趋势。",
-                evidence_refs=all_item_ids[:5],
-            ),
-        ],
-        visual_brief="Trend arrows or impact matrix",
-        notes="需要人工补充具体影响分析",
-        has_evidence=False,
-    ))
+    slides.append(
+        Slide(
+            slide_id=impact_id,
+            slide_type="impact",
+            title="影响与机会",
+            subtitle="",
+            blocks=[
+                ContentBlock(
+                    block_id=_make_block_id(impact_id, 1),
+                    block_type="paragraph",
+                    content="本日资讯涵盖多个 AI 领域的重要进展，反映出行业加速发展的趋势。",
+                    evidence_refs=all_item_ids[:5],
+                ),
+            ],
+            visual_brief="Trend arrows or impact matrix",
+            notes="需要人工补充具体影响分析",
+            has_evidence=False,
+        )
+    )
 
     # 6. Recommendation slide
     rec_id = _make_slide_id(len(slides) + 1)
-    slides.append(Slide(
-        slide_id=rec_id,
-        slide_type="recommendation",
-        title="建议与结论",
-        subtitle="",
-        blocks=[
-            ContentBlock(
-                block_id=_make_block_id(rec_id, 1),
-                block_type="paragraph",
-                content="建议重点关注上述话题，结合团队具体场景进行深入讨论。",
-                evidence_refs=all_item_ids[:3],
-            ),
-        ],
-        visual_brief="Action items or next steps",
-        notes="需要人工补充具体行动建议",
-        has_evidence=False,
-    ))
+    slides.append(
+        Slide(
+            slide_id=rec_id,
+            slide_type="recommendation",
+            title="建议与结论",
+            subtitle="",
+            blocks=[
+                ContentBlock(
+                    block_id=_make_block_id(rec_id, 1),
+                    block_type="paragraph",
+                    content="建议重点关注上述话题，结合团队具体场景进行深入讨论。",
+                    evidence_refs=all_item_ids[:3],
+                ),
+            ],
+            visual_brief="Action items or next steps",
+            notes="需要人工补充具体行动建议",
+            has_evidence=False,
+        )
+    )
 
     return PresentationPack(
         pack_id=pack_id,
@@ -526,13 +607,21 @@ def _build_pack_optimization_prompt(pack: PresentationPack, synthesis: Synthesis
     # Build synthesis context summary
     topic_summaries = []
     for topic in synthesis.topics:
-        topic_summaries.append({
-            "topic_id": topic.topic_id,
-            "title": topic.title,
-            "summary": topic.summary,
-            "fact_count": len(topic.key_facts),
-            "item_count": len(topic.items),
-        })
+        topic_summaries.append(
+            {
+                "topic_id": topic.topic_id,
+                "title": topic.title,
+                "summary": topic.summary,
+                "fact_count": len(topic.key_facts),
+                "item_count": len(topic.items),
+                "key_facts": [fact.to_dict() for fact in topic.key_facts],
+                "why_it_matters": topic.why_it_matters,
+                "affected_parties": topic.affected_parties,
+                "risks": topic.risks,
+                "opportunities": topic.opportunities,
+                "watch_items": topic.watch_items,
+            }
+        )
 
     prompt = f"""You are a presentation design expert. Your task is to improve \
 the following presentation pack.
@@ -554,7 +643,9 @@ Improve the presentation pack JSON. You MUST follow these rules:
 4. Improve: titles, subtitles, paragraph content, visual briefs (make them more engaging \
 and professional).
 5. Improve: narrative core_message, expected_takeaways, narrative_flow.
-6. For bullet items: you may rephrase or improve them, but keep the same count.
+6. Do NOT rewrite content, bullets, metrics, or captions in blocks that have evidence_refs.
+   Those fields contain authoritative claims. Blocks without evidence_refs may be rephrased,
+   but must keep the same item count.
 7. For evidence_refs: do NOT change them (they link to source items).
 8. For notes: you may add helpful speaker notes.
 9. Write ALL content in Chinese (the pack language).
@@ -654,24 +745,7 @@ def _llm_enhance_pack(
             response_data["version"] = pack.version
             response_data["synthesis_generation_id"] = pack.synthesis_generation_id
 
-            # Restore slide/block IDs from original (prevent LLM from changing them)
-            original_block_ids: set[str] = set()
-            for s in pack.slides:
-                for b in s.blocks:
-                    original_block_ids.add(b.block_id)
-
-            for i, slide_data in enumerate(response_data.get("slides", [])):
-                if i < len(pack.slides):
-                    # Restore original slide ID
-                    slide_data["slide_id"] = pack.slides[i].slide_id
-                if not isinstance(slide_data, dict):
-                    continue
-                blocks = slide_data.get("blocks", [])
-                for j, block_data in enumerate(blocks):
-                    if (i < len(pack.slides)
-                            and j < len(pack.slides[i].blocks)):
-                        block_data["block_id"] = pack.slides[i].blocks[j].block_id
-                        block_data["evidence_refs"] = pack.slides[i].blocks[j].evidence_refs
+            _restore_authoritative_pack_fields(response_data, pack)
 
             # Structural validation
             try:
@@ -679,7 +753,8 @@ def _llm_enhance_pack(
                 struct = validate_structural(enhanced)
                 if not struct.is_structural_ok:
                     errors.append(
-                        f"LLM output failed structural validation (attempt {attempt + 1})")
+                        f"LLM output failed structural validation (attempt {attempt + 1})"
+                    )
                     # One auto-fix attempt
                     if attempt < max_retries:
                         continue
@@ -704,6 +779,36 @@ def _llm_enhance_pack(
                 continue
 
     return None, errors
+
+
+def _restore_authoritative_pack_fields(
+    response_data: dict[str, Any], original: PresentationPack
+) -> None:
+    """Restore IDs, evidence refs, and evidence-backed claims after LLM rewriting."""
+    slides = response_data.get("slides", [])
+    if not isinstance(slides, list):
+        return
+    for slide_index, slide_data in enumerate(slides):
+        if slide_index >= len(original.slides) or not isinstance(slide_data, dict):
+            continue
+        original_slide = original.slides[slide_index]
+        slide_data["slide_id"] = original_slide.slide_id
+        blocks = slide_data.get("blocks", [])
+        if not isinstance(blocks, list):
+            continue
+        for block_index, block_data in enumerate(blocks):
+            if block_index >= len(original_slide.blocks) or not isinstance(block_data, dict):
+                continue
+            original_block = original_slide.blocks[block_index]
+            block_data["block_id"] = original_block.block_id
+            block_data["evidence_refs"] = list(original_block.evidence_refs)
+            if original_block.evidence_refs:
+                block_data["block_type"] = original_block.block_type
+                block_data["content"] = original_block.content
+                block_data["items"] = list(original_block.items)
+                block_data["metric_name"] = original_block.metric_name
+                block_data["metric_value"] = original_block.metric_value
+                block_data["caption"] = original_block.caption
 
 
 # ─── Markdown Deck Export (v0.17) ────────────────────────────
@@ -878,8 +983,15 @@ class PresentationService:
                     prefs = data.get("presentation", {})
                     if isinstance(prefs, dict):
                         return PresentationConfig.from_dict(prefs)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to load presentation config: %s", e)
         return PresentationConfig()
 
@@ -896,15 +1008,25 @@ class PresentationService:
                     # Check stale: compare with current synthesis generation_id
                     if state.status in (PRESENTATION_STATUS_DRAFT, PRESENTATION_STATUS_READY):
                         current_syn_id = self._read_synthesis_generation_id()
-                        if (state.synthesis_generation_id and current_syn_id
-                                and state.synthesis_generation_id != current_syn_id):
+                        if (
+                            state.synthesis_generation_id
+                            and current_syn_id
+                            and state.synthesis_generation_id != current_syn_id
+                        ):
                             state.status = PRESENTATION_STATUS_STALE
                             state.error = "synthesis has changed since pack was generated"
                             # Persist stale state
                             self._write_state(state)
                     return state
-            except (FileNotFoundError, PermissionError, OSError,
-                    ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+            except (
+                FileNotFoundError,
+                PermissionError,
+                OSError,
+                ValueError,
+                TypeError,
+                KeyError,
+                json.JSONDecodeError,
+            ) as e:
                 logger.warning("Failed to read presentation state: %s", e)
 
         # Infer state from artifacts
@@ -943,8 +1065,15 @@ class PresentationService:
                         synthesis_generation_id=stored_syn_id,
                         error="state file missing — revision unknown, save disabled",
                     )
-            except (FileNotFoundError, PermissionError, OSError,
-                    ValueError, TypeError, KeyError, json.JSONDecodeError):
+            except (
+                FileNotFoundError,
+                PermissionError,
+                OSError,
+                ValueError,
+                TypeError,
+                KeyError,
+                json.JSONDecodeError,
+            ):
                 pass
 
         if self.paths.synthesis_pack_json.exists():
@@ -963,8 +1092,15 @@ class PresentationService:
             data = read_json(str(self.paths.synthesis_pack_json))
             if isinstance(data, dict):
                 return data.get("generation_id", "")
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError):
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ):
             pass
         return ""
 
@@ -976,8 +1112,15 @@ class PresentationService:
             data = read_json(str(self.paths.synthesis_pack_json))
             if isinstance(data, dict):
                 return SynthesisPack.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read synthesis pack: %s", e)
         return None
 
@@ -1023,8 +1166,8 @@ class PresentationService:
         self._write_state(generating_state)
 
         try:
-            # Rule-based plan (always works)
-            pack = plan_by_rule(synthesis_pack)
+            # The density planner is the authoritative rule path for v0.24.
+            pack = plan_density_presentation_pack(synthesis_pack)
 
             # Apply user config to pack
             pack.intent.time_unit = self._config.default_time_unit
@@ -1033,7 +1176,7 @@ class PresentationService:
 
             # Enforce max_slides cap
             if len(pack.slides) > self._config.max_slides:
-                pack.slides = pack.slides[:self._config.max_slides]
+                pack.slides = pack.slides[: self._config.max_slides]
 
             # LLM enhancement if available and mode allows
             llm_succeeded = False
@@ -1112,8 +1255,15 @@ class PresentationService:
             data = read_json(str(self.paths.presentation_pack_json))
             if isinstance(data, dict):
                 return PresentationPack.from_dict(data)
-        except (FileNotFoundError, PermissionError, OSError,
-                ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
+        except (
+            FileNotFoundError,
+            PermissionError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as e:
             logger.warning("Failed to read presentation pack: %s", e)
         return None
 
@@ -1132,8 +1282,7 @@ class PresentationService:
         current_state = self.get_state()
         if current_state.revision != expected_revision:
             return False, (
-                f"Revision conflict: expected {expected_revision}, "
-                f"current {current_state.revision}"
+                f"Revision conflict: expected {expected_revision}, current {current_state.revision}"
             )
 
         # Check state is saveable (must be draft)
@@ -1142,16 +1291,21 @@ class PresentationService:
 
         # Check stale: reject save if synthesis has changed upstream
         current_syn_id = self._read_synthesis_generation_id()
-        if (current_state.synthesis_generation_id and current_syn_id
-                and current_state.synthesis_generation_id != current_syn_id):
+        if (
+            current_state.synthesis_generation_id
+            and current_syn_id
+            and current_state.synthesis_generation_id != current_syn_id
+        ):
             return False, (
-                "Synthesis has changed since pack was generated — "
-                "please replan before editing"
+                "Synthesis has changed since pack was generated — please replan before editing"
             )
 
         # Reject save when state was inferred (no state file)
-        if (current_state.revision == 0 and current_state.error
-                and "revision unknown" in current_state.error):
+        if (
+            current_state.revision == 0
+            and current_state.error
+            and "revision unknown" in current_state.error
+        ):
             return False, "State file missing — cannot save. Please replan first."
 
         # Structural validation (blocks saving if structural errors)
@@ -1205,8 +1359,9 @@ class PresentationService:
         if pack is None:
             vr = ValidationResult(
                 is_valid=False,
-                issues=[ValidationIssue(
-                    severity="error", message="no presentation pack available")],
+                issues=[
+                    ValidationIssue(severity="error", message="no presentation pack available")
+                ],
             )
             state = self.get_state()
             return vr, state
@@ -1232,8 +1387,7 @@ class PresentationService:
 
         if state.revision != expected_revision:
             return False, (
-                f"Revision conflict: expected {expected_revision}, "
-                f"current {state.revision}"
+                f"Revision conflict: expected {expected_revision}, current {state.revision}"
             )
 
         # If already READY with matching revision, it's idempotent
@@ -1242,8 +1396,11 @@ class PresentationService:
 
         # Check stale
         current_syn_id = self._read_synthesis_generation_id()
-        if (state.synthesis_generation_id and current_syn_id
-                and state.synthesis_generation_id != current_syn_id):
+        if (
+            state.synthesis_generation_id
+            and current_syn_id
+            and state.synthesis_generation_id != current_syn_id
+        ):
             return False, "Synthesis has changed — please replan before finalizing"
 
         pack = self.get_pack()
@@ -1324,19 +1481,27 @@ class PresentationService:
 
         if state.revision != expected_revision:
             return False, (
-                f"Revision conflict: expected {expected_revision}, "
-                f"current {state.revision}"
+                f"Revision conflict: expected {expected_revision}, current {state.revision}"
             )
 
         # Check stale
         current_syn_id = self._read_synthesis_generation_id()
-        if (state.synthesis_generation_id and current_syn_id
-                and state.synthesis_generation_id != current_syn_id):
+        if (
+            state.synthesis_generation_id
+            and current_syn_id
+            and state.synthesis_generation_id != current_syn_id
+        ):
             return False, "Synthesis has changed — please replan before exporting"
 
         pack = self.get_pack()
         if pack is None:
             return False, "No presentation pack to export"
+
+        synthesis = self._read_synthesis_pack()
+        validation = validate_full(pack, synthesis)
+        if not validation.is_valid:
+            errors = [issue.message for issue in validation.issues if issue.severity == "error"]
+            return False, f"Validation failed: {'; '.join(errors)}"
 
         try:
             markdown = export_markdown_deck(pack)

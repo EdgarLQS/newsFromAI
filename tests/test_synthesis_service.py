@@ -529,8 +529,8 @@ class TestSynthesisBoundary:
         assert state.status == SYNTHESIS_STATUS_READY
         pack = service.get_pack()
         assert pack is not None
-        # Topics should be based on tags (rule-based grouping)
-        assert any("ai" in t.topic_id for t in pack.topics)
+        # The deterministic event-level fallback remains available without LLM.
+        assert all(topic.topic_id.startswith("storyline-") for topic in pack.topics)
 
     def test_source_snapshot_has_data_when_config_available(
         self, paths_with_multi_selected
