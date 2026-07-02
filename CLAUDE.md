@@ -134,5 +134,4 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 架构与当前事实：`docs/architecture.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
-- 最近完成计划：`docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md`
-- 上一计划：`docs/2026-07-01-v0.23-synthesis-preview-page-plan.md`
+- 旧计划稿如需查看，优先从 git 历史恢复

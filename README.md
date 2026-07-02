@@ -11,13 +11,6 @@
 - 文档索引：[docs/README.md](docs/README.md)
 - 当前架构：[docs/architecture.md](docs/architecture.md)
 - 版本历史：[docs/history.md](docs/history.md)
-- v0.24 实施计划：[docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md](docs/2026-07-01-v0.24-end-to-end-editorial-quality-loop-plan.md)
-- v0.23 实施计划：[docs/2026-07-01-v0.23-synthesis-preview-page-plan.md](docs/2026-07-01-v0.23-synthesis-preview-page-plan.md)
-- v0.22 实施计划：[docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md](docs/2026-06-30-v0.22-materials-bundle-downstream-acceptance-plan.md)
-- v0.21 实施计划：[docs/2026-06-30-v0.21-materials-manifest-plan.md](docs/2026-06-30-v0.21-materials-manifest-plan.md)
-- v0.20 实施计划：[docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md](docs/2026-06-30-v0.20-handoff-consumer-contract-and-ci-plan.md)
-- v0.19 实施计划：[docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md](docs/2026-06-30-v0.19-handoff-browser-acceptance-plan.md)
-- v0.18 实施计划：[docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md](docs/2026-06-30-v0.18-presentation-asset-layer-browser-acceptance-production-freeze-plan.md)
 
 ## 数据流
 
@@ -157,4 +150,4 @@ news-ai render-audio --date 2026-06-27
 - Materials Manifest 文件命名契约为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
 - Materials Bundle 文件命名契约为 `output/YYYY-MM-DD/materials_bundle.r{revision}.json` 和 `output/YYYY-MM-DD/materials_bundle.r{revision}.md`。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
-- 详细架构、历史决策、踩坑和已删阶段文档的知识沉淀，统一见 `docs/`。
+- 详细架构、历史决策和归档说明统一见 `docs/`。

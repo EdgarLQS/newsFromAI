@@ -47,14 +47,16 @@ def test_docs_promote_v019_as_current_entry() -> None:
     readme = _read("README.md")
     docs_index = _read("docs/README.md")
 
-    assert "v0.19" in readme
-    assert "presentation_assets.json" in readme
-    assert "presentation_asset_manifest.r{revision}.json" in readme
-    assert "presentation_handoff.r{revision}.json" in readme
-    assert "presentation_handoff.r{revision}.md" in readme
-    plan_name = "2026-06-30-v0.19-handoff-browser-acceptance-plan.md"
-    assert plan_name in readme
-    assert plan_name in docs_index
+    assert "docs/history.md" in readme
+    assert "docs/architecture.md" in readme
+    assert "docs/README.md" in readme
+    assert "v0.24" in readme
+    assert "v0.23" in readme
+    assert "architecture.md" in docs_index
+    assert "history.md" in docs_index
+    assert "README.md" in docs_index
+    assert "v0.24-end-to-end-editorial-quality-loop-plan.md" not in docs_index
+    assert "v0.19-handoff-browser-acceptance-plan.md" not in docs_index
 
 
 def test_playwright_config_includes_all_browser_specs() -> None:
