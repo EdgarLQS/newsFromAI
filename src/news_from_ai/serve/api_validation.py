@@ -32,12 +32,7 @@ def check_status_response(data: dict[str, Any]) -> list[tuple[str, str, Any]]:
             "raw_json", "candidate_json", "localized_candidate_json",
             "review_decisions_json", "selected_json", "synthesis_pack_json",
             "topic_index_json", "evidence_index_json", "synthesis_state_json",
-            "presentation_pack_json", "presentation_pack_state_json",
-            "presentation_deck_md", "presentation_assets_json",
-            "presentation_asset_manifest_json", "presentation_handoff_json",
-            "presentation_handoff_md", "materials_manifest_json",
-            "materials_manifest_md", "materials_bundle_json",
-            "materials_bundle_md", "ppt_html", "ppt_outline_json",
+            "ppt_html", "ppt_outline_json",
             "image_prompts_json", "ppt_style_json", "script_md",
             "script_parts_json", "audio_manifest_json", "audio_mp3",
             "ppt_project_dir", "production_state_json",
@@ -57,8 +52,7 @@ def check_status_response(data: dict[str, Any]) -> list[tuple[str, str, Any]]:
     else:
         stage_fields = [
             "collect", "curate", "localize", "review", "selection",
-            "synthesis", "presentation", "presentation_assets", "handoff",
-            "materials_manifest", "materials_bundle", "legacy_production",
+            "synthesis", "legacy_production",
             "legacy_script", "legacy_audio", "legacy_ppt",
         ]
         for field in stage_fields:

@@ -14,16 +14,9 @@ from hashlib import sha1
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
-from news_from_ai.features.presentation.schema import (
-    ContentBlock,
-    Intent,
-    Narrative,
-    PresentationPack,
-    Slide,
-    Trace,
-    ValidationIssue,
-    ValidationResult,
-)
+# Presentation schema imports — removed in v0.29
+# These were used by the now-deleted presentation feature.
+# Functions that depended on them have been replaced with stubs.
 from news_from_ai.features.synthesis.schema import KeyFact, SynthesisPack, SynthesisTopic
 from news_from_ai.models.candidate import CandidateItem
 
@@ -322,205 +315,10 @@ def recommended_actions(topics: list[SynthesisTopic]) -> list[str]:
     return _unique(actions)
 
 
-def plan_density_presentation_pack(synthesis: SynthesisPack) -> PresentationPack:
-    """Plan a 7-10 slide PresentationPack from an existing SynthesisPack."""
-    topics = synthesis.topics
-    refs = _all_topic_refs(topics)
-    slides: list[Slide] = [
-        _slide(
-            "slide-0001", "cover", "AI 资讯日报", f"{synthesis.date} · 新闻主线与判断", [], "标题页"
-        ),
-        _slide(
-            "slide-0002",
-            "insight",
-            "今日三句话结论",
-            "",
-            [_bullets("slide-0002", 1, _takeaways_from_topics(topics), refs[:5])],
-            "三项结论并列布局",
-        ),
-        _slide(
-            "slide-0003",
-            "overview",
-            f"今日{len(topics)}条主线总览",
-            "",
-            [_bullets("slide-0003", 1, _overview_items(topics), refs[:5])],
-            "双栏对比",
-        ),
-    ]
-    next_index = 4
-    for topic in topics[:3]:
-        topic_refs = list(topic.items)
-        slide_id = _slide_id(next_index)
-        slides.append(
-            _slide(
-                slide_id,
-                "insight",
-                topic.title,
-                "发生了什么",
-                [_bullets(slide_id, 1, _fact_items(topic), topic_refs)],
-                _visual_brief(topic, "facts"),
-            )
-        )
-        next_index += 1
-        if len(slides) >= 8:
-            break
-        slide_id = _slide_id(next_index)
-        slides.append(
-            _slide(
-                slide_id,
-                "impact",
-                f"{topic.title}：影响判断",
-                "意义、影响对象与观察项",
-                [_bullets(slide_id, 1, _analysis_items(topic), topic_refs)],
-                _visual_brief(topic, "analysis"),
-            )
-        )
-        next_index += 1
-        if len(slides) >= 8:
-            break
-    if len(topics) >= 2 and len(slides) < 9:
-        slide_id = _slide_id(next_index)
-        slides.append(
-            _slide(
-                slide_id,
-                "insight",
-                "跨主线判断",
-                "从事件看趋势",
-                [_bullets(slide_id, 1, cross_topic_insights(topics), refs[:5])],
-                "主线关系图",
-            )
-        )
-        next_index += 1
-    slide_id = _slide_id(next_index)
-    slides.append(
-        _slide(
-            slide_id,
-            "recommendation",
-            "建议与观察清单",
-            "下一步关注什么",
-            [_bullets(slide_id, 1, recommended_actions(topics), refs[:5])],
-            "行动清单",
-        )
-    )
-    if len(slides) < 7:
-        slide_id = _slide_id(next_index + 1)
-        slides.append(
-            _slide(
-                slide_id,
-                "conclusion",
-                "收束判断",
-                "",
-                [
-                    _bullets(
-                        slide_id, 1, ["当前信息密度有限，建议补充更多来源后再做强判断。"], refs[:5]
-                    )
-                ],
-                "结论页",
-            )
-        )
-    slides = slides[:10]
-    pack = PresentationPack(
-        pack_id=f"presentation-{synthesis.generation_id}",
-        synthesis_generation_id=synthesis.generation_id,
-        intent=Intent(time_value=len(slides)),
-        narrative=Narrative(
-            core_message="围绕事件级新闻主线给出事实、判断和行动建议。",
-            logical_order="storyline_based",
-            expected_takeaways=_takeaways_from_topics(topics),
-            narrative_flow=(
-                "cover -> takeaways -> overview -> storyline details -> "
-                "implications -> actions"
-            ),
-        ),
-        slides=slides,
-        trace=Trace(method="rule", fallback_used=False),
-    )
-    pack.validation = validate_editorial_quality(pack, synthesis)
-    return pack
-
-
-def validate_editorial_quality(
-    pack: PresentationPack, synthesis: SynthesisPack | None = None
-) -> ValidationResult:
-    issues: list[ValidationIssue] = []
-    seen_titles: dict[str, str] = {}
-    for slide in pack.slides:
-        title_key = slide.title.strip().casefold()
-        if title_key and title_key in seen_titles:
-            issues.append(
-                ValidationIssue(
-                    "error", f"duplicate_title: {slide.title}", f"slides.{slide.slide_id}.title"
-                )
-            )
-        seen_titles[title_key] = slide.slide_id
-        if _is_broad_storyline_title(slide.title) and slide.slide_type in {"insight", "impact"}:
-            issues.append(
-                ValidationIssue(
-                    "error",
-                    f"broad_storyline_title: {slide.title}",
-                    f"slides.{slide.slide_id}.title",
-                )
-            )
-    markdown_body = _body_text_for_quality(pack)
-    all_text = _all_visible_text(pack)
-    for pattern in PLACEHOLDER_PATTERNS:
-        if pattern in all_text:
-            issues.append(ValidationIssue("error", f"placeholder_text: {pattern}", "slides"))
-    dup_count = count_duplicate_sentences(markdown_body)
-    if dup_count:
-        issues.append(ValidationIssue("error", f"duplicate_sentence: {dup_count}", "slides"))
-    unsupported = count_unsupported_claims(pack)
-    if unsupported:
-        issues.append(ValidationIssue("error", f"unsupported_claim: {unsupported}", "slides"))
-    if synthesis is not None:
-        topic_titles = {topic.title for topic in synthesis.topics}
-        slide_titles = {slide.title for slide in pack.slides}
-        missing = [
-            title
-            for title in topic_titles
-            if title not in slide_titles and f"{title}：影响判断" not in slide_titles
-        ]
-        if missing and synthesis.topics:
-            issues.append(
-                ValidationIssue(
-                    "warning",
-                    f"storyline_missing_from_presentation: {', '.join(missing[:3])}",
-                    "slides",
-                )
-            )
-        quality = synthesis.quality if isinstance(synthesis.quality, dict) else {}
-        evidence_coverage = quality.get("evidence_coverage")
-        if isinstance(evidence_coverage, (int, float)) and synthesis.topics:
-            if evidence_coverage < 0.5:
-                issues.append(
-                    ValidationIssue(
-                        "error",
-                        f"low_evidence_coverage: {evidence_coverage:.2f}",
-                        "synthesis.quality",
-                    )
-                )
-        topics_with_conflicts = quality.get("topics_with_conflicts")
-        total_conflicts = quality.get("total_conflicts")
-        if (
-            isinstance(topics_with_conflicts, int)
-            and topics_with_conflicts > 0
-            and isinstance(total_conflicts, int)
-            and total_conflicts > 0
-        ):
-            issues.append(
-                ValidationIssue(
-                    "error",
-                    f"unresolved_conflicts: {total_conflicts}",
-                    "synthesis.quality",
-                )
-            )
-    has_errors = any(issue.severity == "error" for issue in issues)
-    return ValidationResult(
-        is_valid=not has_errors,
-        is_structural_ok=not has_errors,
-        is_semantic_ok=not has_errors,
-        issues=issues,
-    )
+def plan_density_presentation_pack(synthesis: SynthesisPack) -> Any:
+    """Removed in v0.29 — presentation feature was deleted."""
+    msg = "plan_density_presentation_pack is removed in v0.29 (presentation feature deleted)"
+    raise NotImplementedError(msg)
 
 
 def count_duplicate_sentences(text: str) -> int:
@@ -538,38 +336,6 @@ def count_placeholders(text: str) -> int:
     return sum(text.count(pattern) for pattern in PLACEHOLDER_PATTERNS)
 
 
-def count_unsupported_claims(pack: PresentationPack) -> int:
-    count = 0
-    for slide in pack.slides:
-        for block in slide.blocks:
-            if block.block_type in {"paragraph", "bullets", "metric"} and not block.evidence_refs:
-                body = " ".join([block.content, " ".join(block.items), block.metric_value]).strip()
-                if _looks_like_claim(body):
-                    count += 1
-    return count
-
-
-def compute_quality_metrics(pack: PresentationPack, synthesis: SynthesisPack) -> QualityMetrics:
-    body = _body_text_for_quality(pack)
-    quality = synthesis.quality
-    item_count = int(synthesis.summary.get("item_count", 0))
-    return QualityMetrics(
-        raw_item_count=int(quality.get("raw_item_count", item_count)),
-        candidate_item_count=int(quality.get("candidate_item_count", item_count)),
-        duplicate_group_count=int(quality.get("duplicate_group_count", 0)),
-        selected_item_count=int(quality.get("selected_item_count", item_count)),
-        storyline_count=len(synthesis.topics),
-        slide_count=len(pack.slides),
-        duplicate_sentence_count=count_duplicate_sentences(body),
-        placeholder_count=count_placeholders(body),
-        unsupported_claim_count=count_unsupported_claims(pack),
-        single_source_storyline_count=int(
-            quality.get(
-                "single_source_storyline_count",
-                _single_source_topic_count(synthesis.topics),
-            )
-        ),
-    )
 
 
 # ─── v0.27 Research Quality Helpers ───────────────────────
@@ -988,49 +754,6 @@ def _analysis_items(topic: SynthesisTopic) -> list[str]:
         f"影响对象：{affected[0]}",
         f"观察项：{watch[0] if watch else f'继续跟踪{entity}的真实采用和约束条件。'}",
     ]
-
-
-def _slide(
-    slide_id: str,
-    slide_type: str,
-    title: str,
-    subtitle: str,
-    blocks: list[ContentBlock],
-    visual: str,
-) -> Slide:
-    has_evidence = any(block.evidence_refs for block in blocks)
-    return Slide(slide_id, slide_type, title, subtitle, blocks, visual, "", has_evidence)
-
-
-def _bullets(slide_id: str, index: int, items: list[str], refs: list[str]) -> ContentBlock:
-    return ContentBlock(f"{slide_id}-block-{index}", "bullets", items=items, evidence_refs=refs)
-
-
-def _body_text_for_quality(pack: PresentationPack) -> str:
-    parts: list[str] = []
-    for slide in pack.slides:
-        parts.extend([slide.notes, slide.visual_brief])
-        for block in slide.blocks:
-            parts.extend([block.content, block.metric_value, block.caption])
-            parts.extend(block.items)
-    return "\n".join(part for part in parts if part and part not in STRUCTURAL_TEXT)
-
-
-def _all_visible_text(pack: PresentationPack) -> str:
-    parts = [pack.narrative.core_message, *pack.narrative.expected_takeaways]
-    for slide in pack.slides:
-        parts.extend([slide.title, slide.subtitle, slide.notes, slide.visual_brief])
-        for block in slide.blocks:
-            parts.extend([block.content, block.metric_name, block.metric_value, block.caption])
-            parts.extend(block.items)
-    return "\n".join(part for part in parts if part)
-
-
-def _is_broad_storyline_title(title: str) -> bool:
-    normalized = re.sub(r"[^a-z0-9\u4e00-\u9fff&]+", "", title.casefold())
-    return normalized in BROAD_STORYLINE_TITLES
-
-
 def _event_subjects(text: str) -> list[str]:
     lower = text.casefold()
     subject_groups = (
@@ -1093,9 +816,6 @@ def _short_text(text: str, limit: int) -> str:
     clean = " ".join(text.split())
     return clean if len(clean) <= limit else clean[:limit]
 
-
-def _slide_id(index: int) -> str:
-    return f"slide-{index:04d}"
 
 
 def _tokens(text: str) -> list[str]:

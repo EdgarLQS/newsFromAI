@@ -184,6 +184,28 @@ def main(argv: list[str] | None = None) -> int:
     # v0.28: mcp command (read-only MCP server)
     subparsers.add_parser("mcp")
 
+    # v0.29: storage migration command
+    storage_parser = subparsers.add_parser("storage")
+    storage_subparsers = storage_parser.add_subparsers(
+        dest="storage_command", required=True
+    )
+    migrate_json_parser = storage_subparsers.add_parser("migrate-json")
+    migrate_json_parser.add_argument(
+        "--date",
+        default=None,
+        help="单个日期 YYYY-MM-DD；不传则扫描所有日期",
+    )
+    migrate_json_parser.add_argument(
+        "--all-dates",
+        action="store_true",
+        help="导入所有日期的旧数据",
+    )
+    migrate_json_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="只预览，不实际写入数据库",
+    )
+
     # v0.14.6: server status/stop commands
     server_parser = subparsers.add_parser("server")
     server_subparsers = server_parser.add_subparsers(
@@ -277,6 +299,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     elif args.command == "doctor":
         handle_doctor(args)
+    elif args.command == "storage":
+        handle_storage(args, config, paths)
     elif args.command == "trend":
         handle_trend(config, paths)
     elif args.command == "mcp":
@@ -293,19 +317,126 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def collect(config: dict[str, Any], paths: Any) -> None:
+    from datetime import UTC, datetime
+
+    from news_from_ai.storage.news_store.dedup import make_dedup_key
+    from news_from_ai.storage.news_store.models import (
+        CollectionRun,
+        CollectionSourceResult,
+        NewsItem,
+        NewsObservation,
+    )
+    from news_from_ai.storage.news_store.repository import NewsRepositoryError
+    from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
+
     paths.ensure_data_dir()
     raw_items: list[RawItem] = []
     adapter_types = list_adapters()
+
+    # Initialize repository
+    repo = SQLiteNewsRepository(paths.news_store_db)
+    repo.initialize()
+
+    # Create collection run
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    run = repo.add_collection_run(CollectionRun(
+        date=paths.date,
+        started_at=now_iso,
+        status="running",
+    ))
+
     for stype in adapter_types:
         try:
             adapter_cls = get_adapter(stype)
             adapter = adapter_cls()
             items = adapter.collect(config, paths.runtime_db)
+            # Record source results per source_id
+            source_items: dict[str, list[RawItem]] = {}
+            for item in items:
+                source_items.setdefault(item.source_id, []).append(item)
+            for src_id, src_items in source_items.items():
+                try:
+                    # Ensure source record exists
+                    if repo.get_source(src_id) is None:
+                        from news_from_ai.storage.news_store.models import Source
+                        first = src_items[0]
+                        repo.add_source(Source(
+                            id=src_id,
+                            name=first.source_name,
+                            type=first.source_type,
+                            tier=first.source_tier,
+                            lang=first.lang,
+                        ))
+                    for raw_item in src_items:
+                        # Compute dedup key and store in DB
+                        dedup_key = make_dedup_key(
+                            source_id=raw_item.source_id,
+                            title=raw_item.title,
+                            publish_date=raw_item.published_at or paths.date,
+                            url=raw_item.url,
+                        )
+                        existing = repo.find_news_item_by_dedup_key(dedup_key)
+                        if existing is None:
+                            ni = NewsItem.from_dict({
+                                "dedup_key": dedup_key,
+                                "source_id": raw_item.source_id,
+                                "source_name": raw_item.source_name,
+                                "source_type": raw_item.source_type,
+                                "source_tier": raw_item.source_tier,
+                                "lang": raw_item.lang,
+                                "title": raw_item.title,
+                                "url": raw_item.url,
+                                "summary": raw_item.summary,
+                                "published_at": raw_item.published_at or "",
+                                "crawled_at": raw_item.crawled_at,
+                                "authors": raw_item.authors,
+                                "tags": raw_item.tags,
+                                "content_text": raw_item.content_text or "",
+                                "external_links": raw_item.external_links,
+                                "image_candidates": raw_item.image_candidates,
+                                "source_rank": raw_item.source_rank,
+                                "source_heat": raw_item.source_heat,
+                                "observed_at": raw_item.observed_at or "",
+                            })
+                            ni = repo.add_news_item(ni)
+                        else:
+                            ni = existing
+                        # Record observation
+                        repo.add_news_observation(NewsObservation(
+                            run_id=run.id,
+                            news_item_id=ni.id,
+                            observed_at=raw_item.observed_at or raw_item.crawled_at,
+                            source_rank=raw_item.source_rank,
+                            source_heat=raw_item.source_heat,
+                        ))
+                    # Record source result
+                    repo.add_collection_source_result(CollectionSourceResult(
+                        run_id=run.id,
+                        source_id=src_id,
+                        item_count=len(src_items),
+                        completed_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    ))
+                except NewsRepositoryError as e:
+                    logger.warning("来源存储失败 %s: %s", src_id, e)
+                    continue
             raw_items.extend(items)
         except Exception as exc:
             logger.warning("适配器采集失败 %s: %s", stype, exc)
             continue
+
+    # Mark collection run completed
+    repo.update_collection_run(CollectionRun(
+        id=run.id,
+        date=paths.date,
+        started_at=run.started_at,
+        completed_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        status="completed" if raw_items else "completed",
+    ))
+
+    # Write raw.json for compatibility
     write_json_atomic(paths.raw_json, [item.to_dict() for item in raw_items])
+    repo.close()
+
     if raw_items:
         type_counts = ", ".join(
             f"{stype}={sum(1 for i in raw_items if i.source_type == stype)}"
@@ -877,6 +1008,43 @@ def handle_mcp(_config: dict[str, Any], root: str) -> None:
 
     print("启动 MCP 服务器（stdio），等待 MCP 客户端连接...", file=sys.stderr)
     run_mcp_server(root=str(Path(root).resolve()))
+
+
+
+def handle_storage(args: argparse.Namespace, config: dict[str, Any], paths: Any) -> None:
+    """Handle storage subcommands (v0.29)."""
+    if args.storage_command == "migrate-json":
+        from news_from_ai.storage.news_store.legacy_import import migrate_all_dates
+
+        date_list: list[str] | None = None
+        if args.date:
+            date_list = [args.date]
+        elif not args.all_dates:
+            print("请指定 --date YYYY-MM-DD 或 --all-dates")
+            return
+
+        results = migrate_all_dates(root=paths.root, date_list=date_list, dry_run=args.dry_run)
+
+        for r in results:
+            if r.get("skipped"):
+                print(f"  {r['date']}: 已跳过（已导入）")
+            elif args.dry_run:
+                raw = r.get("raw_items", 0)
+                dec = r.get("decisions", 0)
+                syn = "✓" if r.get("synthesis") else "✗"
+                print(f"  {r['date']}: raw={raw} 决定={dec} 整合={syn}")
+            else:
+                raw = r.get("raw_items", 0)
+                dec = r.get("decisions", 0)
+                syn = "✓" if r.get("synthesis") else "✗"
+                err = r.get("errors", [])
+                status = "❌ 有错误" if err else "✓"
+                print(f"  {r['date']}: {status} raw={raw} 决定={dec} 整合={syn}")
+                for e in err:
+                    print(f"    错误: {e}")
+
+        print(f"共处理 {len(results)} 个日期")
+
 
 
 def handle_trend(config: dict[str, Any], paths: Any) -> None:

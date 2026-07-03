@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -110,152 +109,6 @@ class DatePaths:
     def synthesis_state_json(self) -> Path:
         return self.output_dir / "synthesis_state.json"
 
-    @property
-    def presentation_pack_json(self) -> Path:
-        return self.output_dir / "presentation_pack.json"
-
-    @property
-    def presentation_pack_state_json(self) -> Path:
-        return self.output_dir / "presentation_pack_state.json"
-
-    def presentation_deck_revision_md(self, revision: int) -> Path:
-        return self.output_dir / f"presentation_deck.r{revision}.md"
-
-    @property
-    def presentation_deck_md(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.presentation_deck_revision_md(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "presentation_deck.md"
-
-    @property
-    def presentation_assets_json(self) -> Path:
-        return self.output_dir / "presentation_assets.json"
-
-    def presentation_asset_manifest_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"presentation_asset_manifest.r{revision}.json"
-
-    @property
-    def presentation_asset_manifest_json(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.presentation_asset_manifest_revision_json(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "presentation_asset_manifest.json"
-
-    def presentation_handoff_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"presentation_handoff.r{revision}.json"
-
-    def presentation_handoff_revision_md(self, revision: int) -> Path:
-        return self.output_dir / f"presentation_handoff.r{revision}.md"
-
-    @property
-    def presentation_handoff_json(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.presentation_handoff_revision_json(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "presentation_handoff.json"
-
-    @property
-    def presentation_handoff_md(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.presentation_handoff_revision_md(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "presentation_handoff.md"
-
-    def materials_manifest_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"materials_manifest.r{revision}.json"
-
-    def materials_manifest_revision_md(self, revision: int) -> Path:
-        return self.output_dir / f"materials_manifest.r{revision}.md"
-
-    @property
-    def materials_manifest_json(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.materials_manifest_revision_json(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "materials_manifest.json"
-
-    @property
-    def materials_manifest_md(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.materials_manifest_revision_md(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "materials_manifest.md"
-
-    def materials_bundle_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"materials_bundle.r{revision}.json"
-
-    def materials_bundle_revision_md(self, revision: int) -> Path:
-        return self.output_dir / f"materials_bundle.r{revision}.md"
-
-    @property
-    def materials_bundle_json(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.materials_bundle_revision_json(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "materials_bundle.json"
-
-    @property
-    def materials_bundle_md(self) -> Path:
-        try:
-            if self.presentation_pack_state_json.exists():
-                data = json.loads(self.presentation_pack_state_json.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    revision = int(data.get("revision", 0))
-                    if revision > 0:
-                        return self.materials_bundle_revision_md(revision)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            pass
-        return self.output_dir / "materials_bundle.md"
-
-    def resource_snapshots_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"resource_snapshots.r{revision}.json"
-
-    def remote_resources_revision_json(self, revision: int) -> Path:
-        return self.output_dir / f"remote_resources.r{revision}.json"
-
     def audio_part_path(self, slide: int) -> Path:
         return self.audio_dir / f"part_{slide:03d}.mp3"
 
@@ -278,6 +131,10 @@ class DatePaths:
     @property
     def translation_cache_db(self) -> Path:
         return self.root / "translation_cache.db"
+
+    @property
+    def news_store_db(self) -> Path:
+        return self.root / "news_store.db"
 
     @property
     def logs_dir(self) -> Path:

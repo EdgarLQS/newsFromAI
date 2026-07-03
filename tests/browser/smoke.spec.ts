@@ -7,4 +7,48 @@ test.describe('workbench smoke', () => {
     await expect(page).toHaveTitle(/AI 信息获取与整合工作台/);
     await expect(page.getByRole('heading', { name: /AI 信息获取与整合工作台/ })).toBeVisible();
   });
+
+  test('presentation actions refresh and download markdown', async ({ page }) => {
+    let liveRequests = 0;
+    await page.route('**/api/synthesis/live', async (route) => {
+      liveRequests += 1;
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          business_date: '2026-07-03',
+          status: 'open',
+          version: 1,
+          synthesis_status: 'ready',
+          confirmed: 1,
+          items: 1,
+          topics: [{
+            cluster_id: 'cluster-1',
+            title: 'Test topic',
+            items: [{
+              id: 'item-1',
+              title: 'Test article',
+              url: 'https://example.com/article',
+              source_name: 'Example',
+              summary: 'Test summary',
+              tags: ['AI'],
+            }],
+          }],
+        }),
+      });
+    });
+    await page.route('**/api/synthesis/version', (route) => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ version: 1, synthesis_status: 'ready' }),
+    }));
+
+    await page.goto('/presentation');
+    await expect(page.locator('#presentationRoot h1')).toContainText('AI 新闻报告');
+    await page.getByRole('button', { name: /刷新新闻事实/ }).click();
+    await expect.poll(() => liveRequests).toBeGreaterThan(1);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /下载 Markdown/ }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('ai-news-report-2026-07-03.md');
+  });
 });

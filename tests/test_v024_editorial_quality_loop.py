@@ -1,21 +1,19 @@
+"""Tests for v0.24 editorial quality utilities (v0.29: presentation tests removed).
+
+Keeps tests for url normalization, entity aliasing, topic merging, storyline
+partitioning, and synthesis service. Removes tests that depended on the
+deleted PresentationPack/PresentationService feature.
+"""
 from __future__ import annotations
 
 from pathlib import Path
 
 from news_from_ai.features.editorial_quality import (
     candidate_items_to_storyline_topics,
-    compute_quality_metrics,
     count_duplicate_sentences,
     diagnose_raw_items,
     normalize_entity_tag,
     normalize_url,
-    plan_density_presentation_pack,
-    validate_editorial_quality,
-)
-from news_from_ai.features.presentation.schema import ContentBlock, PresentationPack, Slide
-from news_from_ai.features.presentation.service import (
-    PresentationService,
-    _restore_authoritative_pack_fields,
 )
 from news_from_ai.features.synthesis.schema import SynthesisPack
 from news_from_ai.features.synthesis.service import SynthesisService
@@ -150,36 +148,6 @@ def test_golden_sample_merges_overlapping_tags_into_two_schema_topics() -> None:
     assert all(fact.fact_id for topic in round_trip.topics for fact in topic.key_facts)
 
 
-def test_non_golden_sample_does_not_emit_google_anthropic_conclusion() -> None:
-    pack = _pack(
-        [
-            _candidate(
-                "openai-agent",
-                "OpenAI launches a browser agent for enterprise workflows",
-                "The agent automates browser tasks for business users.",
-                "https://example.com/openai-agent",
-                ["OpenAI", "AI", "Agent"],
-            ),
-            _candidate(
-                "ms-copilot",
-                "Microsoft upgrades Copilot voice features for Office users",
-                "The update improves voice commands and meeting workflows.",
-                "https://example.com/microsoft-copilot-voice",
-                ["Microsoft", "Copilot", "AI"],
-            ),
-        ]
-    )
-    presentation = plan_density_presentation_pack(pack)
-    joined = "\n".join(
-        item for slide in presentation.slides for block in slide.blocks for item in block.items
-    )
-
-    assert "Google" not in joined
-    assert "Anthropic" not in joined
-    assert "OpenAI" in joined
-    assert "Microsoft" in joined
-
-
 def test_same_entity_different_events_are_not_merged() -> None:
     pack = _pack(
         [
@@ -242,87 +210,6 @@ def test_chinese_paraphrases_merge_but_distinct_image_actions_do_not() -> None:
     assert len(candidate_items_to_storyline_topics(image_events)) == 2
 
 
-def test_quality_gate_allows_structural_subtitles_but_blocks_repeated_body() -> None:
-    pack = _pack(_golden_items())
-    presentation = plan_density_presentation_pack(pack)
-    assert validate_editorial_quality(presentation, pack).is_valid is True
-
-    presentation.slides[1].blocks.append(
-        ContentBlock(
-            block_id="dup-body",
-            block_type="bullets",
-            items=["同一句重复。", "同一句重复。"],
-            evidence_refs=["gemini-ai"],
-        )
-    )
-    validation = validate_editorial_quality(presentation, pack)
-    assert validation.is_valid is False
-    assert any("duplicate_sentence" in issue.message for issue in validation.issues)
-
-
-def test_quality_gate_checks_titles_subtitles_and_broad_storyline_titles() -> None:
-    presentation = PresentationPack(
-        pack_id="presentation-test",
-        slides=[
-            Slide("slide-1", "cover", "AI 资讯日报", "TODO"),
-            Slide("slide-2", "insight", "AI", "事件主线"),
-        ],
-    )
-
-    validation = validate_editorial_quality(presentation)
-
-    assert validation.is_valid is False
-    assert any("placeholder_text: TODO" in issue.message for issue in validation.issues)
-    assert any("broad_storyline_title: AI" in issue.message for issue in validation.issues)
-
-
-def test_llm_restore_keeps_evidence_backed_claims_authoritative() -> None:
-    original = PresentationPack(
-        pack_id="presentation-test",
-        slides=[
-            Slide(
-                "slide-1",
-                "insight",
-                "可信标题",
-                blocks=[
-                    ContentBlock(
-                        "block-1",
-                        "bullets",
-                        items=["有证据支持的事实。"],
-                        evidence_refs=["item-1"],
-                    )
-                ],
-            )
-        ],
-    )
-    rewritten = original.to_dict()
-    rewritten["slides"][0]["slide_id"] = "invented-slide"
-    rewritten["slides"][0]["blocks"][0]["items"] = ["没有证据支持的新事实。"]
-    rewritten["slides"][0]["blocks"][0]["evidence_refs"] = ["invented-item"]
-
-    _restore_authoritative_pack_fields(rewritten, original)
-
-    block = rewritten["slides"][0]["blocks"][0]
-    assert rewritten["slides"][0]["slide_id"] == "slide-1"
-    assert block["items"] == ["有证据支持的事实。"]
-    assert block["evidence_refs"] == ["item-1"]
-
-
-def test_quality_metrics_report_valid_storyline_deck() -> None:
-    pack = _pack(_golden_items())
-    presentation = plan_density_presentation_pack(pack)
-    validation = validate_editorial_quality(presentation, pack)
-    metrics = compute_quality_metrics(presentation, pack)
-
-    assert validation.is_valid is True
-    assert 7 <= metrics.slide_count <= 10
-    assert metrics.storyline_count == 2
-    assert metrics.duplicate_sentence_count == 0
-    assert metrics.placeholder_count == 0
-    assert metrics.unsupported_claim_count == 0
-    assert count_duplicate_sentences("意义、影响对象与观察项\n意义、影响对象与观察项") == 0
-
-
 def test_synthesis_service_publishes_consistent_storyline_artifacts(tmp_path: Path) -> None:
     paths = DatePaths(root=tmp_path, date=DATE)
     items = _golden_items()
@@ -381,61 +268,5 @@ def test_synthesis_service_publishes_consistent_storyline_artifacts(tmp_path: Pa
     assert pack.quality["duplicate_group_count"] == 1
 
 
-def test_presentation_service_uses_combined_read_only_quality_gate(tmp_path: Path) -> None:
-    paths = DatePaths(root=tmp_path, date=DATE)
-    synthesis = _pack(_golden_items())
-    write_json_atomic(paths.synthesis_pack_json, synthesis.to_dict())
-
-    service = PresentationService(paths)
-    state = service.plan(mode="rule")
-    planned = service.get_pack()
-
-    assert state.status == "draft"
-    assert planned is not None
-    assert planned.trace.method == "rule"
-    assert all("Google Google" not in slide.title for slide in planned.slides)
-    before_validate = paths.presentation_pack_json.read_bytes()
-    validation, current_state = service.validate()
-    assert validation.is_valid is True
-    assert current_state.revision == state.revision
-    assert paths.presentation_pack_json.read_bytes() == before_validate
-
-    planned.slides[1].slide_id = planned.slides[0].slide_id
-    write_json_atomic(paths.presentation_pack_json, planned.to_dict())
-    invalid, _ = service.validate()
-    assert invalid.is_valid is False
-    assert any("duplicate slide_id" in issue.message for issue in invalid.issues)
-
-
-def test_editorial_warning_does_not_block_quality_gate() -> None:
-    items = [
-        _candidate(
-            f"item-{index}",
-            f"Company {index} launches product {index}",
-            f"Product {index} enters a distinct workflow.",
-            f"https://example.com/event-{index}",
-            [f"Company {index}", f"Product {index}"],
-        )
-        for index in range(4)
-    ]
-    synthesis = _pack(items)
-    presentation = plan_density_presentation_pack(synthesis)
-    validation = validate_editorial_quality(presentation, synthesis)
-
-    assert any(issue.severity == "warning" for issue in validation.issues)
-    assert validation.is_valid is True
-
-
-def test_editorial_quality_gate_blocks_low_evidence_summary() -> None:
-    synthesis = _pack(_golden_items())
-    synthesis.quality = {
-        "evidence_coverage": 0.25,
-        "topics_with_conflicts": 0,
-        "total_conflicts": 0,
-    }
-    presentation = plan_density_presentation_pack(synthesis)
-
-    validation = validate_editorial_quality(presentation, synthesis)
-
-    assert validation.is_valid is False
-    assert any("low_evidence_coverage" in issue.message for issue in validation.issues)
+def test_count_duplicate_sentences() -> None:
+    assert count_duplicate_sentences("意义、影响对象与观察项\n意义、影响对象与观察项") == 0

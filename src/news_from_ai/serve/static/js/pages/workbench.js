@@ -684,7 +684,7 @@ async function buildSynthesis() {
       pollSynthesisState();
     } else {
       showToast("✅ 信息整合包已生成", "success");
-      window.location.assign("/synthesis");
+      window.location.assign("/presentation");
     }
   } catch (err) {
     disableWriteButtons(false);
@@ -702,7 +702,7 @@ async function pollSynthesisState() {
       const response = await apiGet("/api/synthesis/state");
       if (response.status === "ready" || response.status === "partial") {
         showToast("✅ 信息整合包已生成", "success");
-        window.location.assign("/synthesis");
+        window.location.assign("/presentation");
         return;
       }
       if (response.status === "failed") {

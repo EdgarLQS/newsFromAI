@@ -1,9 +1,8 @@
 # AI 信息获取与整合工作台
 
-每日 AI 资讯从采集、整理、本地化、人工筛选到信息整合包的完整工作流。演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle 是当前稳定中间产物；播报稿、音频、旧 PPT 输出继续作为兼容输出适配器保留。
+每日 AI 资讯从采集、整理、人工确认到实时报告和每日快照的完整工作流。`news_store.db` 是新闻、观察、确认、趋势和当日整合状态的唯一事实源；播报稿、音频和旧 PPT 输出仅作为冻结兼容适配器保留。
 
-> 当前状态：`v0.28` 已补齐多源采集、跨日趋势、研究质量校验和只读 MCP 查询；主线仍保持 `RawItem -> CandidateItem -> Synthesis -> Materials Bundle` 契约不变。
-> 稳定基础：`v0.27` 的证据质量字段、`v0.23` 的独立 `/synthesis` 页面和 `v0.22` 的 `materials_bundle.v1` 继续保留。
+> 当前状态：`v0.29` 已切换到 SQLite Repository、实时 `/presentation` 报告、异步摘要和不可变每日 Synthesis 快照。
 
 ## 快速入口
 
@@ -16,25 +15,12 @@
 ## 数据流
 
 ```text
-采集层      -> data/YYYY-MM-DD/raw.json
-整理层      -> data/YYYY-MM-DD/candidate.json
-本地化层    -> data/YYYY-MM-DD/localized_candidate.json
-评审层      -> output/YYYY-MM-DD/review_decisions.json
-             -> output/YYYY-MM-DD/selected.json
-整合层      -> output/YYYY-MM-DD/synthesis_pack.json
-             -> output/YYYY-MM-DD/topic_index.json
-             -> output/YYYY-MM-DD/evidence_index.json
-演示策划层  -> output/YYYY-MM-DD/presentation_pack.json
-             -> output/YYYY-MM-DD/presentation_pack_state.json
-             -> output/YYYY-MM-DD/presentation_deck.r{revision}.md
-素材资产层  -> output/YYYY-MM-DD/presentation_assets.json
-             -> output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json
-交接包层    -> output/YYYY-MM-DD/presentation_handoff.r{revision}.json
-             -> output/YYYY-MM-DD/presentation_handoff.r{revision}.md
-原材料清单层 -> output/YYYY-MM-DD/materials_manifest.r{revision}.json
-             -> output/YYYY-MM-DD/materials_manifest.r{revision}.md
-完整材料包层 -> output/YYYY-MM-DD/materials_bundle.r{revision}.json
-             -> output/YYYY-MM-DD/materials_bundle.r{revision}.md
+采集与整理   -> news_store.db
+人工确认     -> daily_integrations + integration_items
+实时报告     -> /presentation + /api/synthesis/live
+每日快照     -> output/YYYY-MM-DD/snapshots/r{snapshot_no}/
+              -> review_decisions.json / selected.json
+              -> synthesis_pack.json / topic_index.json / evidence_index.json
 兼容输出适配器 -> output/YYYY-MM-DD/script.md
              -> output/YYYY-MM-DD/script_parts.json
              -> output/YYYY-MM-DD/audio.mp3
@@ -99,33 +85,11 @@ HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 news-ai daily --date 2026-06-27 --mode auto --count 8
 ```
 
-Handoff 下游消费校验（只读，不生成、不修改产物）：
+旧数据迁移（不移动或删除原文件）：
 
 ```bash
-news-ai handoff validate --date 2026-06-27
-news-ai handoff validate --date 2026-06-27 --revision 3
-news-ai handoff validate --date 2026-06-27 --json
-```
-
-原材料 Manifest 导出与校验：
-
-```bash
-news-ai materials export --date 2026-06-27
-news-ai materials export --date 2026-06-27 --revision 3
-news-ai materials validate --date 2026-06-27
-news-ai materials validate --date 2026-06-27 --revision 3
-news-ai materials validate --date 2026-06-27 --json
-```
-
-完整 Materials Bundle 导出与校验：
-
-```bash
-news-ai materials bundle --date 2026-06-27
-news-ai materials bundle --date 2026-06-27 --revision 3
-news-ai materials bundle --date 2026-06-27 --json
-news-ai materials bundle validate --date 2026-06-27
-news-ai materials bundle validate --date 2026-06-27 --revision 3
-news-ai materials bundle validate --date 2026-06-27 --json
+news-ai storage migrate-json --all-dates --dry-run
+news-ai storage migrate-json --all-dates
 ```
 
 可选兼容输出适配器：
@@ -137,18 +101,8 @@ news-ai render-audio --date 2026-06-27
 
 ## 说明
 
-- 默认人工入口是信息工作台和 `/presentation`，不再推荐手动拼接多条 CLI 作为主路径。
-- 本项目主线只负责信息获取、筛选与整合，以及演示策划包、Markdown Deck、素材资产清单、通用 Handoff Bundle、Materials Manifest 和 Materials Bundle；具体输出形态建议由独立下游项目承接。
-- `news-ai handoff validate` 是只读消费者校验入口，优先读取 `presentation_pack_state.json.revision`，否则扫描最大 `presentation_handoff.r*.json` revision。
-- `news-ai materials validate` 是只读原材料包校验入口，不生成、不修复、不修改任何产物。
-- `news-ai materials export` 在完整校验通过后写入同 revision 的 JSON 与 Markdown 摘要。
-- `news-ai materials bundle validate` 是只读完整材料包校验入口，会检测 Bundle 快照中的 sha256/size 是否与当前文件一致。
-- `news-ai materials bundle` 在完整校验通过后写入同 revision 的 JSON 与 Markdown 摘要，失败时不保留本轮半套 Bundle 文件。
-- `/presentation` 当前尚未接入 Materials Bundle readiness 展示与导出按钮；本轮先完成后端 Bundle、CLI、下游样板和测试闭环。
-- Markdown Deck 文件命名契约为 `output/YYYY-MM-DD/presentation_deck.r{revision}.md`。
-- Asset Manifest 文件命名契约为 `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`。
-- Handoff Bundle 文件命名契约为 `output/YYYY-MM-DD/presentation_handoff.r{revision}.json` 和 `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`。
-- Materials Manifest 文件命名契约为 `output/YYYY-MM-DD/materials_manifest.r{revision}.json` 和 `output/YYYY-MM-DD/materials_manifest.r{revision}.md`。
-- Materials Bundle 文件命名契约为 `output/YYYY-MM-DD/materials_bundle.r{revision}.json` 和 `output/YYYY-MM-DD/materials_bundle.r{revision}.md`。
+- 默认人工入口是信息工作台和 `/presentation`；`/synthesis` 页面已移除，Synthesis API 保留。
+- 页面读取数据库实时状态；顶层 JSON 只是关闭日期后发布的兼容快照。
+- 只读 MCP 查询数据库，不创建、迁移或修改数据库。
 - `/production` 是旧输出适配器兼容入口，保留直接访问但不再扩展。
 - 详细架构、历史决策和归档说明统一见 `docs/`。

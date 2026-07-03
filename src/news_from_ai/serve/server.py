@@ -346,10 +346,26 @@ def run_server(
     print("  按 Ctrl+C 停止服务")
     print()
 
+    # v0.29: Start background synthesis worker
+    _synthesis_worker = None
+    try:
+        from news_from_ai.features.synthesis.worker import SynthesisWorker
+        _synthesis_worker = SynthesisWorker(str(paths.news_store_db))
+        _synthesis_worker.start()
+    except Exception as e:
+        logger.warning("Failed to start synthesis worker: %s", e)
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n正在停止服务...")
+
+        # v0.29: Stop synthesis worker
+        if _synthesis_worker is not None:
+            try:
+                _synthesis_worker.stop()
+            except Exception as e:
+                logger.warning("Error stopping synthesis worker: %s", e)
 
         # 设置优雅关闭标志
         task_state_manager.set_should_stop()

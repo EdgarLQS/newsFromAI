@@ -4,6 +4,7 @@
 
 ## 主线演进
 
+- v0.29：SQLite 统一数据库成为新闻、观察、确认、趋势和当日整合状态的唯一事实源。选择决定实时写入 news_store.db，/presentation 成为唯一实时新闻报告页面（每 5 秒轮询 version API）。后台 synthesis worker 处理 pending 摘要任务，支持防抖和恢复。关闭日期时发布不可变快照（review_decisions.json、selected.json、synthesis_pack.json、topic_index.json、evidence_index.json）。旧 Presentation Pack、Assets、Handoff、Materials 功能和演示策划流程删除。MCP 工具改为只读数据库查询。
 - v0.28：只读 MCP 查询收口，补齐 `list_dates`、`get_topics`、`search_evidence`、`get_bundle` 和 `get_handoff`；工作台补上跨日趋势只读面板。
 - v0.27：研究质量字段进入 synthesis pack，覆盖证据覆盖率、来源独立性、冲突主张和待确认问题。
 - v0.26：跨日趋势索引落地，新增 `trend_index.json` 与趋势评分。
@@ -28,15 +29,15 @@
 ## 目前保留的决策
 
 - 主线边界是信息材料生产，不是 PPTX、文章、视频或 Newsletter 成品生产。
-- `presentation_handoff.r{revision}.json`、`materials_manifest.r{revision}.json`、`materials_bundle.r{revision}.json` 分别承担交接、审计和完整材料包索引职责。
-- `presentation_pack_state.json.revision` 继续作为 revision 权威，不再新增平行权威。
+- `news_store.db` 是实时业务状态权威；每日 JSON 仅是关闭日期后的不可变快照。
+- `daily_integrations.version` 标识实时数据版本，`snapshot_no` 标识历史修订，两者职责分离。
 - `/production` 只保留兼容，不再扩展新功能。
 
 ## 仍然存在的风险
 
 - 旧版 `handlers.py` 仍承担一部分兼容逻辑。
 - 浏览器真实验收仍依赖可用的 Playwright runtime。
-- `/presentation` 的 Materials Bundle 导出入口和浏览器验收仍有后续收口项。
+- 跨进程崩溃恢复和真实浏览器流程仍需持续执行人工故障注入验收。
 
 ## 归档约定
 

@@ -6,7 +6,7 @@
 
 ## 当前版本快照
 
-- 当前状态：`v0.24` 已完成 Synthesis/Presentation 核心质量闭环；采集、整理和本地化层的结构化增强仍待后续迭代。
+- 当前状态：`v0.29` 已完成 SQLite 统一数据库、选择决定实时桥接至 DB、后台合成 worker、快照发布、Presentation/Materials/Handoff 删除。
 - 上一版本：`v0.23` 已将根工作台收口为筛选与生成入口，并新增只读 `/synthesis` 信息整合预览页。
 - 稳定材料层：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`

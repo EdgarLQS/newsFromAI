@@ -94,11 +94,11 @@ def needs_full_path(method: str, path: str) -> bool:
 def register_routes(app: Any, context: Any) -> None:
     """Register all API routes with the application."""
     from news_from_ai.serve.api.audio import register_audio_routes
-    from news_from_ai.serve.api.handoff import register_handoff_routes
+
+    # v0.29: presentation and handoff routes removed
     from news_from_ai.serve.api.pages import register_page_routes
     from news_from_ai.serve.api.pipeline import register_pipeline_routes
     from news_from_ai.serve.api.ppt_project import register_ppt_project_routes
-    from news_from_ai.serve.api.presentation import register_presentation_routes
     from news_from_ai.serve.api.production import register_production_routes
     from news_from_ai.serve.api.selection import register_selection_routes
     from news_from_ai.serve.api.settings import register_settings_routes
@@ -112,8 +112,7 @@ def register_routes(app: Any, context: Any) -> None:
     register_production_routes(app, context)
     register_audio_routes(app, context)
     register_ppt_project_routes(app, context)
-    register_presentation_routes(app, context)
-    register_handoff_routes(app, context)
+    # v0.29: presentation and handoff routes removed
     register_settings_routes(app, context)
     register_synthesis_routes(app, context)
     register_trend_routes(app, context)
