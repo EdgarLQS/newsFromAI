@@ -1,8 +1,8 @@
-/** presentation.js — Live news report page (v0.29)
+/** presentation.js — Live news report page (v0.30)
  *
  * ES Module that loads live data from /api/synthesis/live,
- * polls /api/synthesis/version every 5s, and renders a
- * complete news report in the browser. Supports Markdown download.
+ * polls /api/synthesis/version every 5s, and downloads a validated
+ * structured JSON array from /api/synthesis/export.
  */
 
 const POLL_INTERVAL_MS = 5000;
@@ -53,7 +53,10 @@ async function apiGet(path) {
   const resp = await fetch(path);
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || `HTTP ${resp.status}`);
+    const details = Array.isArray(err.issues)
+      ? `：${err.issues.map((issue) => issue.message || issue.field).join("；")}`
+      : "";
+    throw new Error(`${err.error || `HTTP ${resp.status}`}${details}`);
   }
   return resp.json();
 }
@@ -63,6 +66,14 @@ function buildDateQuery() {
   const params = new URLSearchParams(window.location.search);
   const date = params.get("date");
   return date ? `?date=${encodeURIComponent(date)}` : "";
+}
+
+function currentDateLabel() {
+  const params = new URLSearchParams(window.location.search);
+  const queryDate = params.get("date");
+  if (queryDate) return queryDate;
+  const dateStr = document.querySelector("#presentationRoot .presentation-header small");
+  return dateStr && dateStr.textContent ? dateStr.textContent : "unknown";
 }
 
 function setLoading(root) {
@@ -76,6 +87,16 @@ function setError(root, message) {
     '<button data-action="refresh" class="btn btn-primary">重试</button></div>';
 }
 
+function showExportStatus(root, message, isError = false) {
+  const existing = root.querySelector(".presentation-export-status");
+  if (existing) existing.remove();
+  const status = document.createElement("div");
+  status.className = `presentation-export-status ${isError ? "error" : "success"}`;
+  status.textContent = message;
+  const actions = root.querySelector(".presentation-actions");
+  if (actions) actions.insertAdjacentElement("afterend", status);
+}
+
 function bindActions(root) {
   if (root.dataset.actionsBound === "true") return;
   root.dataset.actionsBound = "true";
@@ -83,7 +104,7 @@ function bindActions(root) {
     const button = event.target.closest("[data-action]");
     if (!button || !root.contains(button)) return;
     if (button.dataset.action === "refresh") loadReport();
-    if (button.dataset.action === "download") downloadMarkdown();
+    if (button.dataset.action === "download") downloadJson();
   });
 }
 
@@ -119,7 +140,7 @@ export function renderReport(root, data) {
   // Actions bar
   html += `<div class="presentation-actions">
     <button data-action="refresh" class="btn btn-primary">🔄 刷新新闻事实</button>
-    <button data-action="download" class="btn btn-secondary">📥 下载 Markdown</button>
+    <button data-action="download" class="btn btn-secondary">📥 下载 JSON</button>
   </div>`;
 
   // Summary stats
@@ -208,82 +229,28 @@ function getSynthesisBadge(status) {
   return map[status] || `<span class="badge badge-muted">${escapeHtml(status)}</span>`;
 }
 
-// ─── Markdown Export ─────────────────────────────────────
+// ─── JSON Export ────────────────────────────────────────
 
-export function downloadMarkdown() {
+export async function downloadJson() {
   const root = document.getElementById("presentationRoot");
   if (!root) return;
 
-  const md = generateMarkdownFromDOM();
-  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  const dateStr = document.querySelector("#presentationRoot .presentation-header small");
-  const dateLabel = dateStr ? dateStr.textContent : "unknown";
-  a.download = `ai-news-report-${dateLabel}.md`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-function generateMarkdownFromDOM() {
-  const header = document.querySelector(".presentation-header h1");
-  const meta = document.querySelector(".presentation-meta");
-  const topics = document.querySelectorAll(".topic-card");
-  const summaryCards = document.querySelectorAll(".stat-card");
-
-  let md = "";
-  if (header) md += `# ${header.textContent || "AI 新闻报告"}\n\n`;
-  if (meta) {
-    const versionEl = meta.querySelector(".meta-version");
-    const statusEl = meta.querySelector(".meta-status");
-    if (versionEl) md += `- ${versionEl.textContent}\n`;
-    if (statusEl) md += `- 状态: ${statusEl.textContent}\n`;
+  try {
+    const data = await apiGet(`/api/synthesis/export${buildDateQuery()}`);
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ai-news-report-${currentDateLabel()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showExportStatus(root, "JSON 导出成功");
+  } catch (err) {
+    showExportStatus(root, err.message || "JSON 导出失败", true);
   }
-  md += "\n";
-
-  // Stats
-  if (summaryCards.length > 0) {
-    md += "## 摘要统计\n\n";
-    for (const card of summaryCards) {
-      const num = card.querySelector(".stat-number");
-      const label = card.querySelector(".stat-label");
-      if (num && label) {
-        md += `- **${label.textContent}**: ${num.textContent}\n`;
-      }
-    }
-    md += "\n";
-  }
-
-  // Topics
-  for (const topic of topics) {
-    const title = topic.querySelector(".topic-title");
-    if (title) md += `## ${title.textContent}\n\n`;
-    const items = topic.querySelectorAll(".news-item");
-    for (const item of items) {
-      const link = item.querySelector(".news-item-title");
-      const source = item.querySelector(".news-item-source");
-      const summary = item.querySelector(".news-item-summary");
-      if (link) {
-        const href = link.tagName === "A" ? link.getAttribute("href") : null;
-        const text = link.textContent || "";
-        if (href) {
-          md += `- [${text}](${href})`;
-        } else {
-          md += `- ${text}`;
-        }
-        if (source) md += ` (${source.textContent})`;
-        md += "\n";
-      }
-      if (summary && summary.textContent) {
-        md += `  > ${summary.textContent}\n\n`;
-      }
-    }
-  }
-
-  return md;
 }
 
 // ─── Helpers ─────────────────────────────────────────────
