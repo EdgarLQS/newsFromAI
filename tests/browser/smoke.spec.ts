@@ -8,7 +8,7 @@ test.describe('workbench smoke', () => {
     await expect(page.getByRole('heading', { name: /AI 信息获取与整合工作台/ })).toBeVisible();
   });
 
-  test('presentation actions refresh and download markdown', async ({ page }) => {
+  test('presentation actions refresh and download json', async ({ page }) => {
     let liveRequests = 0;
     await page.route('**/api/synthesis/live', async (route) => {
       liveRequests += 1;
@@ -40,6 +40,16 @@ test.describe('workbench smoke', () => {
       contentType: 'application/json',
       body: JSON.stringify({ version: 1, synthesis_status: 'ready' }),
     }));
+    await page.route('**/api/synthesis/export', (route) => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        title: '测试标题',
+        url: 'https://example.com/article',
+        source: 'Example',
+        summary: '这是一段用于测试导出的中文摘要内容，说明新闻事实背景影响和后续观察重点，适合直接播报给听众。',
+        publishedAt: '2026-07-03',
+      }]),
+    }));
 
     await page.goto('/presentation');
     await expect(page.locator('#presentationRoot h1')).toContainText('AI 新闻报告');
@@ -52,8 +62,8 @@ test.describe('workbench smoke', () => {
     await expect.poll(() => liveRequests).toBeGreaterThan(1);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /下载 Markdown/ }).click();
+    await page.getByRole('button', { name: /下载 JSON/ }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('ai-news-report-2026-07-03.md');
+    expect(download.suggestedFilename()).toBe('ai-news-report-2026-07-03.json');
   });
 });
