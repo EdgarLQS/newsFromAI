@@ -1,11 +1,17 @@
 """Tests for v0.30 structured synthesis JSON export."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from news_from_ai.serve.api.synthesis import _build_export_payload, _handle_get_synthesis_export
+from news_from_ai.serve.api.synthesis import (
+    _build_export_payload,
+    _handle_get_synthesis_export,
+    _handle_get_synthesis_live,
+    _parse_legacy_hn_summary,
+)
 from news_from_ai.storage.news_store.dedup import make_dedup_key
 from news_from_ai.storage.news_store.models import DailyIntegration, IntegrationItem, NewsItem, Source
 from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
@@ -71,6 +77,16 @@ def _seed_repo(tmp_path: Path, count: int = 5) -> Any:
     return paths
 
 
+def _write_candidate_file(path: Path, items: list[dict[str, Any]], date: str) -> None:
+    path.write_text(
+        json.dumps({
+            "date": date,
+            "categories": {"ai": {"items": items}},
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
 def test_export_api_returns_plain_json_array(tmp_path: Path) -> None:
     paths = _seed_repo(tmp_path, 5)
 
@@ -82,6 +98,77 @@ def test_export_api_returns_plain_json_array(tmp_path: Path) -> None:
     assert set(payload[0]) == {"title", "url", "source", "summary", "publishedAt", "author"}
     assert payload[0]["publishedAt"] == "2026-07-03"
     assert payload[0]["author"] == "alice"
+
+
+def test_export_and_live_refresh_localized_metadata_from_disk(tmp_path: Path) -> None:
+    paths = date_paths("2026-07-03", tmp_path)
+    paths.ensure_data_dir()
+
+    items = []
+    for idx in range(5):
+        items.append({
+            "id": f"candidate-{idx + 1}",
+            "source_id": "src-1",
+            "source_name": "Test Source",
+            "source_type": "rss",
+            "source_tier": "primary",
+            "lang": "en",
+            "title": f"Test Article {idx + 1}",
+            "summary": "An English summary that should be replaced.",
+            "url": f"https://example.com/test/{idx + 1}",
+            "published_at": "2026-07-03T08:00:00Z",
+            "cluster_id": "cluster-1",
+            "authors": ["alice"],
+        })
+    _write_candidate_file(paths.candidate_json, items, paths.date)
+    repo = SQLiteNewsRepository(paths.news_store_db)
+    repo.initialize()
+    repo.add_source(Source(id="src-1", name="Test Source", type="rss", tier="primary"))
+    di = repo.add_or_update_daily_integration(DailyIntegration(business_date=paths.date))
+    for item in items:
+        news_item = repo.add_news_item(NewsItem(
+            dedup_key=make_dedup_key(
+                item["source_id"],
+                item["title"],
+                item["published_at"],
+                url=item["url"],
+            ),
+            source_id=item["source_id"],
+            source_name=item["source_name"],
+            source_type=item["source_type"],
+            source_tier=item["source_tier"],
+            lang=item["lang"],
+            title=item["title"],
+            url=item["url"],
+            summary=item["summary"],
+            published_at=item["published_at"],
+            crawled_at="2026-07-03T08:01:00Z",
+            metadata={"candidate_id": item["id"]},
+        ))
+        repo.add_integration_item(IntegrationItem(
+            integration_id=di.id,
+            news_item_id=news_item.id,
+            decision="added",
+        ))
+    repo.close()
+
+    _write_candidate_file(paths.localized_candidate_json, [
+        {
+            **item,
+            "display_title": f"测试文章 {idx + 1}",
+            "display_summary": VALID_SUMMARY,
+            "translation_status": "success",
+        }
+        for idx, item in enumerate(items)
+    ], paths.date)
+
+    live_status, live_payload = _handle_get_synthesis_live(SimpleNamespace(paths=paths))
+    export_status, export_payload = _handle_get_synthesis_export(SimpleNamespace(paths=paths), "/api/synthesis/export?date=2026-07-03")
+
+    assert live_status == 200
+    assert live_payload["topics"][0]["items"][0]["display_summary"] == VALID_SUMMARY
+    assert export_status == 200
+    assert export_payload[0]["summary"] == VALID_SUMMARY
 
 
 def test_export_accepts_5_and_10_item_boundaries() -> None:
@@ -155,11 +242,25 @@ def test_export_maps_hn_metadata_to_independent_fields() -> None:
     assert payload[0]["comments"] == 45
 
 
-def test_export_rejects_statistics_only_summary() -> None:
+def test_export_rewrites_statistics_only_summary() -> None:
     details = _confirmed(5)
     details[0]["news"]["summary"] = "123 points by alice | 45 comments"
 
     payload, issues = _build_export_payload(details)
 
-    assert payload == []
-    assert any(issue["field"] == "summary" for issue in issues)
+    assert issues == []
+    assert payload[0]["summary"] != "123 points by alice | 45 comments"
+    assert "原始摘要" in payload[0]["summary"]
+
+
+def test_parse_legacy_hn_summary_handles_multiple_legacy_formats() -> None:
+    assert _parse_legacy_hn_summary("123 points by alice | 45 comments") == {
+        "author": "alice",
+        "score": "123",
+        "comments": "45",
+    }
+    assert _parse_legacy_hn_summary("Points: 123 | Comments: 45 | By: alice") == {
+        "author": "alice",
+        "score": "123",
+        "comments": "45",
+    }

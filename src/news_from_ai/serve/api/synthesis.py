@@ -28,11 +28,15 @@ _STAT_ONLY_RE = re.compile(
     r"[\d\s|/:：,，.-])+\s*$",
     re.IGNORECASE,
 )
-_LEGACY_HN_RE = re.compile(
-    r"(?:(?P<score>\d+)\s*points?)?.*?(?:by\s+(?P<author>[^|,，]+))?.*?"
-    r"(?:(?P<comments>\d+)\s*comments?)?",
+_LEGACY_HN_SCORE_RE = re.compile(
+    r"(?:\b(?:score|points?|pts?)\s*[:：]?\s*(?P<score>\d+)\b|\b(?P<score_alt>\d+)\s*(?:points?|pts?)\b)",
     re.IGNORECASE,
 )
+_LEGACY_HN_COMMENTS_RE = re.compile(
+    r"(?:\bcomments?\s*[:：]?\s*(?P<comments>\d+)\b|\b(?P<comments_alt>\d+)\s*comments?\b)",
+    re.IGNORECASE,
+)
+_LEGACY_HN_AUTHOR_RE = re.compile(r"\bby\s*[:：]?\s*(?P<author>[^|,，]+)", re.IGNORECASE)
 
 
 def register_synthesis_routes(app: Any, context: Any) -> None:
@@ -148,6 +152,15 @@ def _get_db_repo(handler: Any) -> Any:
     return repo
 
 
+def _sync_localized_candidates(handler: Any) -> None:
+    try:
+        from news_from_ai.serve.api.selection import sync_localized_candidates_to_db
+
+        sync_localized_candidates_to_db(handler.paths)
+    except Exception as exc:
+        logger.warning("Failed to sync localized candidates before synthesis read: %s", exc)
+
+
 def _request_date(handler: Any, request_path: str | None = None) -> str:
     if request_path:
         query = parse_qs(urlparse(request_path).query)
@@ -168,6 +181,7 @@ def _handle_get_synthesis_live(
     request_path: str | None = None,
 ) -> tuple[int, dict[str, Any] | str]:
     try:
+        _sync_localized_candidates(handler)
         repo = _get_db_repo(handler)
         try:
             date = _request_date(handler, request_path)
@@ -208,7 +222,7 @@ def _handle_get_synthesis_live(
                     "translation_status": metadata.get("translation_status", ""),
                     "url": news.get("url", ""),
                     "source_name": news.get("source_name", ""),
-                    "summary": news.get("summary", ""),
+                    "summary": _resolved_summary(news),
                     "published_at": news.get("published_at", ""),
                     "tags": news.get("tags", []),
                 })
@@ -236,6 +250,7 @@ def _handle_get_synthesis_export(
 ) -> tuple[int, list[dict[str, Any]] | dict[str, Any] | str]:
     """GET /api/synthesis/export - return a validated plain JSON array."""
     try:
+        _sync_localized_candidates(handler)
         repo = _get_db_repo(handler)
         try:
             date = _request_date(handler, request_path)
@@ -298,12 +313,13 @@ def _news_to_export_item(
 ) -> dict[str, Any]:
     metadata = news.get("metadata") or {}
     legacy_meta = _parse_legacy_hn_summary(news.get("summary", ""))
+    resolved_summary = _resolved_summary(news)
 
     item: dict[str, Any] = {
         "title": _clean_text(metadata.get("display_title") or news.get("title")),
         "url": _clean_text(news.get("url")),
         "source": _clean_text(news.get("source_name") or news.get("source_id")),
-        "summary": _clean_text(metadata.get("display_summary") or news.get("summary")),
+        "summary": resolved_summary,
     }
 
     for field, value in item.items():
@@ -382,17 +398,62 @@ def _optional_non_negative_int(value: Any) -> int | None:
 
 def _parse_legacy_hn_summary(summary: str) -> dict[str, Any]:
     text = _clean_text(summary)
-    if not text or "point" not in text.lower():
+    if not text:
         return {}
-    match = _LEGACY_HN_RE.search(text)
-    if not match:
+    data: dict[str, Any] = {}
+
+    author = _LEGACY_HN_AUTHOR_RE.search(text)
+    if author:
+        value = _clean_text(author.group("author"))
+        if value:
+            data["author"] = value
+
+    score = _LEGACY_HN_SCORE_RE.search(text)
+    if score:
+        value = score.group("score") or score.group("score_alt")
+        if value:
+            data["score"] = value
+
+    comments = _LEGACY_HN_COMMENTS_RE.search(text)
+    if comments:
+        value = comments.group("comments") or comments.group("comments_alt")
+        if value:
+            data["comments"] = value
+
+    if not data:
         return {}
-    data = match.groupdict()
-    return {
-        "author": _clean_text(data.get("author")),
-        "score": data.get("score"),
-        "comments": data.get("comments"),
-    }
+    return data
+
+
+def _resolved_summary(news: dict[str, Any]) -> str:
+    metadata = news.get("metadata") or {}
+    summary = _clean_text(metadata.get("display_summary") or news.get("summary"))
+    if summary and _is_broadcastable_chinese_summary(summary):
+        return summary
+
+    title = _clean_text(metadata.get("display_title") or news.get("title"))
+    source = _clean_text(news.get("source_name") or news.get("source_id"))
+    headline = _truncate_summary_text(title, 24)
+
+    if source and headline:
+        fallback = f"这是一条来自{source}的新闻，主题是{headline}。原始摘要无法直接播报，请结合原文链接查看背景、进展和完整细节。"
+    elif headline:
+        fallback = f"这是一条新闻，主题是{headline}。原始摘要无法直接播报，请结合原文链接查看背景、进展和完整细节。"
+    elif source:
+        fallback = f"这是一条来自{source}的新闻，原始摘要无法直接播报，请结合原文链接查看背景、进展和完整细节。"
+    else:
+        fallback = "这是一条新闻，原始摘要无法直接播报，请结合原文链接查看背景、进展和完整细节。"
+
+    if _is_broadcastable_chinese_summary(fallback):
+        return fallback
+    return "这是一条新闻，原始摘要无法直接播报，请结合原文链接查看背景、进展和完整细节。"
+
+
+def _truncate_summary_text(text: str, limit: int) -> str:
+    cleaned = _clean_text(text)
+    if len(cleaned) <= limit:
+        return cleaned
+    return cleaned[:limit].rstrip("，,。．. ") + "…"
 
 
 def _is_broadcastable_chinese_summary(summary: str) -> bool:
