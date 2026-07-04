@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 新闻 PPT Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div><p class="eyebrow">LOCAL PUBLISHING PIPELINE</p><h1>AI 新闻 PPT 与字幕一键生成</h1><p>已筛选新闻 → 可编辑 PPT → 同步字幕 → 来源与 QA → 发布包</p></div>
+      <div class="metric"><strong>150</strong><span>默认秒数</span></div>
+    </header>
+    <section class="panel">
+      <form id="job-form">
+        <div class="grid">
+          <label>报告标题<input id="deckTitle" value="AI 新闻报告" required></label>
+          <label>报告日期<input id="reportDate" type="date" value="2026-07-04" required></label>
+          <label>听众<input id="audience" value="公开分享" required></label>
+          <label>目标时长（秒）<input id="duration" type="number" min="60" max="600" value="150" required></label>
+        </div>
+        <div class="upload-row">
+          <label class="file-button">选择 Markdown / JSON<input id="file" type="file" accept=".md,.json,text/markdown,application/json"></label>
+          <select id="format"><option value="markdown">Markdown</option><option value="json">JSON</option></select>
+          <span id="file-name">也可以直接粘贴内容</span>
+        </div>
+        <label>新闻内容<textarea id="content" rows="15" placeholder="需要 5–10 条新闻，每条包含标题、URL、来源和摘要。" required></textarea></label>
+        <button id="submit" type="submit">生成 PPT 与字幕</button>
+      </form>
+    </section>
+    <section id="result" class="panel hidden" aria-live="polite"></section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

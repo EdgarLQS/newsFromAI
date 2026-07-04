@@ -1,0 +1,51 @@
+[
+  {
+    "title": "Mark Zuckerberg tells staff that AI agents haven’t progressed as quickly as he’d hoped",
+    "url": "https://techcrunch.com/2026/07/02/mark-zuckerberg-tells-staff-that-ai-agents-havent-progressed-as-quickly-as-hed-hoped/",
+    "source": "TechCrunch AI",
+    "summary": "Meta CEO 表示，AI Agent 的开发速度没有像管理层预期那样加快。",
+    "publishedAt": "2026-07-02"
+  },
+  {
+    "title": "Wayve launches $85M employee tender offer at $8.5B valuation",
+    "url": "https://techcrunch.com/2026/06/30/wayve-launches-85m-employee-tender-offer-at-8-5b-valuation/",
+    "source": "TechCrunch AI",
+    "summary": "Wayve 以八十五亿美元估值启动八千五百万美元员工股权回购，用员工流动性吸引和留住人才。",
+    "publishedAt": "2026-06-30"
+  },
+  {
+    "title": "Jamesob's guide to running SOTA LLMs locally",
+    "url": "https://github.com/jamesob/local-llm",
+    "source": "Hacker News / GitHub",
+    "summary": "本地大模型指南受到关注，开发者重视数据、成本、时延和私有化部署。",
+    "score": 234,
+    "comments": 113
+  },
+  {
+    "title": "Yep, we’re using OpenClaw to date now",
+    "url": "https://techcrunch.com/2026/07/02/yep-were-using-openclaw-to-date-now/",
+    "source": "TechCrunch AI",
+    "summary": "OpenClaw 被用于约会和社交自动化，带来平台规则、用户知情和伦理边界问题。",
+    "publishedAt": "2026-07-02"
+  },
+  {
+    "title": "OpenAI proposed donating 5% of its equity to a US sovereign wealth fund",
+    "url": "https://techcrunch.com/2026/07/02/openai-proposed-donating-5-of-its-equity-to-a-us-sovereign-wealth-fund/",
+    "source": "TechCrunch AI",
+    "summary": "据报道，OpenAI 提议向美国主权财富基金捐赠百分之五股权，引发公共收益与治理讨论。",
+    "publishedAt": "2026-07-02"
+  },
+  {
+    "title": "Ask HN: Is anyone experimenting with different ways of using LLMs for coding?",
+    "url": "https://news.ycombinator.com/item?id=48771515",
+    "source": "Hacker News",
+    "summary": "有开发者表示，即使使用 Claude Code 和 Codex，也难以进入手写代码时的心流。"
+  },
+  {
+    "title": "New serious vulnerabilities spiked around release of Claude Mythos Preview",
+    "url": "https://epoch.ai/data-insights/cve-severity-spike",
+    "source": "Epoch AI",
+    "summary": "严重漏洞披露量在 Mythos Preview 发布后同期上升，但时间相关性不等于因果关系。",
+    "publishedAt": "2026-07-02"
+  }
+]

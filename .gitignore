@@ -39,3 +39,11 @@ test-results/
 
 # 本地配置覆盖（个人机器路径等）
 config.local.yaml
+
+# --- datatoppt 子项目 ---
+datatoppt/node_modules/
+datatoppt/data/jobs/
+datatoppt/work/
+datatoppt/outputs/
+datatoppt/*.log
+datatoppt/logs/
