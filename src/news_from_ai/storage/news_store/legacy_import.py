@@ -71,6 +71,7 @@ def _import_raw_json(
             title=item_data.get("title", ""),
             publish_date=item_data.get("published_at", date),
             url=item_data.get("url"),
+            external_id=item_data.get("external_id"),
         )
         existing = repo.find_news_item_by_dedup_key(dedup_key)
         if existing is None:
@@ -242,6 +243,7 @@ def _resolve_legacy_news_item(
                     title=str(item.get("title", "")),
                     publish_date=str(item.get("published_at", date)),
                     url=item.get("url"),
+                    external_id=item.get("external_id"),
                 )
                 return repo.find_news_item_by_dedup_key(key)
     return None

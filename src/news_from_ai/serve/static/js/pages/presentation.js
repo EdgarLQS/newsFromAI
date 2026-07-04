@@ -8,6 +8,7 @@
 const POLL_INTERVAL_MS = 5000;
 let pollTimer = null;
 let lastVersion = 0;
+let lastSynthesisStatus = "";
 
 export async function loadReport() {
   const root = document.getElementById("presentationRoot");
@@ -15,7 +16,7 @@ export async function loadReport() {
   bindActions(root);
   setLoading(root);
   try {
-    const data = await apiGet("/api/synthesis/live");
+    const data = await apiGet(`/api/synthesis/live${buildDateQuery()}`);
     renderReport(root, data);
     startPolling();
   } catch (err) {
@@ -27,9 +28,12 @@ function startPolling() {
   stopPolling();
   pollTimer = setInterval(async () => {
     try {
-      const versionData = await apiGet("/api/synthesis/version");
-      if (versionData.version && versionData.version !== lastVersion) {
-        lastVersion = versionData.version;
+      const versionData = await apiGet(`/api/synthesis/version${buildDateQuery()}`);
+      const nextVersion = versionData.version || 0;
+      const nextSynthesisStatus = versionData.synthesis_status || "not_started";
+      if (nextVersion !== lastVersion || nextSynthesisStatus !== lastSynthesisStatus) {
+        lastVersion = nextVersion;
+        lastSynthesisStatus = nextSynthesisStatus;
         loadReport();
       }
     } catch {
@@ -52,6 +56,13 @@ async function apiGet(path) {
     throw new Error(err.error || `HTTP ${resp.status}`);
   }
   return resp.json();
+}
+
+function buildDateQuery() {
+  if (typeof window === "undefined") return "";
+  const params = new URLSearchParams(window.location.search);
+  const date = params.get("date");
+  return date ? `?date=${encodeURIComponent(date)}` : "";
 }
 
 function setLoading(root) {
@@ -80,12 +91,15 @@ export function renderReport(root, data) {
   if (data.status === "not_found") {
     root.innerHTML =
       '<div class="presentation-empty"><p>📭 暂无报告数据</p></div>';
+    lastVersion = data.version || 0;
+    lastSynthesisStatus = data.synthesis_status || "not_started";
     return;
   }
 
   lastVersion = data.version || 0;
 
   const synStatus = data.synthesis_status || "not_started";
+  lastSynthesisStatus = synStatus;
   const synBadge = getSynthesisBadge(synStatus);
   const isClosed = data.status === "closed";
   const dateLabel = data.business_date || "";
@@ -146,10 +160,10 @@ function renderTopic(topic) {
 }
 
 function renderNewsItem(item) {
-  const title = item.title || "无标题";
+  const title = item.display_title || item.title || "无标题";
   const url = item.url || "";
   const source = item.source_name || "";
-  const summary = item.summary || "";
+  const summary = item.display_summary || item.summary || "";
   const tags = item.tags || [];
   const safeUrl = isValidUrl(url) ? url : null;
 
@@ -160,9 +174,16 @@ function renderNewsItem(item) {
   } else {
     html += `<span class="news-item-title">${escapeHtml(title)}</span>`;
   }
-  html += `<span class="news-item-source">${escapeHtml(source)}</span>
-    </div>
+  html += `<span class="news-item-source">${escapeHtml(source)}</span>`;
+  if (safeUrl) {
+    html += `<a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener noreferrer" class="news-item-original-link">原文链接 ↗</a>`;
+  }
+  html += `</div>
     <div class="news-item-summary">${escapeHtml(summary)}</div>`;
+
+  if (item.translation_status && item.translation_status !== "success") {
+    html += `<div class="news-item-note">翻译状态：${escapeHtml(item.translation_status)}</div>`;
+  }
 
   if (tags.length > 0) {
     html += '<div class="news-item-tags">';

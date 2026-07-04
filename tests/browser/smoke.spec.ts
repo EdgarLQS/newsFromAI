@@ -43,6 +43,11 @@ test.describe('workbench smoke', () => {
 
     await page.goto('/presentation');
     await expect(page.locator('#presentationRoot h1')).toContainText('AI 新闻报告');
+    const originalLink = page.getByRole('link', { name: '原文链接 ↗' });
+    await expect(originalLink).toBeVisible();
+    await expect(originalLink).toHaveAttribute('href', 'https://example.com/article');
+    await expect(originalLink).toHaveAttribute('target', '_blank');
+    await expect(originalLink).toHaveAttribute('rel', 'noopener noreferrer');
     await page.getByRole('button', { name: /刷新新闻事实/ }).click();
     await expect.poll(() => liveRequests).toBeGreaterThan(1);
 

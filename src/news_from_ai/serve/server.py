@@ -334,6 +334,15 @@ def run_server(
     # v0.14.7: 初始化 ServeContext + 注册内置插件
     server.serve_context = _init_serve_context(config, paths)
 
+    try:
+        from news_from_ai.serve.api.selection import sync_localized_candidates_to_db
+
+        synced = sync_localized_candidates_to_db(paths)
+        if synced:
+            logger.info("Synced localization metadata for %d news items", synced)
+    except Exception as e:
+        logger.warning("Failed to sync localization metadata: %s", e)
+
     # 写入服务器状态文件（绑定成功后）
     from news_from_ai.serve.server_status import remove_server_status, write_server_status
 

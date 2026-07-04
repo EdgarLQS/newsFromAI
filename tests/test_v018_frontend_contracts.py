@@ -33,6 +33,15 @@ def test_presentation_module_binds_actions_without_inline_handlers() -> None:
     assert 'data-action="download"' in js
 
 
+def test_presentation_polling_tracks_version_and_synthesis_status() -> None:
+    js = _read("src/news_from_ai/serve/static/js/pages/presentation.js")
+
+    assert "lastVersion" in js
+    assert "lastSynthesisStatus" in js
+    assert "versionData.synthesis_status" in js
+    assert "nextVersion !== lastVersion || nextSynthesisStatus !== lastSynthesisStatus" in js
+
+
 def test_production_template_is_frozen_legacy_adapter() -> None:
     html = _read("src/news_from_ai/serve/templates/production.html")
 

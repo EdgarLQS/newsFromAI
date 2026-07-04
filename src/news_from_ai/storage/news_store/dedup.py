@@ -77,16 +77,18 @@ def make_dedup_key(
     title: str,
     publish_date: str,
     url: str | None = None,
+    external_id: str | None = None,
 ) -> str:
     """Generate a deterministic dedup key for a news item.
 
-    Uses SHA-256 of (source_id + normalized_title + publish_date).
-    If a URL is provided, the normalized URL is used instead of title.
-    Title normalization: lowercase, strip whitespace.
-
-    Falls back to title-based key when URL normalization fails.
+    Order of precedence:
+    1. source external ID, scoped by source_id
+    2. normalized URL, scoped by source_id and publish_date
+    3. normalized title, scoped by source_id and publish_date
     """
-    if url:
+    if external_id and external_id.strip():
+        raw = f"{source_id}|external|{external_id.strip()}"
+    elif url:
         try:
             normalized_url = normalize_url(url)
         except ValueError:

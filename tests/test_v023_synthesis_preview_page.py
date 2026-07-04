@@ -57,8 +57,8 @@ def test_presentation_js_has_live_api_and_polling() -> None:
     """The presentation JS should use live API and polling."""
     js = (STATIC_DIR / "js" / "pages" / "presentation.js").read_text(encoding="utf-8")
 
-    assert 'apiGet("/api/synthesis/live")' in js
-    assert 'apiGet("/api/synthesis/version")' in js
+    assert "apiGet(`/api/synthesis/live${buildDateQuery()}`)" in js
+    assert "apiGet(`/api/synthesis/version${buildDateQuery()}`)" in js
     assert "downloadMarkdown" in js
     assert "stopPolling" in js
 

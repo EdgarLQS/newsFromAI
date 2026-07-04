@@ -116,6 +116,13 @@ class NewsRepository(ABC):
         ...
 
     @abstractmethod
+    def update_news_item_metadata(
+        self, item_id: str, metadata: dict[str, Any],
+    ) -> NewsItem:
+        """Replace a news item's metadata and return the updated item."""
+        ...
+
+    @abstractmethod
     def list_news_items_by_source(self, source_id: str) -> list[NewsItem]:
         """List all news items from a given source."""
         ...
@@ -285,18 +292,4 @@ class NewsRepository(ABC):
     @abstractmethod
     def get_legacy_import(self, source_path: str) -> LegacyImport | None:
         """Get a legacy import record by source_path."""
-        ...
-
-    # ─── Raw SQL access for internal use only ────────────────
-
-    @abstractmethod
-    def _fetchone(self, sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
-        ...
-
-    @abstractmethod
-    def _fetchall(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
-        ...
-
-    @abstractmethod
-    def _execute(self, sql: str, params: tuple[Any, ...] = ()) -> None:
         ...

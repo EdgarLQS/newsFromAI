@@ -2,7 +2,7 @@
 
 Runs in a daemon thread alongside the web server, processing pending
 synthesis runs from the news_store.db:
-  1. On startup: recover stale 'running' tasks back to 'pending'
+  1. On startup: recover interrupted 'running' tasks back to 'pending'
   2. Poll for pending runs
   3. Mark as running, execute the work, mark as ready/failed
   4. Debounce: consecutive decisions merge to the latest version
@@ -21,9 +21,7 @@ from news_from_ai.storage.news_store.models import SynthesisRun
 from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
 
 logger = logging.getLogger(__name__)
-
 POLL_INTERVAL_SECONDS = 3.0
-MAX_RUNNING_TIME_SECONDS = 300  # 5 min before a run is considered hung
 
 
 def _now_iso() -> str:
@@ -31,44 +29,29 @@ def _now_iso() -> str:
 
 
 def recover_stale_runs(db_path: str) -> None:
-    """On startup: reset 'running' tasks that look hung back to 'pending'.
+    """On startup: reset interrupted 'running' tasks back to 'pending'.
 
-    A task is considered hung if it has been running longer than
-    MAX_RUNNING_TIME_SECONDS.
+    Any running task found at process startup is owned by a previous worker
+    instance and has no live thread to finish it. Reset it so the new worker can
+    retry it instead of leaving the current version stuck in "running".
     """
     repo = SQLiteNewsRepository(db_path)
     repo.initialize()
     try:
-        pending = repo.list_pending_synthesis_runs()
-        for run in pending:
-            if run.status == "running":
-                # Check if it's been running too long
-                if run.started_at:
-                    try:
-                        started = datetime.fromisoformat(run.started_at.replace("Z", "+00:00"))
-                        elapsed = (datetime.now(UTC) - started).total_seconds()
-                        if elapsed > MAX_RUNNING_TIME_SECONDS:
-                            logger.info(
-                                "Recovering hung synthesis run for %s v%d "
-                                "(elapsed=%.0fs)",
-                                run.integration_id, run.source_version, elapsed,
-                            )
-                            repo.add_or_update_synthesis_run(SynthesisRun(
-                                integration_id=run.integration_id,
-                                source_version=run.source_version,
-                                status="pending",
-                                generation_id=run.generation_id,
-                                started_at=run.started_at,
-                                completed_at=run.completed_at,
-                                error=run.error,
-                            ))
-                    except (ValueError, TypeError):
-                        # Can't parse time, just reset
-                        repo.add_or_update_synthesis_run(SynthesisRun(
-                            integration_id=run.integration_id,
-                            source_version=run.source_version,
-                            status="pending",
-                        ))
+        runs = repo.list_pending_synthesis_runs()
+        for run in runs:
+            if run.status != "running":
+                continue
+            logger.info(
+                "Recovering interrupted synthesis run for %s v%d",
+                run.integration_id,
+                run.source_version,
+            )
+            repo.add_or_update_synthesis_run(SynthesisRun(
+                integration_id=run.integration_id,
+                source_version=run.source_version,
+                status="pending",
+            ))
     finally:
         repo.close()
 
@@ -182,6 +165,8 @@ def worker_loop(db_path: str, stop_event: threading.Event) -> None:
                 for run in pending:
                     if stop_event.is_set():
                         break
+                    if run.status != "pending":
+                        continue
                     try:
                         process_pending_run(repo, run)
                     except Exception as e:

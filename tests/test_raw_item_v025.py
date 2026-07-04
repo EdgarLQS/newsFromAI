@@ -26,6 +26,7 @@ def test_raw_item_new_fields_exist_with_defaults() -> None:
     assert item.source_rank is None
     assert item.source_heat is None
     assert item.observed_at is None
+    assert item.external_id is None
 
 
 def test_raw_item_new_fields_roundtrip() -> None:
@@ -44,12 +45,14 @@ def test_raw_item_new_fields_roundtrip() -> None:
         source_rank=1,
         source_heat=85.0,
         observed_at="2026-07-02T07:30:00Z",
+        external_id="guid-123",
     )
     data = item.to_dict()
     restored = RawItem.from_dict(data)
     assert restored.source_rank == 1
     assert restored.source_heat == 85.0
     assert restored.observed_at == "2026-07-02T07:30:00Z"
+    assert restored.external_id == "guid-123"
 
 
 def test_raw_item_new_fields_validate_accepts() -> None:
@@ -68,11 +71,13 @@ def test_raw_item_new_fields_validate_accepts() -> None:
         "source_rank": 3,
         "source_heat": 92.5,
         "observed_at": "2026-07-02T08:05:00Z",
+        "external_id": "guid-123",
     }
     validated = RawItem.validate(data)
     assert validated["source_rank"] == 3
     assert validated["source_heat"] == 92.5
     assert validated["observed_at"] == "2026-07-02T08:05:00Z"
+    assert validated["external_id"] == "guid-123"
 
 
 def test_raw_item_new_fields_none_in_validate() -> None:
@@ -91,11 +96,13 @@ def test_raw_item_new_fields_none_in_validate() -> None:
         "source_rank": None,
         "source_heat": None,
         "observed_at": None,
+        "external_id": None,
     }
     validated = RawItem.validate(data)
     assert validated["source_rank"] is None
     assert validated["source_heat"] is None
     assert validated["observed_at"] is None
+    assert validated["external_id"] is None
 
 
 def test_raw_item_from_dict_old_data_missing_new_fields() -> None:
@@ -117,12 +124,14 @@ def test_raw_item_from_dict_old_data_missing_new_fields() -> None:
         "content_text": None,
         "external_links": [],
         "image_candidates": [],
+        "external_id": None,
     }
     item = RawItem.from_dict(old_data)
     assert item.source_rank is None
     assert item.source_heat is None
     assert item.observed_at is None
     assert item.title == "Old Article"
+    assert item.external_id is None
 
 
 def test_raw_item_validate_old_data_missing_new_fields() -> None:
@@ -234,4 +243,5 @@ def _base_raw_dict(
         "published_at": None, "crawled_at": "2026-07-02T08:00:00Z",
         "source_rank": source_rank, "source_heat": source_heat,
         "observed_at": observed_at,
+        "external_id": "guid-raw",
     }

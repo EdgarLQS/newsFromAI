@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from news_from_ai.features.editorial_quality import enrich_synthesis_pack
 from news_from_ai.features.synthesis.schema import (
@@ -24,7 +25,7 @@ from news_from_ai.features.synthesis.schema import (
     SYNTHESIS_STATUS_READY,
 )
 from news_from_ai.features.synthesis.service import SynthesisService
-from news_from_ai.serve.router import register_route
+from news_from_ai.serve.router import MatchMode, register_route
 
 logger = logging.getLogger(__name__)
 
@@ -36,8 +37,18 @@ def register_synthesis_routes(app: Any, context: Any) -> None:
     register_route("GET", "/api/synthesis/pack", "_get_synthesis_pack_rt")
     register_route("GET", "/api/synthesis/topics", "_get_synthesis_topics_rt")
     register_route("GET", "/api/synthesis/evidence", "_get_synthesis_evidence_rt")
-    register_route("GET", "/api/synthesis/live", "_get_synthesis_live_rt")
-    register_route("GET", "/api/synthesis/version", "_get_synthesis_version_rt")
+    register_route(
+        "GET",
+        "/api/synthesis/live",
+        "_get_synthesis_live_rt",
+        match_mode=MatchMode.PREFIX,
+    )
+    register_route(
+        "GET",
+        "/api/synthesis/version",
+        "_get_synthesis_version_rt",
+        match_mode=MatchMode.PREFIX,
+    )
     register_route("POST", "/api/synthesis/close", "_post_synthesis_close_rt")
     register_route("POST", "/api/synthesis/reopen", "_post_synthesis_reopen_rt")
 
@@ -52,8 +63,12 @@ def _attach_methods(app: Any, context: Any) -> None:
     app._get_synthesis_pack_rt = lambda self: _handle_get_synthesis_pack(self)
     app._get_synthesis_topics_rt = lambda self: _handle_get_synthesis_topics(self)
     app._get_synthesis_evidence_rt = lambda self: _handle_get_synthesis_evidence(self)
-    app._get_synthesis_live_rt = lambda self: _handle_get_synthesis_live(self)
-    app._get_synthesis_version_rt = lambda self: _handle_get_synthesis_version(self)
+    app._get_synthesis_live_rt = lambda self, path: _handle_get_synthesis_live(
+        self, path,
+    )
+    app._get_synthesis_version_rt = lambda self, path: _handle_get_synthesis_version(
+        self, path,
+    )
     app._post_synthesis_close_rt = lambda self, body: _handle_post_synthesis_close(self)
     app._post_synthesis_reopen_rt = lambda self, body: _handle_post_synthesis_reopen(self)
 
@@ -168,8 +183,29 @@ def _get_db_repo(handler: Any) -> Any:
     return repo
 
 
+def _request_date(handler: Any, request_path: str | None = None) -> str:
+    """Resolve the business date from ?date=YYYY-MM-DD, falling back to paths.date."""
+    if request_path:
+        query = parse_qs(urlparse(request_path).query)
+        values = query.get("date")
+        if values and values[0].strip():
+            return values[0].strip()
+    return handler.paths.date
+
+
+def _run_updated_at(synthesis_run: Any) -> str:
+    if synthesis_run is None:
+        return ""
+    return (
+        synthesis_run.completed_at
+        or synthesis_run.started_at
+        or ""
+    )
+
+
 def _handle_get_synthesis_live(
     handler: Any,
+    request_path: str | None = None,
 ) -> tuple[int, dict[str, Any] | str]:
     """GET /api/synthesis/live - live report data from database.
 
@@ -179,7 +215,7 @@ def _handle_get_synthesis_live(
     try:
         repo = _get_db_repo(handler)
         try:
-            date = handler.paths.date
+            date = _request_date(handler, request_path)
             di = repo.get_daily_integration(date)
 
             if di is None:
@@ -187,9 +223,11 @@ def _handle_get_synthesis_live(
                     "business_date": date,
                     "status": "not_found",
                     "version": 0,
+                    "updated_at": "",
                     "synthesis_status": "not_started",
                     "topics": [],
-                    "items": [],
+                    "items": 0,
+                    "confirmed": 0,
                 }
 
             # Get synthesis status
@@ -218,6 +256,15 @@ def _handle_get_synthesis_live(
                 topics_by_cluster[cluster_id]["items"].append({
                     "id": news["id"],
                     "title": news.get("title", ""),
+                    "display_title": news.get(
+                        "metadata", {},
+                    ).get("display_title", ""),
+                    "display_summary": news.get(
+                        "metadata", {},
+                    ).get("display_summary", ""),
+                    "translation_status": news.get(
+                        "metadata", {},
+                    ).get("translation_status", ""),
                     "url": news.get("url", ""),
                     "source_name": news.get("source_name", ""),
                     "summary": news.get("summary", ""),
@@ -229,6 +276,7 @@ def _handle_get_synthesis_live(
                 "business_date": di.business_date,
                 "status": di.status,
                 "version": di.version,
+                "updated_at": _run_updated_at(synthesis_run),
                 "synthesis_status": syn_status,
                 "topics": list(topics_by_cluster.values()),
                 "items": len(details),
@@ -243,6 +291,7 @@ def _handle_get_synthesis_live(
 
 def _handle_get_synthesis_version(
     handler: Any,
+    request_path: str | None = None,
 ) -> tuple[int, dict[str, Any] | str]:
     """GET /api/synthesis/version - version poll endpoint.
 
@@ -252,12 +301,13 @@ def _handle_get_synthesis_version(
     try:
         repo = _get_db_repo(handler)
         try:
-            date = handler.paths.date
+            date = _request_date(handler, request_path)
             di = repo.get_daily_integration(date)
             if di is None:
                 return HTTPStatus.OK, {
                     "business_date": date,
                     "version": 0,
+                    "updated_at": "",
                     "synthesis_status": "not_started",
                     "status": "not_found",
                 }
@@ -268,6 +318,7 @@ def _handle_get_synthesis_version(
             return HTTPStatus.OK, {
                 "business_date": di.business_date,
                 "version": di.version,
+                "updated_at": _run_updated_at(synthesis_run),
                 "status": di.status,
                 "synthesis_status": syn_status,
             }

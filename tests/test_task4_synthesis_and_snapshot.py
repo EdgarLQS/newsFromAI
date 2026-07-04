@@ -9,11 +9,15 @@ from types import SimpleNamespace
 
 import pytest
 
+from news_from_ai.features.selection.models import ReviewDecisionsFile
+from news_from_ai.features.synthesis.schema import EvidenceIndex, SynthesisPack, TopicIndex
 from news_from_ai.features.synthesis.snapshot import publish_snapshot
+from news_from_ai.models.selected import SelectedFile
 from news_from_ai.serve.api.synthesis import (
     _handle_get_synthesis_live,
     _handle_post_synthesis_close,
 )
+from news_from_ai.storage.json_io import read_json
 from news_from_ai.storage.news_store.dedup import make_dedup_key
 from news_from_ai.storage.news_store.models import (
     ArtifactSnapshot,
@@ -123,6 +127,52 @@ class TestLiveQuery:
         assert response["topics"][0]["cluster_id"] == "cluster-shared"
         assert response["topics"][0]["title"] == "Shared AI Event"
         assert len(response["topics"][0]["items"]) == 2
+
+    def test_live_api_uses_localized_metadata_when_available(
+        self, tmp_path: Path,
+    ) -> None:
+        paths = date_paths("2026-07-03", tmp_path)
+        repo = SQLiteNewsRepository(paths.news_store_db)
+        repo.initialize()
+        repo.add_source(Source(id="src-1", name="Source A", type="rss", tier="primary"))
+        item = repo.add_news_item(NewsItem(
+            dedup_key=make_dedup_key("src-1", "Original Title", paths.date),
+            source_id="src-1",
+            source_name="Source A",
+            source_type="rss",
+            source_tier="primary",
+            lang="en",
+            title="Original Title",
+            url="https://example.com/original",
+            summary="Original summary.",
+            published_at=f"{paths.date}T08:00:00Z",
+            crawled_at=f"{paths.date}T08:05:00Z",
+            metadata={
+                "display_title": "翻译后的标题",
+                "display_summary": "翻译后的摘要",
+                "translation_status": "success",
+            },
+        ))
+        di = repo.add_or_update_daily_integration(DailyIntegration(
+            business_date=paths.date, status="open", version=1,
+        ))
+        repo.add_integration_item(IntegrationItem(
+            integration_id=di.id,
+            news_item_id=item.id,
+            decision="added",
+        ))
+        repo.add_or_update_synthesis_run(SynthesisRun(
+            integration_id=di.id,
+            source_version=di.version,
+            status="ready",
+        ))
+        repo.close()
+
+        status, response = _handle_get_synthesis_live(SimpleNamespace(paths=paths))
+
+        assert status == 200
+        assert response["topics"][0]["items"][0]["display_title"] == "翻译后的标题"
+        assert response["topics"][0]["items"][0]["display_summary"] == "翻译后的摘要"
 
     def test_live_query_returns_date_and_status(
         self, repo: SQLiteNewsRepository
@@ -307,6 +357,23 @@ class TestSnapshotManagement:
             "topic_index.json",
             "evidence_index.json",
         }
+        review_decisions_data = read_json(paths.review_decisions_json)
+        selected_data = read_json(paths.selected_json)
+        synthesis_pack_data = read_json(paths.synthesis_pack_json)
+        topic_index_data = read_json(paths.topic_index_json)
+        evidence_index_data = read_json(paths.evidence_index_json)
+        review_decisions = ReviewDecisionsFile.from_dict(review_decisions_data)
+        selected = SelectedFile.from_dict(selected_data)
+        synthesis_pack = SynthesisPack.from_dict(synthesis_pack_data)
+        topic_index = TopicIndex.from_dict(topic_index_data)
+        evidence_index = EvidenceIndex.from_dict(evidence_index_data)
+        assert review_decisions.selection_generation_id
+        assert selected_data["selection_generation_id"]
+        assert selected.selected_at
+        assert len(selected.items) == 1
+        assert synthesis_pack.generation_id.startswith("syn-")
+        assert topic_index.generation_id == synthesis_pack.generation_id
+        assert evidence_index.selection_generation_id == topic_index.selection_generation_id
         snapshot = repo.get_artifact_snapshot(integration_id, 1)
         assert snapshot is not None
         assert snapshot.json_path == "output/2026-07-03/snapshots/r1"

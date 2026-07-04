@@ -88,6 +88,7 @@ class RawItem:
     content_text: str | None = None
     external_links: list[str] = field(default_factory=list)
     image_candidates: list[dict[str, str]] = field(default_factory=list)
+    external_id: str | None = None
     # v0.25 multi-source enhancement fields (optional, backward-compatible)
     source_rank: int | None = None
     source_heat: float | None = None
@@ -107,6 +108,7 @@ class RawItem:
             "content_text": None,
             "external_links": [],
             "image_candidates": [],
+            "external_id": None,
         }
         for key, default_value in defaults.items():
             if key not in data:
@@ -163,6 +165,7 @@ class RawItem:
         # Optional fields
         data["error"] = _expect_str_or_none(data.get("error"), "error")
         data["content_text"] = _expect_str_or_none(data.get("content_text"), "content_text")
+        data["external_id"] = _expect_str_or_none(data.get("external_id"), "external_id")
 
         # v0.25 optional multi-source fields — accept int/float/None
         data.setdefault("source_rank", None)
@@ -204,4 +207,3 @@ class RawItem:
         )
 
         return data
-

@@ -32,6 +32,7 @@ from news_from_ai.storage.news_store.models import (
 from news_from_ai.storage.news_store.repository import (
     NewsRepository,
     NewsRepositoryError,
+    NotFoundError,
     VersionConflictError,
 )
 
@@ -245,6 +246,21 @@ class SQLiteNewsRepository(NewsRepository):
         if row is None:
             return None
         return self._row_to_news_item(row)
+
+    def update_news_item_metadata(
+        self, item_id: str, metadata: dict[str, Any],
+    ) -> NewsItem:
+        if self.get_news_item(item_id) is None:
+            raise NotFoundError(f"News item not found: {item_id}")
+        self._execute(
+            "UPDATE news_items SET metadata = ? WHERE id = ?",
+            (_json_dumps(metadata), item_id),
+        )
+        self._commit()
+        updated = self.get_news_item(item_id)
+        if updated is None:
+            raise NotFoundError(f"News item not found after update: {item_id}")
+        return updated
 
     def list_news_items_by_source(self, source_id: str) -> list[NewsItem]:
         rows = self._fetchall(
@@ -525,7 +541,7 @@ class SQLiteNewsRepository(NewsRepository):
             """SELECT i.*, n.id as n_id, n.dedup_key, n.source_id, n.source_name,
                       n.source_type, n.source_tier, n.lang, n.title, n.url,
                       n.summary, n.published_at, n.crawled_at, n.tags, n.authors,
-                      n.content_text, n.source_rank, n.source_heat,
+                      n.content_text, n.source_rank, n.source_heat, n.metadata,
                       (SELECT cm.cluster_id FROM cluster_members cm
                        WHERE cm.news_item_id=n.id ORDER BY cm.cluster_id LIMIT 1)
                           AS cluster_id,
@@ -564,6 +580,7 @@ class SQLiteNewsRepository(NewsRepository):
                 "authors": _json_loads(r.get("authors"), []),
                 "cluster_id": r.get("cluster_id"),
                 "cluster_subject": r.get("cluster_subject"),
+                "metadata": _json_loads(r.get("metadata"), {}),
             }
             result.append({"item": item, "news": news})
         return result
@@ -605,6 +622,27 @@ class SQLiteNewsRepository(NewsRepository):
     ) -> tuple[DailyIntegration, int]:
         conn = self._ensure_conn()
         try:
+            existing_row = conn.execute(
+                """SELECT decision, reason, tags_feedback, origin
+                   FROM integration_items
+                   WHERE integration_date=? AND news_item_id=?""",
+                (business_date, news_item_id),
+            ).fetchone()
+            if existing_row is not None and existing_row["decision"] == decision:
+                count_row = conn.execute(
+                    """SELECT COUNT(*) AS count FROM integration_items
+                       WHERE integration_date=? AND decision='added'""",
+                    (business_date,),
+                ).fetchone()
+                integration = self.get_daily_integration(f"integration-{business_date}")
+                if integration is None:
+                    integration = DailyIntegration(
+                        business_date=business_date,
+                        status="open",
+                        version=1,
+                        current_snapshot_no=0,
+                    )
+                return integration, int(count_row["count"])
             conn.execute("BEGIN IMMEDIATE")
             version, snapshot_no = self._advance_integration_version(
                 conn, business_date,

@@ -147,11 +147,13 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.25rem;
 }
 
 .news-item-title {
+  flex: 1 1 20rem;
   font-weight: 600;
   color: #1a73e8;
   text-decoration: none;
@@ -166,6 +168,17 @@
   font-size: 0.8rem;
   color: #888;
   white-space: nowrap;
+}
+
+.news-item-original-link {
+  font-size: 0.8rem;
+  color: #1a73e8;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.news-item-original-link:hover {
+  text-decoration: underline;
 }
 
 .news-item-summary {

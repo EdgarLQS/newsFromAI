@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
 
 from news_from_ai.serve.router import register_route
 
 logger = logging.getLogger(__name__)
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def register_selection_routes(app: Any, context: Any) -> None:
@@ -26,7 +31,9 @@ def _attach_methods(app: Any, context: Any) -> None:
     """Attach handler methods to the APIHandler class."""
     app._selection_candidates_rt = lambda self: _handle_candidates(self, context)
     app._selection_decisions_rt = lambda self: _handle_decisions(self, context)
-    app._save_selection_decision_rt = lambda self, body: _handle_save_decision(self, context, body)
+    app._save_selection_decision_rt = (
+        lambda self, body: _handle_save_decision(self, context, body)
+    )
     app._publish_selection_rt = lambda self, body: _handle_publish(self, context, body)
     app._migrate_selection_rt = lambda self, body: _handle_migrate(self, context, body)
 
@@ -55,6 +62,7 @@ def _handle_candidates(handler: Any, context: Any) -> tuple[int, dict[str, Any] 
 
 def _handle_decisions(handler: Any, context: Any) -> tuple[int, dict[str, Any] | str]:
     """GET /api/selection/decisions - 获取已有决定"""
+    del context
     try:
         svc = _get_selection_service(handler)
         decisions = svc.list_decisions()
@@ -118,7 +126,7 @@ def _handle_save_decision(
 def _find_candidate_item(handler: Any, item_id: str) -> dict[str, Any] | None:
     from news_from_ai.storage.json_io import read_json
 
-    for path in (handler.paths.candidate_json, handler.paths.localized_candidate_json):
+    for path in (handler.paths.localized_candidate_json, handler.paths.candidate_json):
         if not path.exists():
             continue
         data = read_json(path)
@@ -138,27 +146,233 @@ def _open_repo_for_candidate(handler: Any, item: dict[str, Any]) -> tuple[Any, s
     dedup_key = _candidate_dedup_key(item, handler.paths.date)
     repo = SQLiteNewsRepository(handler.paths.news_store_db)
     repo.initialize()
-    news_item = repo.find_news_item_by_dedup_key(dedup_key)
-    if news_item is None:
+    try:
+        news_item = repo.find_news_item_by_dedup_key(dedup_key)
+        if news_item is None:
+            news_item = _persist_candidate_news_item(
+                repo,
+                item,
+                dedup_key,
+                handler.paths.date,
+            )
+        news_item = _sync_candidate_metadata(repo, item, news_item)
+        _link_candidate_cluster(repo, item, news_item.id, handler.paths.date)
+        return repo, news_item.id
+    except Exception:
         repo.close()
-        raise ValueError("候选条目尚未写入新闻数据库")
-    return repo, news_item.id
+        raise
 
 
 def _candidate_dedup_key(item: dict[str, Any], date: str) -> str:
     from news_from_ai.storage.news_store.dedup import make_dedup_key
 
-    source_id = str(item.get("source_id", ""))
-    title = str(item.get("title", ""))
-    url = str(item.get("url", ""))
+    source_id = _candidate_source_id(item)
+    title = _candidate_title(item)
+    url = _str_field(item, "url")
     if not source_id or (not title and not url):
         raise ValueError("候选条目缺少 source_id、title 或 url")
     return make_dedup_key(
         source_id=source_id,
         title=title,
-        publish_date=str(item.get("published_at", "")) or date,
+        publish_date=_str_field(item, "published_at") or date,
         url=url or None,
     )
+
+
+def _candidate_source_id(item: dict[str, Any]) -> str:
+    return _str_field(item, "source_id") or _str_field(item, "source_name") or "candidate"
+
+
+def _candidate_title(item: dict[str, Any]) -> str:
+    return _str_field(item, "title") or _str_field(item, "display_title")
+
+
+def _candidate_metadata(item: dict[str, Any]) -> dict[str, str]:
+    values = {
+        "candidate_id": _str_field(item, "id"),
+        "cluster_id": _str_field(item, "cluster_id"),
+        "display_title": _str_field(item, "display_title"),
+        "display_summary": _str_field(item, "display_summary"),
+        "translation_status": _str_field(item, "translation_status"),
+        "ingested_from": "selection_candidate",
+    }
+    return {key: value for key, value in values.items() if value}
+
+
+def _sync_candidate_metadata(repo: Any, item: dict[str, Any], news_item: Any) -> Any:
+    metadata = {**news_item.metadata, **_candidate_metadata(item)}
+    if metadata == news_item.metadata:
+        return news_item
+    return repo.update_news_item_metadata(news_item.id, metadata)
+
+
+def sync_localized_candidates_to_db(paths: Any) -> int:
+    """Backfill localization metadata for news already present in the database."""
+    from news_from_ai.storage.json_io import read_json
+    from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
+
+    if not paths.localized_candidate_json.exists() or not paths.news_store_db.exists():
+        return 0
+    data = read_json(paths.localized_candidate_json)
+    categories = data.get("categories", {}) if isinstance(data, dict) else {}
+    repo = SQLiteNewsRepository(paths.news_store_db)
+    repo.initialize()
+    updated = 0
+    try:
+        for category in categories.values():
+            items = category.get("items", []) if isinstance(category, dict) else []
+            for item in items:
+                if not isinstance(item, dict) or not _candidate_metadata(item):
+                    continue
+                try:
+                    news_item = repo.find_news_item_by_dedup_key(
+                        _candidate_dedup_key(item, paths.date),
+                    )
+                except ValueError:
+                    continue
+                if news_item is None:
+                    continue
+                synced = _sync_candidate_metadata(repo, item, news_item)
+                if synced.metadata != news_item.metadata:
+                    updated += 1
+    finally:
+        repo.close()
+    return updated
+
+
+def _str_field(item: dict[str, Any], name: str, default: str = "") -> str:
+    value = item.get(name, default)
+    if value is None:
+        return default
+    return str(value).strip()
+
+
+def _list_field(item: dict[str, Any], name: str) -> list[Any]:
+    value = item.get(name, [])
+    return value if isinstance(value, list) else []
+
+
+def _float_or_none(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _int_or_none(value: Any) -> int | None:
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _persist_candidate_news_item(
+    repo: Any,
+    item: dict[str, Any],
+    dedup_key: str,
+    date: str,
+) -> Any:
+    """Persist a candidate item on demand before saving an integration decision."""
+    from news_from_ai.storage.news_store.models import NewsItem, Source
+    from news_from_ai.storage.news_store.repository import NewsRepositoryError
+
+    source_id = _candidate_source_id(item)
+    source_name = _str_field(item, "source_name") or source_id
+    source_type = (
+        _str_field(item, "source_type")
+        or _str_field(item, "type")
+        or "candidate"
+    )
+    source_tier = _str_field(item, "source_tier") or "secondary"
+    lang = _str_field(item, "lang") or _str_field(item, "language") or "en"
+
+    if repo.get_source(source_id) is None:
+        try:
+            repo.add_source(Source(
+                id=source_id,
+                name=source_name,
+                type=source_type,
+                tier=source_tier,
+                lang=lang,
+            ))
+        except NewsRepositoryError:
+            pass
+
+    news_item = NewsItem.from_dict({
+        "dedup_key": dedup_key,
+        "source_id": source_id,
+        "source_name": source_name,
+        "source_type": source_type,
+        "source_tier": source_tier,
+        "lang": lang,
+        "title": _candidate_title(item),
+        "url": _str_field(item, "url"),
+        "summary": _str_field(item, "summary") or _str_field(item, "display_summary"),
+        "published_at": _str_field(item, "published_at") or date,
+        "crawled_at": (
+            _str_field(item, "crawled_at")
+            or _str_field(item, "observed_at")
+            or _now_iso()
+        ),
+        "authors": _list_field(item, "authors"),
+        "tags": _list_field(item, "tags"),
+        "content_text": _str_field(item, "content_text") or _str_field(item, "content"),
+        "external_links": _list_field(item, "external_links"),
+        "image_candidates": _list_field(item, "image_candidates"),
+        "source_rank": _int_or_none(item.get("source_rank")),
+        "source_heat": _float_or_none(item.get("source_heat")),
+        "observed_at": _str_field(item, "observed_at"),
+        "metadata": _candidate_metadata(item),
+    })
+    try:
+        return repo.add_news_item(news_item)
+    except NewsRepositoryError:
+        existing = repo.find_news_item_by_dedup_key(dedup_key)
+        if existing is not None:
+            return existing
+        raise
+
+
+def _link_candidate_cluster(
+    repo: Any,
+    item: dict[str, Any],
+    news_item_id: str,
+    date: str,
+) -> None:
+    """Keep candidate cluster metadata available for the live report grouping."""
+    from news_from_ai.storage.news_store.models import ClusterMember, StoryCluster
+    from news_from_ai.storage.news_store.repository import NewsRepositoryError
+
+    cluster_id = _str_field(item, "cluster_id")
+    if not cluster_id:
+        return
+    subject = (
+        _str_field(item, "cluster_subject")
+        or _str_field(item, "subject")
+        or _candidate_title(item)
+        or cluster_id
+    )
+    if repo.get_story_cluster(cluster_id) is None:
+        try:
+            repo.add_story_cluster(StoryCluster(
+                cluster_id=cluster_id,
+                subject=subject,
+                first_seen=_str_field(item, "published_at") or date,
+                last_update=_str_field(item, "published_at") or date,
+            ))
+        except NewsRepositoryError:
+            pass
+    try:
+        repo.add_cluster_member(ClusterMember(
+            cluster_id=cluster_id,
+            news_item_id=news_item_id,
+        ))
+    except NewsRepositoryError:
+        pass
 
 
 def _apply_database_decisions(handler: Any, result: dict[str, Any]) -> None:
@@ -197,7 +411,6 @@ def _sync_published_to_db(handler: Any) -> None:
     Best-effort: failures are logged but never block the user.
     """
     from news_from_ai.storage.json_io import read_json
-    from news_from_ai.storage.news_store.dedup import make_dedup_key
     from news_from_ai.storage.news_store.models import (
         DailyIntegration,
         IntegrationItem,
@@ -234,18 +447,13 @@ def _sync_published_to_db(handler: Any) -> None:
             for item in items:
                 if not isinstance(item, dict):
                     continue
-                title = item.get("title", "") or item.get("display_title", "")
-                source_id = item.get("source_id", "")
-                url = item.get("url", "")
-                published_at = item.get("published_at", "")
-                dedup_key = make_dedup_key(
-                    source_id=source_id,
-                    title=title,
-                    publish_date=published_at or date,
-                    url=url or None,
-                )
-                news_item = repo.find_news_item_by_dedup_key(dedup_key)
-                if news_item is None:
+                try:
+                    dedup_key = _candidate_dedup_key(item, date)
+                    news_item = repo.find_news_item_by_dedup_key(dedup_key)
+                    if news_item is None:
+                        news_item = _persist_candidate_news_item(repo, item, dedup_key, date)
+                    _link_candidate_cluster(repo, item, news_item.id, date)
+                except (ValueError, TypeError):
                     continue
                 repo.add_integration_item(IntegrationItem(
                     integration_id=di.id,
@@ -278,6 +486,8 @@ def _handle_publish(
 
     v0.29: Also syncs all 'added' decisions to news_store.db.
     """
+    del context
+    del body
     from news_from_ai.serve.task_state import task_state_manager
 
     if not task_state_manager.try_acquire_write_lock():
@@ -314,6 +524,8 @@ def _handle_migrate(
     handler: Any, context: Any, body: dict[str, Any]
 ) -> tuple[int, dict[str, Any] | str]:
     """POST /api/selection/migrate - 迁移旧版本选择"""
+    del context
+    del body
     from news_from_ai.serve.task_state import task_state_manager
 
     if not task_state_manager.try_acquire_write_lock():

@@ -178,3 +178,66 @@ def test_collect_no_adapters_registered(monkeypatch: Any, tmp_path: Any) -> None
         written = json.load(f)
 
     assert len(written) == 0
+
+
+def test_collect_uses_external_id_for_dedup_key(monkeypatch: Any, tmp_path: Any) -> None:
+    """collect() should forward RawItem.external_id into dedup key generation."""
+    from news_from_ai import cli
+    from news_from_ai.storage.paths import date_paths
+
+    config: dict[str, Any] = {
+        "acquisition": {
+            "rss": {"enabled": True, "feeds": []},
+        }
+    }
+    paths = date_paths("2026-07-02", str(tmp_path))
+
+    def mock_rss_collect(self: Any, cfg: Any, db: Any) -> list[RawItem]:
+        return [
+            RawItem(
+                source_id="rss-source",
+                source_name="Mock RSS",
+                source_type="rss",
+                source_tier="core",
+                lang="en",
+                title="RSS Story",
+                url="https://example.com/rss",
+                summary="An RSS story",
+                published_at="2026-07-02T00:00:00Z",
+                crawled_at="2026-07-02T01:00:00Z",
+                external_id="guid-123",
+            )
+        ]
+
+    captured: dict[str, Any] = {}
+
+    def fake_make_dedup_key(
+        source_id: str,
+        title: str,
+        publish_date: str,
+        url: str | None = None,
+        external_id: str | None = None,
+    ) -> str:
+        captured["source_id"] = source_id
+        captured["title"] = title
+        captured["publish_date"] = publish_date
+        captured["url"] = url
+        captured["external_id"] = external_id
+        return "dedup-key-test"
+
+    import news_from_ai.acquisition.rss_fetcher  # noqa: F401
+    from news_from_ai.acquisition.adapter import _adapters
+
+    original_collect = _adapters["rss"].collect
+    monkeypatch.setattr("news_from_ai.cli.list_adapters", lambda: ["rss"])
+    monkeypatch.setattr(
+        "news_from_ai.storage.news_store.dedup.make_dedup_key",
+        fake_make_dedup_key,
+    )
+    _adapters["rss"].collect = mock_rss_collect
+    try:
+        cli.collect(config, paths)
+    finally:
+        _adapters["rss"].collect = original_collect
+
+    assert captured["external_id"] == "guid-123"

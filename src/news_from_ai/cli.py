@@ -374,6 +374,7 @@ def collect(config: dict[str, Any], paths: Any) -> None:
                             title=raw_item.title,
                             publish_date=raw_item.published_at or paths.date,
                             url=raw_item.url,
+                            external_id=raw_item.external_id,
                         )
                         existing = repo.find_news_item_by_dedup_key(dedup_key)
                         if existing is None:

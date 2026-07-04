@@ -47,7 +47,13 @@ def register_route(
         _ROUTES[method_upper] = {}
     _ROUTES[method_upper][path] = (handler_name, match_mode)
     mode_label = match_mode.name.lower()
-    logger.debug("Route registered: %s %s -> %s (%s)", method_upper, path, handler_name, mode_label)
+    logger.debug(
+        "Route registered: %s %s -> %s (%s)",
+        method_upper,
+        path,
+        handler_name,
+        mode_label,
+    )
 
 
 def get_route_handler(method: str, path: str) -> str | None:
@@ -82,7 +88,7 @@ def needs_full_path(method: str, path: str) -> bool:
 
     result = routes.get(path_base)
     if result:
-        return False  # EXACT match doesn't need full path
+        return result[1] == MatchMode.PREFIX
 
     for route_path, (_handler_name, match_mode) in routes.items():
         if match_mode == MatchMode.PREFIX and path_base.startswith(route_path + "/"):
@@ -118,7 +124,10 @@ def register_routes(app: Any, context: Any) -> None:
     register_trend_routes(app, context)
     register_page_routes(app, context)
 
-    logger.info("All API routes registered (%d total)", sum(len(r) for r in _ROUTES.values()))
+    logger.info(
+        "All API routes registered (%d total)",
+        sum(len(r) for r in _ROUTES.values()),
+    )
 
 
 def clear_routes() -> None:

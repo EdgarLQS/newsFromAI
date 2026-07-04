@@ -9,7 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from news_from_ai.serve.api.selection import _handle_candidates, _handle_save_decision
+from news_from_ai.serve.api.selection import (
+    _handle_candidates,
+    _handle_save_decision,
+    sync_localized_candidates_to_db,
+)
+from news_from_ai.serve.api.synthesis import _handle_get_synthesis_live
 from news_from_ai.storage.json_io import write_json_atomic
 from news_from_ai.storage.news_store.dedup import make_dedup_key
 from news_from_ai.storage.news_store.models import (
@@ -142,6 +147,101 @@ class TestStaleSynthesisDetection:
 
 
 class TestDecisionAPIWithRepo:
+    def test_startup_sync_backfills_existing_localized_news(
+        self, tmp_path,
+    ) -> None:
+        paths = date_paths("2026-07-03", tmp_path)
+        paths.ensure_data_dir()
+        localized_item = {
+            "id": "candidate-1",
+            "source_id": "src-1",
+            "source_name": "Test Source",
+            "source_type": "rss",
+            "source_tier": "primary",
+            "lang": "en",
+            "title": "Test Article",
+            "summary": "An English summary.",
+            "display_title": "测试文章",
+            "display_summary": "中文摘要。",
+            "translation_status": "success",
+            "url": "https://example.com/test",
+            "published_at": "2026-07-03T08:00:00Z",
+        }
+        write_json_atomic(paths.localized_candidate_json, {
+            "date": paths.date,
+            "categories": {"ai": {"items": [localized_item]}},
+        })
+        repo = SQLiteNewsRepository(paths.news_store_db)
+        repo.initialize()
+        item_id = _setup_test_data(repo)
+        repo.close()
+
+        updated = sync_localized_candidates_to_db(paths)
+        repeated = sync_localized_candidates_to_db(paths)
+
+        check = SQLiteNewsRepository(paths.news_store_db)
+        check.initialize()
+        item = check.get_news_item(item_id)
+        check.close()
+        assert updated == 1
+        assert repeated == 0
+        assert item is not None
+        assert item.metadata["display_title"] == "测试文章"
+        assert item.metadata["display_summary"] == "中文摘要。"
+
+    def test_existing_news_uses_localized_candidate_in_live_report(
+        self, tmp_path,
+    ) -> None:
+        paths = date_paths("2026-07-03", tmp_path)
+        paths.ensure_data_dir()
+        original_item = {
+            "id": "candidate-1",
+            "source_id": "src-1",
+            "source_name": "Test Source",
+            "source_type": "rss",
+            "source_tier": "primary",
+            "lang": "en",
+            "title": "Test Article",
+            "summary": "An English summary.",
+            "url": "https://example.com/test",
+            "published_at": "2026-07-03T08:00:00Z",
+            "cluster_id": "cluster-1",
+            "tags": ["AI"],
+        }
+        localized_item = {
+            **original_item,
+            "display_title": "测试文章",
+            "display_summary": "中文摘要。",
+            "translation_status": "success",
+        }
+        write_json_atomic(paths.candidate_json, {
+            "date": paths.date,
+            "categories": {"ai": {"items": [original_item]}},
+        })
+        write_json_atomic(paths.localized_candidate_json, {
+            "date": paths.date,
+            "categories": {"ai": {"items": [localized_item]}},
+        })
+        repo = SQLiteNewsRepository(paths.news_store_db)
+        repo.initialize()
+        _setup_test_data(repo)
+        repo.close()
+
+        status, _ = _handle_save_decision(
+            SimpleNamespace(paths=paths, config={}),
+            None,
+            {"item_id": "candidate-1", "decision": "added"},
+        )
+        live_status, live_response = _handle_get_synthesis_live(
+            SimpleNamespace(paths=paths),
+        )
+
+        assert status == 200
+        assert live_status == 200
+        item = live_response["topics"][0]["items"][0]
+        assert item["display_title"] == "测试文章"
+        assert item["display_summary"] == "中文摘要。"
+
     def test_decision_api_uses_database_transaction_without_global_lock(
         self, tmp_path, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -203,6 +303,58 @@ class TestDecisionAPIWithRepo:
         )
         assert candidate_status == 200
         assert candidate_response["items"][0]["decision"] == "added"
+
+    def test_repeating_same_decision_is_idempotent(
+        self, tmp_path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        paths = date_paths("2026-07-03", tmp_path)
+        paths.ensure_data_dir()
+        candidate = {
+            "date": paths.date,
+            "categories": {"ai": {"items": [{
+                "id": "candidate-1",
+                "source_id": "src-1",
+                "source_name": "Test Source",
+                "source_type": "rss",
+                "source_tier": "primary",
+                "lang": "en",
+                "title": "Test Article",
+                "summary": "A test article",
+                "url": "https://example.com/test",
+                "published_at": "2026-07-03T08:00:00Z",
+                "cluster_id": "cluster-1",
+                "tags": ["AI"],
+            }]}},
+        }
+        write_json_atomic(paths.candidate_json, candidate)
+        repo = SQLiteNewsRepository(paths.news_store_db)
+        repo.initialize()
+        repo.close()
+
+        monkeypatch.setattr(
+            "news_from_ai.serve.task_state.task_state_manager.try_acquire_write_lock",
+            lambda: True,
+        )
+        monkeypatch.setattr(
+            "news_from_ai.serve.task_state.task_state_manager.release_write_lock",
+            lambda: None,
+        )
+
+        first_status, first_response = _handle_save_decision(
+            SimpleNamespace(paths=paths, config={}),
+            None,
+            {"item_id": "candidate-1", "decision": "added"},
+        )
+        second_status, second_response = _handle_save_decision(
+            SimpleNamespace(paths=paths, config={}),
+            None,
+            {"item_id": "candidate-1", "decision": "added"},
+        )
+
+        assert first_status == 200
+        assert second_status == 200
+        assert first_response["version"] == 1
+        assert second_response["version"] == 1
 
     def test_concurrent_decisions_do_not_lose_version_updates(self, tmp_path) -> None:
         db_path = tmp_path / "news_store.db"
