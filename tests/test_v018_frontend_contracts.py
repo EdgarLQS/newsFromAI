@@ -33,6 +33,16 @@ def test_presentation_module_binds_actions_without_inline_handlers() -> None:
     assert 'data-action="download"' in js
 
 
+def test_presentation_download_uses_server_validated_json_export() -> None:
+    js = _read("src/news_from_ai/serve/static/js/pages/presentation.js")
+
+    assert "下载 JSON" in js
+    assert "/api/synthesis/export" in js
+    assert "application/json;charset=utf-8" in js
+    assert "generateMarkdownFromDOM" not in js
+    assert "下载 Markdown" not in js
+
+
 def test_presentation_polling_tracks_version_and_synthesis_status() -> None:
     js = _read("src/news_from_ai/serve/static/js/pages/presentation.js")
 

@@ -59,7 +59,8 @@ def test_presentation_js_has_live_api_and_polling() -> None:
 
     assert "apiGet(`/api/synthesis/live${buildDateQuery()}`)" in js
     assert "apiGet(`/api/synthesis/version${buildDateQuery()}`)" in js
-    assert "downloadMarkdown" in js
+    assert "downloadJson" in js
+    assert 'a.download = `ai-news-report-${currentDateLabel()}.json`;' in js
     assert "stopPolling" in js
 
 
