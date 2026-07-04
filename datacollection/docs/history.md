@@ -4,6 +4,7 @@
 
 ## 主线演进
 
+- v0.30：双子项目合并到统一仓库。原有 newsFromAI 代码迁入 `datacollection/` 子目录（`git mv` 保留完整 Git 历史），AI News PPT Studio 作为新子项目 `datatoppt/` 纳入管理。父层 `README.md` / `CLAUDE.md` / `.gitignore` 统一管理两个子项目。
 - v0.29：SQLite 统一数据库成为新闻、观察、确认、趋势和当日整合状态的唯一事实源。选择决定实时写入 news_store.db，/presentation 成为唯一实时新闻报告页面（每 5 秒轮询 version API）。后台 synthesis worker 处理 pending 摘要任务，支持防抖和恢复。关闭日期时发布不可变快照（review_decisions.json、selected.json、synthesis_pack.json、topic_index.json、evidence_index.json）。旧 Presentation Pack、Assets、Handoff、Materials 功能和演示策划流程删除。MCP 工具改为只读数据库查询。
 - v0.28：只读 MCP 查询收口，补齐 `list_dates`、`get_topics`、`search_evidence`、`get_bundle` 和 `get_handoff`；工作台补上跨日趋势只读面板。
 - v0.27：研究质量字段进入 synthesis pack，覆盖证据覆盖率、来源独立性、冲突主张和待确认问题。

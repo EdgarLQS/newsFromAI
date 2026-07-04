@@ -1,4 +1,7 @@
-# AI 新闻 PPT Studio
+# AI 新闻 PPT Studio（datatoppt）
+
+> 本子项目位于 `newsFromAI` 统一仓库的 `datatoppt/` 目录下，与 `datacollection/`（采集整合工作台）并行管理。
+> 父层说明见 [../README.md](../README.md)。
 
 本地一键生成可编辑 PPT、同步 SRT 字幕、页面时间轴、来源清单、预览 PDF、QA 报告和 ZIP 发布包。
 

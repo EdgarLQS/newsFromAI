@@ -1,21 +1,53 @@
-# CLAUDE.md — 父层概览
+# CLAUDE.md — 父层概览（双子项目）
 
-本仓库包含两个独立子项目，各自有完整的 CLAUDE.md。
+本仓库将一个 AI 信息采集整合项目与一个 AI 新闻 PPT 制作项目统一管理。
 
-**重要规则：**
-- 子项目的 CLAUDE.md 在各自目录下，相互独立
-- 编辑子项目代码时，切换上下文到对应子目录
-- `.gitignore` 已统一配置，覆盖两个子项目
+## 项目结构
 
-## 快速索引
+```
+/
+├── datacollection/     ← AI 资讯信息采集与整合工作台（Python 3.12）
+│   ├── src/            ← 源码
+│   ├── tests/          ← 测试（72 个）
+│   ├── docs/           ← 文档
+│   ├── CLAUDE.md       ← 子项目详细上下文
+│   └── AGENTS.md       ← 协作规则
+│
+├── datatoppt/          ← AI 新闻 PPT 制作流水线（TypeScript, Node 24）
+│   ├── src/            ← 源码
+│   ├── tests/          ← 测试（11 个）
+│   ├── public/         ← 前端页面
+│   └── README.md       ← 说明
+│
+├── data/               ← 运行时产物（gitignored）
+├── output/             ← 生成产物（gitignored）
+├── README.md           ← 父层说明
+└── .gitignore          ← 统一忽略规则
+```
 
-| 子项目 | 语言 | 入口 | 自己的文档 |
-|--------|------|------|-----------|
-| `datacollection/` | Python 3.12 | `news-ai serve --date YYYY-MM-DD` | `datacollection/CLAUDE.md` |
-| `datatoppt/` | TypeScript (Node 24) | `cd datatoppt && npm start` | `datatoppt/README.md` |
+## 快速入口
 
-## Git 信息
+| 子项目 | 入口命令 | 自己的文档 |
+|--------|----------|-----------|
+| `datacollection/` | `news-ai serve --date YYYY-MM-DD` | `datacollection/CLAUDE.md` |
+| `datatoppt/` | `cd datatoppt && npm start` | `datatoppt/README.md` |
 
-- 父层 `.git` 保留了 newsFromAI（现 datacollection/）的完整历史
-- datatoppt 从 Codex 项目复制而来，作为新的仓库内容
-- 使用 `git log --follow datacollection/xxx` 可追溯改名前的历史
+## 重要规则
+
+- 子项目的 CLAUDE.md 在各自目录下，相互独立。编辑子项目代码时切换上下文到对应子目录。
+- `.gitignore` 已统一配置，覆盖两个子项目。
+- 父层 `.git` 保留了 datacollection/ 的完整历史（`git log --follow datacollection/xxx` 可追溯改名前的历史）。
+- datatoppt 从独立的 Codex 项目复制而来，无独立 Git 历史。
+
+## 环境
+
+- Python 3.12 / conda 环境: `news-from-ai`
+- Node.js 24（TypeScript type stripping）
+- conda 路径: `/Users/edgarlqs/miniforge3/bin/conda`
+
+```bash
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai ruff check datacollection/src datacollection/tests
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai mypy datacollection/src
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai python -m pytest datacollection/tests
+cd datatoppt && npm test
+```

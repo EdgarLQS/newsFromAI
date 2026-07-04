@@ -1,6 +1,6 @@
 # 仓库协作指南
 
-本文件定义代码代理在本仓库中长期生效的协作规则。修改行为前先阅读 `README.md`、
+本文件定义代码代理在本仓库中长期生效的协作规则。修改行为前先阅读 `../README.md`（父层说明）、
 `docs/README.md` 和当前实施计划。文档过期时，以代码和测试所反映的当前事实为准，并报告重要偏差。
 
 ## 项目概况
@@ -40,11 +40,14 @@
 按改动风险运行对应检查；判断“可提交”前必须执行完整门禁：
 
 ```bash
+# 从 datacollection/ 子目录运行
+cd datacollection
 git diff --check
 ruff check src tests
 mypy src
 pytest -q
-npm test
+# Playwright 浏览器测试（需在父层）
+cd .. && npm test
 ```
 
 前端变更还需检查 JavaScript 语法；条件允许时，在真实浏览器中验证相关流程。制作页重点回归：

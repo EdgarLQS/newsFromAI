@@ -1,17 +1,22 @@
-# CLAUDE.md
+# CLAUDE.md — datacollection（采集与整合）
 
-本文件为 Claude Code 在本仓库中协作时的快速上下文摘要，只保留当前仍生效的信息。
+本文件为 `datacollection/` 子项目的快速上下文摘要。父层概览见 [../CLAUDE.md](../CLAUDE.md)。
+
 更完整、长期生效的协作规则请优先查看 [AGENTS.md](./AGENTS.md)。
 如果两份文件内容出现冲突，以 [AGENTS.md](./AGENTS.md) 为准。
 
+> **注意**：本仓库为双子项目结构。`data/`、`output/`、`logs/`、`*.db` 等运行时产物位于父层目录（`../`），
+> 不在 `datacollection/` 内部。所有路径均以父层根目录为基准。
+
+---
+
 ## 当前版本快照
 
-- 当前状态：`v0.29` 已完成 SQLite 统一数据库、选择决定实时桥接至 DB、后台合成 worker、快照发布、Presentation/Materials/Handoff 删除。
-- 上一版本：`v0.23` 已将根工作台收口为筛选与生成入口，并新增只读 `/synthesis` 信息整合预览页。
-- 稳定材料层：`v0.22` 已在 Materials Manifest 之上新增可复现、可校验、可由下游消费样板读取的 Materials Bundle 后端与 CLI 闭环。
+- 当前状态：`v0.30` 已完成双子项目合并（datacollection + datatoppt），`main` 分支统一管理。
+- 上一版本：`v0.29` 已完成 SQLite 统一数据库、选择决定实时桥接至 DB、后台合成 worker、快照发布、Presentation/Materials/Handoff 删除。
 - 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
 - 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`、`news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]` 和 `news-ai materials bundle validate --date YYYY-MM-DD [--revision N] [--json]`
-- 当前主要产物：
+- 当前主要产物（位于父层 `../data/` 和 `../output/`）：
   - `data/YYYY-MM-DD/raw.json`
   - `data/YYYY-MM-DD/candidate.json`
   - `data/YYYY-MM-DD/localized_candidate.json`
@@ -47,14 +52,21 @@
 
 ## 环境与常用命令
 
-- Python：`3.12`
-- conda 环境：`news-from-ai`
-- conda 路径：`/Users/edgarlqs/miniforge3/bin/conda`
+运行以下命令时，请先 `cd datacollection/` 进入子目录：
 
 ```bash
+cd /Users/edgarlqs/Downloads/newsFromAI/datacollection
 /Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai ruff check src tests
 /Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai mypy src
 /Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai python -m pytest tests
+```
+
+从父层运行（需加 `datacollection/` 前缀）：
+
+```bash
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai ruff check datacollection/src datacollection/tests
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai mypy datacollection/src
+/Users/edgarlqs/miniforge3/bin/conda run -n news-from-ai python -m pytest datacollection/tests
 ```
 
 常用工作流：
@@ -73,7 +85,7 @@ news-ai render-audio --date 2026-06-30
 
 ## 当前架构
 
-主线数据流：
+主线数据流（产物路径以父层根目录为基准，即 `../`）：
 
 ```text
 采集层      -> data/YYYY-MM-DD/raw.json
@@ -117,7 +129,7 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 ## 当前已知风险
 
 - `handlers.py` 仍承担部分业务逻辑；部分 `serve/api/*` 模块仍指向 handlers 方法，完整迁移属于后续优化。
-- `/production`、PPT、音频能力仍可用，如果继续放在默认入口，会干扰“信息获取与整合”的产品定位。
+- `/production`、PPT、音频能力仍可用，如果继续放在默认入口，会干扰"信息获取与整合"的产品定位。
 - Playwright 浏览器真实验收依赖可用 runtime；CI 必须安装 Node、依赖和 Chromium 后运行 `npm test`。
 - Handoff、Materials Manifest 和 Materials Bundle 下游消费必须先跑只读 validator，避免不完整、revision 不一致或证据引用异常的包进入下游。
 - `/presentation` 尚未接入 Materials Bundle 导出 API/UI；浏览器验收仍需在后续版本补齐。
@@ -135,4 +147,5 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 当前唯一实施计划：`docs/plan.md`
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
+- 父层概览：`../CLAUDE.md`
 - 旧计划稿如需查看，优先从 git 历史恢复
