@@ -578,6 +578,9 @@ class SQLiteNewsRepository(NewsRepository):
                 "published_at": r["published_at"],
                 "tags": _json_loads(r.get("tags"), []),
                 "authors": _json_loads(r.get("authors"), []),
+                "content_text": r.get("content_text", ""),
+                "source_rank": r.get("source_rank"),
+                "source_heat": r.get("source_heat"),
                 "cluster_id": r.get("cluster_id"),
                 "cluster_subject": r.get("cluster_subject"),
                 "metadata": _json_loads(r.get("metadata"), {}),
@@ -888,8 +891,7 @@ class SQLiteNewsRepository(NewsRepository):
 
     def get_legacy_import(self, source_path: str) -> LegacyImport | None:
         row = self._fetchone(
-            "SELECT * FROM legacy_imports WHERE source_path = ?",
-            (source_path,),
+            "SELECT * FROM legacy_imports WHERE source_path = ?", (source_path,)
         )
         if row is None:
             return None
@@ -899,22 +901,3 @@ class SQLiteNewsRepository(NewsRepository):
             date=row["date"],
             imported_at=row["imported_at"],
         )
-
-    def _add_source_no_commit(self, source: Source) -> None:
-        """Add source without committing (for use within transactions)."""
-        conn = self._ensure_conn()
-        conn.execute(
-            """INSERT INTO sources (id, name, type, tier, lang, enabled, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (source.id, source.name, source.type, source.tier,
-             source.lang, 1 if source.enabled else 0,
-             source.created_at or _now_iso(),
-             source.updated_at or _now_iso()),
-        )
-
-    def _sources_table_exists(self) -> bool:
-        try:
-            self._fetchone("SELECT 1 FROM sources LIMIT 1")
-            return True
-        except Exception:
-            return False
