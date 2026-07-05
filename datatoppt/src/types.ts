@@ -1,3 +1,5 @@
+import type { TemplateId } from "./render/templates.ts";
+
 export interface NewsItem {
   id: string;
   title: string;
@@ -16,7 +18,7 @@ export interface JobConfig {
   audience: string;
   language: "zh-CN";
   deckTitle: string;
-  templateVersion: string;
+  templateVersion: TemplateId;
 }
 
 export interface SlidePlan {
