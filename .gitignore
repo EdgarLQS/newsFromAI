@@ -6,7 +6,7 @@ Thumbs.db
 output/
 
 # 数据库目录（自动生成）
-database/*.db
+dbstore/*.db
 *.db
 
 # Windows 调度运行时生成的批处理文件

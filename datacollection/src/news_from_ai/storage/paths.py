@@ -118,23 +118,23 @@ class DatePaths:
 
     @property
     def runtime_db(self) -> Path:
-        return self.root / "database" / "runtime_status.db"
+        return self.root / "dbstore" / "runtime_status.db"
 
     @property
     def seen_titles_db(self) -> Path:
-        return self.root / "database" / "seen_titles.db"
+        return self.root / "dbstore" / "seen_titles.db"
 
     @property
     def story_clusters_db(self) -> Path:
-        return self.root / "database" / "story_clusters.db"
+        return self.root / "dbstore" / "story_clusters.db"
 
     @property
     def translation_cache_db(self) -> Path:
-        return self.root / "database" / "translation_cache.db"
+        return self.root / "dbstore" / "translation_cache.db"
 
     @property
     def news_store_db(self) -> Path:
-        return self.root / "database" / "news_store.db"
+        return self.root / "dbstore" / "news_store.db"
 
     @property
     def logs_dir(self) -> Path:
