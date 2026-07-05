@@ -20,6 +20,30 @@
           <label>听众<input id="audience" value="公开分享" required></label>
           <label>目标时长（秒）<input id="duration" type="number" min="60" max="600" value="150" required></label>
         </div>
+        <section class="template-panel" aria-labelledby="template-heading">
+          <div class="template-panel-head">
+            <div>
+              <p class="eyebrow">TEMPLATE GALLERY</p>
+              <h2 id="template-heading">选择模板风格</h2>
+              <p id="template-description">加载模板中…</p>
+            </div>
+            <span id="template-active" class="badge">默认</span>
+          </div>
+          <div class="template-grid">
+            <div id="template-cards" class="template-cards" aria-live="polite"></div>
+            <aside class="template-preview">
+              <div class="template-preview-head">
+                <div>
+                  <strong id="template-preview-name">模板</strong>
+                  <p id="template-preview-tags"></p>
+                </div>
+                <span class="badge">预览</span>
+              </div>
+              <img id="template-preview-image" alt="模板预览">
+              <p id="template-preview-copy"></p>
+            </aside>
+          </div>
+        </section>
         <div class="upload-row">
           <label class="file-button">选择 Markdown / JSON<input id="file" type="file" accept=".md,.json,text/markdown,application/json"></label>
           <select id="format"><option value="markdown">Markdown</option><option value="json">JSON</option></select>

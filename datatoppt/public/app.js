@@ -1,6 +1,81 @@
 const form = document.querySelector("#job-form");
 const fileInput = document.querySelector("#file");
 const result = document.querySelector("#result");
+const templateCards = document.querySelector("#template-cards");
+const templateDescription = document.querySelector("#template-description");
+const templateActive = document.querySelector("#template-active");
+const templatePreviewName = document.querySelector("#template-preview-name");
+const templatePreviewTags = document.querySelector("#template-preview-tags");
+const templatePreviewImage = document.querySelector("#template-preview-image");
+const templatePreviewCopy = document.querySelector("#template-preview-copy");
+
+const state = { templates: [], selectedTemplateId: "brand-v1" };
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function fileLinks(job) {
+  const names = job.status === "ready"
+    ? ["release.zip", "report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"]
+    : ["report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"];
+  return names.map((name) => `<a href="/api/jobs/${job.id}/files/${name}">${name}</a>`).join("");
+}
+
+function currentTemplate() {
+  return state.templates.find((template) => template.id === state.selectedTemplateId) ?? state.templates[0];
+}
+
+function renderTemplatePreview() {
+  const template = currentTemplate();
+  if (!template) return;
+  templateActive.textContent = template.default ? "默认" : template.name;
+  templateDescription.textContent = template.description;
+  templatePreviewName.textContent = template.name;
+  templatePreviewTags.textContent = template.tags.join(" · ");
+  templatePreviewImage.src = template.preview;
+  templatePreviewImage.alt = `${template.name} 预览`;
+  templatePreviewCopy.textContent = `适合 ${template.tags.join("、")}`;
+  templateCards.querySelectorAll(".template-card").forEach((card) => {
+    const active = card.dataset.templateId === template.id;
+    card.classList.toggle("is-active", active);
+    card.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function renderTemplateCards() {
+  templateCards.innerHTML = state.templates.map((template) => `
+    <button type="button" class="template-card" data-template-id="${template.id}" aria-pressed="false">
+      <div class="template-card-figure"><img src="${template.preview}" alt="${escapeHtml(template.name)} 预览"></div>
+      <div class="template-card-body">
+        <strong>${escapeHtml(template.name)}</strong>
+        <p>${escapeHtml(template.description)}</p>
+        <div class="template-card-tags">${template.tags.map((tag) => `<span class="template-chip">${escapeHtml(tag)}</span>`).join("")}</div>
+      </div>
+    </button>
+  `).join("");
+  renderTemplatePreview();
+}
+
+function selectTemplate(templateId) {
+  state.selectedTemplateId = templateId;
+  renderTemplatePreview();
+}
+
+async function loadTemplates() {
+  const response = await fetch("/api/templates");
+  if (!response.ok) throw new Error(`模板接口请求失败：${response.status}`);
+  const data = await response.json();
+  state.templates = data.templates;
+  const defaultTemplate = state.templates.find((template) => template.default) ?? state.templates[0];
+  state.selectedTemplateId = defaultTemplate?.id ?? "brand-v1";
+  renderTemplateCards();
+}
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
@@ -10,12 +85,13 @@ fileInput.addEventListener("change", async () => {
   document.querySelector("#content").value = await file.text();
 });
 
-function fileLinks(job) {
-  const names = job.status === "ready"
-    ? ["release.zip", "report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"]
-    : ["report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"];
-  return names.map((name) => `<a href="/api/jobs/${job.id}/files/${name}">${name}</a>`).join("");
-}
+templateCards.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const card = target.closest(".template-card");
+  if (!card) return;
+  selectTemplate(card.dataset.templateId);
+});
 
 async function renderJob(job) {
   result.classList.remove("hidden");
@@ -51,7 +127,7 @@ form.addEventListener("submit", async (event) => {
       audience: document.querySelector("#audience").value,
       language: "zh-CN",
       deckTitle: document.querySelector("#deckTitle").value,
-      templateVersion: "brand-v1",
+      templateVersion: state.selectedTemplateId,
     },
   };
   try {
@@ -68,9 +144,17 @@ form.addEventListener("submit", async (event) => {
 });
 
 const existingJob = new URLSearchParams(location.search).get("job");
-if (existingJob) {
-  fetch(`/api/jobs/${existingJob}`).then((response) => response.json()).then(renderJob).catch((error) => {
-    result.classList.remove("hidden");
-    result.textContent = `任务加载失败：${error.message}`;
-  });
-}
+loadTemplates().then(() => {
+  if (existingJob) {
+    fetch(`/api/jobs/${existingJob}`).then((response) => response.json()).then(renderJob).catch((error) => {
+      result.classList.remove("hidden");
+      result.textContent = `任务加载失败：${error.message}`;
+    });
+  }
+}).catch((error) => {
+  templateCards.innerHTML = `<p class="badge warn">模板加载失败：${escapeHtml(error.message)}</p>`;
+  templateDescription.textContent = "模板列表暂不可用";
+  templatePreviewName.textContent = "模板加载失败";
+  templatePreviewTags.textContent = "";
+  templatePreviewCopy.textContent = "";
+});

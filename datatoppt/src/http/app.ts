@@ -3,6 +3,7 @@ import path from "node:path";
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { approveJob, readJob, retryJob, runJob } from "../jobs/service.ts";
+import { listTemplates } from "../render/templates.ts";
 
 interface AppOptions { jobsRoot?: string; publicDir?: string }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -45,6 +46,10 @@ function safeOutputPath(outputDir: string, relativePath: string): string {
 
 async function apiRoute(request: IncomingMessage, response: ServerResponse, url: URL, jobsRoot: string): Promise<boolean> {
   if (url.pathname === "/api/health") { sendJson(response, 200, { ok: true }); return true; }
+  if (url.pathname === "/api/templates" && request.method === "GET") {
+    sendJson(response, 200, { templates: listTemplates() });
+    return true;
+  }
   if (url.pathname === "/api/jobs" && request.method === "POST") {
     const state = await runJob(await readJson(request), { jobsRoot });
     sendJson(response, 200, state);
