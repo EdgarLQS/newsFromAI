@@ -8,7 +8,9 @@ set -euo pipefail
 #   HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+# 项目根目录为父层（数据已统一迁至 ../output/ 和 ../database/）
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
 
 # 帮助信息
 show_help() {
@@ -119,4 +121,4 @@ echo "  配置: ${CONFIG_ARG}"
 echo "  命令: ${CMD}"
 echo ""
 
-exec $CMD --root "$SCRIPT_DIR" --config "$CONFIG_ARG" serve --date "$DATE_ARG" --host "$HOST_ARG" --port "$PORT_ARG"
+exec $CMD --root "$ROOT_DIR" --config "$SCRIPT_DIR/config.yaml" serve --date "$DATE_ARG" --host "$HOST_ARG" --port "$PORT_ARG"
