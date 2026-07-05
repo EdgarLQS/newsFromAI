@@ -5,8 +5,8 @@
 更完整、长期生效的协作规则请优先查看 [AGENTS.md](./AGENTS.md)。
 如果两份文件内容出现冲突，以 [AGENTS.md](./AGENTS.md) 为准。
 
-> **注意**：本仓库为双子项目结构。`data/`、`output/`、`logs/`、`*.db` 等运行时产物位于父层目录（`../`），
-> 不在 `datacollection/` 内部。所有路径均以父层根目录为基准。
+> **注意**：运行时产物（数据、DB、日志）统一存储在父层目录 `../output/datacollection/` 和 `../dbstore/`，
+> 不在 `datacollection/` 内部。所有产物路径均以父层根目录为基准。
 
 ---
 
@@ -14,41 +14,30 @@
 
 - 当前状态：`v0.30` 已完成双子项目合并（datacollection + datatoppt），`main` 分支统一管理。
 - 上一版本：`v0.29` 已完成 SQLite 统一数据库、选择决定实时桥接至 DB、后台合成 worker、快照发布、Presentation/Materials/Handoff 删除。
-- 推荐人工入口：`news-ai serve --date YYYY-MM-DD`
+- 推荐人工入口：`cd datacollection && ./start.sh`
 - 当前只读校验入口：`news-ai handoff validate --date YYYY-MM-DD [--revision N] [--json]`、`news-ai materials validate --date YYYY-MM-DD [--revision N] [--json]` 和 `news-ai materials bundle validate --date YYYY-MM-DD [--revision N] [--json]`
-- 当前主要产物（位于父层 `../data/` 和 `../output/`）：
-  - `data/YYYY-MM-DD/raw.json`
-  - `data/YYYY-MM-DD/candidate.json`
-  - `data/YYYY-MM-DD/localized_candidate.json`
-  - `data/user_preferences.json`
-  - `output/YYYY-MM-DD/selected.json`
-  - `output/YYYY-MM-DD/review_decisions.json`
-  - `output/YYYY-MM-DD/synthesis_pack.json`
-  - `output/YYYY-MM-DD/topic_index.json`
-  - `output/YYYY-MM-DD/evidence_index.json`
-  - `output/YYYY-MM-DD/presentation_pack.json`
-  - `output/YYYY-MM-DD/presentation_pack_state.json`
-  - `output/YYYY-MM-DD/presentation_deck.r{revision}.md`
-  - `output/YYYY-MM-DD/presentation_assets.json`
-  - `output/YYYY-MM-DD/presentation_asset_manifest.r{revision}.json`
-  - `output/YYYY-MM-DD/presentation_handoff.r{revision}.json`
-  - `output/YYYY-MM-DD/presentation_handoff.r{revision}.md`
-  - `output/YYYY-MM-DD/materials_manifest.r{revision}.json`
-  - `output/YYYY-MM-DD/materials_manifest.r{revision}.md`
-  - `output/YYYY-MM-DD/materials_bundle.r{revision}.json`
-  - `output/YYYY-MM-DD/materials_bundle.r{revision}.md`
-  - `output/YYYY-MM-DD/resource_snapshots.r{revision}.json`
-  - `output/YYYY-MM-DD/remote_resources.r{revision}.json`
-  - `output/YYYY-MM-DD/production_state.json`
-  - `output/YYYY-MM-DD/event_translations.json`
-  - `output/YYYY-MM-DD/event_scripts.json`
-  - `output/YYYY-MM-DD/ppt.html`
-  - `output/YYYY-MM-DD/script.md`
-  - `output/YYYY-MM-DD/script_parts.json`
-  - `output/YYYY-MM-DD/audio.mp3`
-  - `output/YYYY-MM-DD/ppt_outline.json`
-  - `output/YYYY-MM-DD/image_prompts.json`
-  - `output/YYYY-MM-DD/ppt_style.json`
+- 当前主要产物（以父层根目录为基准）：
+  - `output/datacollection/data_{date}/raw.json`
+  - `output/datacollection/data_{date}/candidate.json`
+  - `output/datacollection/data_{date}/localized_candidate.json`
+  - `output/datacollection/user_preferences.json`
+  - `output/datacollection/artifacts_{date}/selected.json`
+  - `output/datacollection/artifacts_{date}/review_decisions.json`
+  - `output/datacollection/artifacts_{date}/synthesis_pack.json`
+  - `output/datacollection/artifacts_{date}/topic_index.json`
+  - `output/datacollection/artifacts_{date}/evidence_index.json`
+  - `output/datacollection/artifacts_{date}/trend_index.json`
+  - `output/datacollection/artifacts_{date}/presentation_pack.json`
+  - `output/datacollection/artifacts_{date}/presentation_pack_state.json`
+  - `output/datacollection/artifacts_{date}/production_state.json`
+  - `output/datacollection/artifacts_{date}/event_translations.json`
+  - `output/datacollection/artifacts_{date}/event_translations.json`
+  - `dbstore/news_store.db` — 核心业务库
+  - `dbstore/runtime_status.db` — 采集源监控
+  - `dbstore/seen_titles.db` — 去重指纹库
+  - `dbstore/story_clusters.db` — 故事聚类
+  - `dbstore/translation_cache.db` — 翻译缓存
+  - `output/datacollection/logs/` — 运行日志
 
 ## 环境与常用命令
 
@@ -72,33 +61,35 @@ cd /Users/edgarlqs/Downloads/newsFromAI/datacollection
 常用工作流：
 
 ```bash
-news-ai serve --date 2026-06-30
-news-ai daily --date 2026-06-30 --mode auto --count 8
-news-ai handoff validate --date 2026-06-30 --json
-news-ai materials validate --date 2026-06-30 --json
-news-ai materials export --date 2026-06-30
-news-ai materials bundle --date 2026-06-30 --json
-news-ai materials bundle validate --date 2026-06-30 --json
-news-ai export-ppt-project --date 2026-06-30
-news-ai render-audio --date 2026-06-30
+cd datacollection && ./start.sh --date 2026-07-04
+# 或从父层
+news-ai --root . --config datacollection/config.yaml serve --date 2026-06-30
+news-ai --root . --config datacollection/config.yaml daily --date 2026-06-30 --mode auto --count 8
+news-ai --root . --config datacollection/config.yaml handoff validate --date 2026-06-30 --json
+news-ai --root . --config datacollection/config.yaml materials validate --date 2026-06-30 --json
+news-ai --root . --config datacollection/config.yaml materials export --date 2026-06-30
+news-ai --root . --config datacollection/config.yaml materials bundle --date 2026-06-30 --json
+news-ai --root . --config datacollection/config.yaml materials bundle validate --date 2026-06-30 --json
+news-ai --root . --config datacollection/config.yaml export-ppt-project --date 2026-06-30
+news-ai --root . --config datacollection/config.yaml render-audio --date 2026-06-30
 ```
 
 ## 当前架构
 
-主线数据流（产物路径以父层根目录为基准，即 `../`）：
+主线数据流（产物路径以父层根目录为基准）：
 
 ```text
-采集层      -> data/YYYY-MM-DD/raw.json
-整理层      -> data/YYYY-MM-DD/candidate.json
-本地化层    -> data/YYYY-MM-DD/localized_candidate.json
-评审层      -> output/YYYY-MM-DD/{review_decisions.json,selected.json}
-整合层      -> output/YYYY-MM-DD/{synthesis_pack.json,topic_index.json,evidence_index.json}
-演示策划层  -> output/YYYY-MM-DD/{presentation_pack.json,presentation_pack_state.json,presentation_deck.rN.md}
-素材资产层  -> output/YYYY-MM-DD/{presentation_assets.json,presentation_asset_manifest.rN.json}
-交接包层    -> output/YYYY-MM-DD/{presentation_handoff.rN.json,presentation_handoff.rN.md}
-原材料清单层 -> output/YYYY-MM-DD/{materials_manifest.rN.json,materials_manifest.rN.md}
-完整材料包层 -> output/YYYY-MM-DD/{materials_bundle.rN.json,materials_bundle.rN.md,resource_snapshots.rN.json,remote_resources.rN.json}
-兼容输出适配器 -> output/YYYY-MM-DD/{production_state.json,event_translations.json,event_scripts.json,ppt.html,script.md,script_parts.json,audio.mp3,ppt_outline.json,image_prompts.json,ppt_style.json}
+采集层      -> output/datacollection/data_{date}/raw.json
+整理层      -> output/datacollection/data_{date}/candidate.json
+本地化层    -> output/datacollection/data_{date}/localized_candidate.json
+评审层      -> output/datacollection/artifacts_{date}/{review_decisions.json,selected.json}
+整合层      -> output/datacollection/artifacts_{date}/{synthesis_pack.json,topic_index.json,evidence_index.json}
+演示策划层  -> output/datacollection/artifacts_{date}/{presentation_pack.json,...}
+素材资产层  -> output/datacollection/artifacts_{date}/{presentation_assets.json,...}
+交接包层    -> output/datacollection/artifacts_{date}/{presentation_handoff.rN.json,...}
+原材料清单层 -> output/datacollection/artifacts_{date}/{materials_manifest.rN.json,...}
+完整材料包层 -> output/datacollection/artifacts_{date}/{materials_bundle.rN.json,...}
+兼容输出适配器 -> output/datacollection/artifacts_{date}/{production_state.json,...,audio.mp3}
 ```
 
 工作台分工：
@@ -148,4 +139,5 @@ Web 服务路由基于注册表分发（EXACT + PREFIX 匹配），`serve/api/*.
 - 版本历史与踩坑：`docs/history.md`
 - 文档索引：`docs/README.md`
 - 父层概览：`../CLAUDE.md`
+- DB 说明：`../dbstore/README.md`
 - 旧计划稿如需查看，优先从 git 历史恢复

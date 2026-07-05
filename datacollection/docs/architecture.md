@@ -4,7 +4,7 @@
 
 ## 数据权威
 
-`news_store.db` 是新闻、采集观察、跨来源主题、人工决定、摘要任务和每日整合状态的唯一事实源。业务、API 和页面通过 Repository 契约访问数据；SQLite 的 WAL、事务和 SQL 细节只存在于 SQLite 适配器中。
+`dbstore/news_store.db` 是新闻、采集观察、跨来源主题、人工决定、摘要任务和每日整合状态的唯一事实源。业务、API 和页面通过 Repository 契约访问数据；SQLite 的 WAL、事务和 SQL 细节只存在于 SQLite 适配器中。
 
 `daily_integrations.version` 在每次人工决定时原子递增，用于判断摘要是否过期。`snapshot_no` 只标识关闭日期后发布的不可变修订，不参与实时数据版本计算。
 
@@ -18,10 +18,10 @@
   -> synthesis_runs
   -> /api/synthesis/live
   -> /presentation
-  -> output/YYYY-MM-DD/snapshots/r{snapshot_no}/
+  -> output/datacollection/artifacts_{date}/snapshots/r{snapshot_no}/
 ```
 
-`raw.json`、`candidate.json` 和 `localized_candidate.json` 在迁移期作为兼容导出保留。关闭日期时完整发布 `review_decisions.json`、`selected.json`、`synthesis_pack.json`、`topic_index.json` 和 `evidence_index.json`；读取端不使用这些文件驱动实时页面状态。
+`raw.json`、`candidate.json` 和 `localized_candidate.json` 在迁移期作为兼容导出保留。`output/datacollection/artifacts_{date}/` 下完整发布 `review_decisions.json`、`selected.json`、`synthesis_pack.json`、`topic_index.json` 和 `evidence_index.json`；读取端不使用这些文件驱动实时页面状态。
 
 ## 页面与接口
 

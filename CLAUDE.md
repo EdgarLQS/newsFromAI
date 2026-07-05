@@ -19,8 +19,18 @@
 │   ├── public/         ← 前端页面
 │   └── README.md       ← 说明
 │
-├── data/               ← 运行时产物（gitignored）
-├── output/             ← 生成产物（gitignored）
+├── dbstore/            ← SQLite 数据库统一存放（gitignored *.db）
+│   ├── README.md       ← 各 DB 用途说明
+│   ├── news_store.db
+│   ├── runtime_status.db / seen_titles.db / story_clusters.db / translation_cache.db
+│
+├── output/             ← 运行时生成产物（gitignored）
+│   └── datacollection/
+│       ├── data_{date}/         ← 采集/整理/本地化 JSON
+│       ├── artifacts_{date}/    ← 合成/演示策划等产物
+│       ├── logs/                ← 运行日志
+│       └── user_preferences.json
+│
 ├── README.md           ← 父层说明
 └── .gitignore          ← 统一忽略规则
 ```
@@ -29,15 +39,15 @@
 
 | 子项目 | 入口命令 | 自己的文档 |
 |--------|----------|-----------|
-| `datacollection/` | `news-ai serve --date YYYY-MM-DD` | `datacollection/CLAUDE.md` |
+| `datacollection/` | `cd datacollection && ./start.sh` | `datacollection/CLAUDE.md` |
 | `datatoppt/` | `cd datatoppt && npm start` | `datatoppt/README.md` |
 
 ## 重要规则
 
 - 子项目的 CLAUDE.md 在各自目录下，相互独立。编辑子项目代码时切换上下文到对应子目录。
 - `.gitignore` 已统一配置，覆盖两个子项目。
-- 父层 `.git` 保留了 datacollection/ 的完整历史（`git log --follow datacollection/xxx` 可追溯改名前的历史）。
-- datatoppt 从独立的 Codex 项目复制而来，无独立 Git 历史。
+- 父层 `.git` 保留了 `datacollection/` 的完整历史（`git log --follow datacollection/xxx` 可追溯改名前的历史）。
+- `datatoppt` 从独立的 Codex 项目复制而来，无独立 Git 历史。
 
 ## 环境
 
