@@ -9,7 +9,7 @@ from news_from_ai.storage.paths import DatePaths, date_paths
 
 def user_preferences_json_path(root: str | Path = ".") -> Path:
     """Get path to user preferences file."""
-    return Path(root) / "data" / "user_preferences.json"
+    return Path(root) / "output" / "datacollection" / "user_preferences.json"
 
 
 __all__ = ["DatePaths", "date_paths", "user_preferences_json_path"]

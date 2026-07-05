@@ -11,11 +11,11 @@ class DatePaths:
 
     @property
     def data_dir(self) -> Path:
-        return self.root / "data" / self.date
+        return self.root / "output" / "datacollection" / f"data_{self.date}"
 
     @property
     def output_dir(self) -> Path:
-        return self.root / "output" / self.date
+        return self.root / "output" / "datacollection" / f"artifacts_{self.date}"
 
     @property
     def raw_json(self) -> Path:
@@ -118,27 +118,27 @@ class DatePaths:
 
     @property
     def runtime_db(self) -> Path:
-        return self.root / "runtime_status.db"
+        return self.root / "database" / "runtime_status.db"
 
     @property
     def seen_titles_db(self) -> Path:
-        return self.root / "seen_titles.db"
+        return self.root / "database" / "seen_titles.db"
 
     @property
     def story_clusters_db(self) -> Path:
-        return self.root / "story_clusters.db"
+        return self.root / "database" / "story_clusters.db"
 
     @property
     def translation_cache_db(self) -> Path:
-        return self.root / "translation_cache.db"
+        return self.root / "database" / "translation_cache.db"
 
     @property
     def news_store_db(self) -> Path:
-        return self.root / "news_store.db"
+        return self.root / "database" / "news_store.db"
 
     @property
     def logs_dir(self) -> Path:
-        return self.root / "logs"
+        return self.root / "output" / "datacollection" / "logs"
 
     def ensure_data_dir(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

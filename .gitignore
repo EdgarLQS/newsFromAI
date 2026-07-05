@@ -2,13 +2,11 @@
 .DS_Store
 Thumbs.db
 
-# 数据目录（采集层/整理层产物）
-data/
+# 运行时输出目录（统一管理）
 output/
-logs/
 
-# 运行态数据库（自动生成）
-*.db
+# 数据库目录（自动生成）
+database/*.db
 
 # Windows 调度运行时生成的批处理文件
 run_daily.bat
@@ -40,7 +38,7 @@ test-results/
 # 本地配置覆盖（个人机器路径等）
 config.local.yaml
 
-# --- datatoppt 子项目 ---
+# datatoppt 子项目运行时产物
 datatoppt/node_modules/
 datatoppt/data/jobs/
 datatoppt/work/
