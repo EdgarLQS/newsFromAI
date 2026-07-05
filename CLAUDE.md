@@ -2,40 +2,7 @@
 
 本仓库将一个 AI 信息采集整合项目与一个 AI 新闻 PPT 制作项目统一管理。
 
-## 项目结构
-
-```
-/
-├── datacollection/     ← AI 资讯信息采集与整合工作台（Python 3.12）
-│   ├── src/            ← 源码
-│   ├── tests/          ← 测试（72 个）
-│   ├── docs/           ← 文档
-│   ├── CLAUDE.md       ← 子项目详细上下文
-│   └── AGENTS.md       ← 协作规则
-│
-├── datatoppt/          ← AI 新闻 PPT 制作流水线（TypeScript, Node 24）
-│   ├── src/            ← 源码
-│   ├── tests/          ← 测试（11 个）
-│   ├── public/         ← 前端页面
-│   └── README.md       ← 说明
-│
-├── dbstore/            ← SQLite 数据库统一存放（gitignored *.db）
-│   ├── README.md       ← 各 DB 用途说明
-│   ├── news_store.db
-│   ├── runtime_status.db / seen_titles.db / story_clusters.db / translation_cache.db
-│
-├── output/             ← 运行时生成产物（gitignored）
-│   └── datacollection/
-│       ├── data_{date}/         ← 采集/整理/本地化 JSON
-│       ├── artifacts_{date}/    ← 合成/演示策划等产物
-│       ├── logs/                ← 运行日志
-│       └── user_preferences.json
-│
-├── README.md           ← 父层说明
-└── .gitignore          ← 统一忽略规则
-```
-
-## 快速入口
+## 快速索引
 
 | 子项目 | 入口命令 | 自己的文档 |
 |--------|----------|-----------|
