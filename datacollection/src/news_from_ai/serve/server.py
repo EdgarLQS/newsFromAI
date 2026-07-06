@@ -306,7 +306,7 @@ def run_server(
     config: dict[str, Any],
     paths: Any,
     host: str = "127.0.0.1",
-    port: int = 8765,
+    port: int = 4310,
 ) -> None:
     """启动 HTTP 服务器
 
@@ -314,7 +314,7 @@ def run_server(
         config: 配置字典
         paths: 日期路径对象
         host: 绑定地址，默认 127.0.0.1
-        port: 绑定端口，默认 8765
+        port: 绑定端口，默认 4310
     """
     # 配置日志
     logging.basicConfig(

@@ -234,8 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     serve_parser.add_argument(
         "--port",
         type=int,
-        default=8765,
-        help="绑定端口，默认 8765",
+        default=4310,
+        help="绑定端口，默认 4310",
     )
 
     # v0.14.6: doctor command

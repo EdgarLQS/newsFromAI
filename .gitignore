@@ -33,6 +33,9 @@ test-results/
 # Claude Code 本地配置（worktree、权限、密钥等）
 .claude/
 
+# 工具本地缓存/配置（环境生成物，各机器不同）
+workbuddy/
+
 # 本地环境变量（API key 等敏感信息）
 .env
 

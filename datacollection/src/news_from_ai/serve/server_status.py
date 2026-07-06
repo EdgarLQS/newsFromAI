@@ -232,7 +232,7 @@ def check_server_status(root: str | Path = ".") -> dict[str, Any]:
     else:
         # Try HTTP health check
         host = result["host"] or "127.0.0.1"
-        port = result["port"] or 8765
+        port = result["port"] or 4310
         try:
             import urllib.error
             import urllib.request
@@ -283,10 +283,17 @@ def stop_server(root: str | Path = ".", timeout: int = 10) -> dict[str, Any]:
         return result
 
     if not is_process_ours(pid, root):
-        result["action"] = "refused"
-        result["error"] = f"PID {pid} not owned by this project, refusing to stop"
-        result["success"] = False
-        return result
+        expected_root_str = str(Path(root).resolve())
+        if str(Path(status.get("root", "")).resolve()) != expected_root_str:
+            result["action"] = "refused"
+            result["error"] = f"PID {pid} not owned by this project, refusing to stop"
+            result["success"] = False
+            return result
+        logger.warning(
+            "PID %s lacks the usual command markers, but status root matches %s; continuing stop",
+            pid,
+            expected_root_str,
+        )
 
     # Send SIGTERM
     try:

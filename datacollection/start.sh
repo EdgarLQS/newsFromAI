@@ -3,7 +3,7 @@ set -euo pipefail
 
 # 从仓库根目录启动本地工作台。
 # 用法：
-#   ./start.sh                 # 默认使用今天日期，127.0.0.1:8765
+#   ./start.sh                 # 默认使用今天日期，127.0.0.1:4310
 #   ./start.sh 2026-06-27      # 指定日期
 #   HOST=0.0.0.0 PORT=9000 ./start.sh 2026-06-27
 
@@ -11,6 +11,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # 项目根目录为父层（数据已统一迁至 ../output/ 和 ../database/）
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
+if [[ -f "$ROOT_DIR/service-ports.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/service-ports.sh"
+fi
 
 # 帮助信息
 show_help() {
@@ -22,11 +26,11 @@ show_help() {
 
 环境变量:
   HOST                    绑定地址，默认 127.0.0.1（仅本机访问）
-  PORT                    绑定端口，默认 8765
+  PORT                    绑定端口，默认 4310
   CONFIG                  配置文件路径，默认 config.yaml
 
 示例:
-  ./start.sh                           # 使用今天日期，127.0.0.1:8765
+  ./start.sh                           # 使用今天日期，127.0.0.1:4310
   ./start.sh 2026-06-27                # 指定日期
   HOST=0.0.0.0 PORT=9000 ./start.sh    # 自定义地址端口
 
@@ -63,8 +67,8 @@ if ! [[ "$DATE_ARG" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
   exit 1
 fi
 
-HOST_ARG="${HOST:-127.0.0.1}"
-PORT_ARG="${PORT:-8765}"
+HOST_ARG="$(news_from_ai_resolve_host)"
+PORT_ARG="${PORT:-${NEWS_FROM_AI_DATACOLLECTION_PORT_DEFAULT:-4310}}"
 CONFIG_ARG="${CONFIG:-config.yaml}"
 
 # 安全警告：远程绑定
@@ -86,26 +90,14 @@ if command -v lsof >/dev/null 2>&1; then
   fi
 fi
 
-# 查找 news-ai 命令
-if command -v news-ai >/dev/null 2>&1; then
+if command -v conda >/dev/null 2>&1 && conda run -n news-from-ai news-ai --help >/dev/null 2>&1; then
+  CMD="conda run -n news-from-ai news-ai"
+elif command -v news-ai >/dev/null 2>&1 && news-ai --help >/dev/null 2>&1; then
   CMD="news-ai"
 elif python3 -m news_from_ai --help >/dev/null 2>&1; then
   CMD="python3 -m news_from_ai"
-elif command -v conda >/dev/null 2>&1; then
-  # Try conda run as fallback
-  if conda run -n news-from-ai news-ai --help >/dev/null 2>&1; then
-    CMD="conda run -n news-from-ai news-ai"
-  else
-    echo "错误: 未找到 news-ai 命令"
-    echo ""
-    echo "请先激活环境并安装项目："
-    echo "  conda env create -f environment.yml"
-    echo "  conda activate news-from-ai"
-    echo "  pip install -e . --no-deps --no-build-isolation"
-    exit 1
-  fi
 else
-  echo "错误: 未找到 news-ai 命令"
+  echo "错误: 未找到可用的 news-ai 命令"
   echo ""
   echo "请先激活环境并安装项目："
   echo "  conda env create -f environment.yml"
@@ -116,7 +108,7 @@ fi
 
 echo "启动 AI 资讯日报工作台"
 echo "  日期: ${DATE_ARG}"
-echo "  地址: http://${HOST_ARG}:${PORT_ARG}"
+echo "  打开: http://${HOST_ARG}:${PORT_ARG}"
 echo "  配置: ${CONFIG_ARG}"
 echo "  命令: ${CMD}"
 echo ""

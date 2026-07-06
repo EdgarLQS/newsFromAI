@@ -9,13 +9,13 @@ export default defineConfig({
   timeout: 30_000,
   retries: 0,
   webServer: {
-    command: 'python -m news_from_ai serve --date 2026-06-30 --host 127.0.0.1 --port 9876',
-    url: 'http://127.0.0.1:9876',
+    command: 'python -m news_from_ai serve --date 2026-06-30 --host 127.0.0.1 --port 4310',
+    url: 'http://127.0.0.1:4310',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },
   use: {
-    baseURL: process.env.NEWS_FROM_AI_BASE_URL ?? 'http://127.0.0.1:9876',
+    baseURL: process.env.NEWS_FROM_AI_BASE_URL ?? 'http://127.0.0.1:4310',
     trace: 'retain-on-failure',
   },
 });
