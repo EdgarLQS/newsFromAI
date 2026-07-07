@@ -100,3 +100,25 @@ test("HTTP API 和静态页面工作流", async () => {
     await server.close();
   }
 });
+
+test("创建任务缺少 TTS Key 时返回明确修复建议", async () => {
+  const server = await startServer({
+    inspect: async (sourceDir: string) => ({ sourceDir, passed: true, checks: [], slides: [] }),
+    createJob: async () => { throw new Error("缺少 NEWS_FROM_AI_TTS_API_KEY。"); },
+    readJob: async () => { throw new Error("not found"); },
+    resolveArtifact: async () => { throw new Error("not found"); },
+  });
+  try {
+    const create = await fetch(`${server.baseUrl}/api/jobs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sourceDir: "/tmp/source" }),
+    });
+    assert.equal(create.status, 400);
+    const body = await create.json();
+    assert.match(body.error, /NEWS_FROM_AI_TTS_API_KEY/);
+    assert.match(body.suggestion, /NEWS_FROM_AI_TTS_API_KEY/);
+  } finally {
+    await server.close();
+  }
+});

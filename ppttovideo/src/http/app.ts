@@ -59,7 +59,7 @@ async function route(req: IncomingMessage, res: ServerResponse, jobService: JobS
     try {
       sendJson(res, 202, await jobService.createJob(sourceDir));
     } catch (error) {
-      sendJson(res, 400, { error: (error as Error).message, suggestion: "请先通过素材检查，再重新创建任务。" });
+      sendJson(res, 400, { error: (error as Error).message, suggestion: suggestionForJobCreationError(error) });
     }
     return;
   }
@@ -190,4 +190,12 @@ function suggestionForStatus(status: number): string {
   if (status === 400) return "请检查请求参数。";
   if (status === 404) return "请确认资源是否存在。";
   return "请查看服务日志并重试。";
+}
+
+function suggestionForJobCreationError(error: unknown): string {
+  const message = (error as Error).message ?? "";
+  if (message.includes("NEWS_FROM_AI_TTS_API_KEY")) {
+    return "请先设置 NEWS_FROM_AI_TTS_API_KEY 并重启服务；素材检查通过后再点击生成视频。";
+  }
+  return "请先通过素材检查，再重新创建任务。";
 }

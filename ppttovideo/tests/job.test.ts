@@ -7,6 +7,17 @@ import { JobService } from "../src/jobs/service.ts";
 import type { InspectionReport, QaReport } from "../src/types.ts";
 import { sampleTimeline } from "./helpers.ts";
 
+const originalKey = process.env.NEWS_FROM_AI_TTS_API_KEY;
+
+test.beforeEach(() => {
+  process.env.NEWS_FROM_AI_TTS_API_KEY = "test-key";
+});
+
+test.after(() => {
+  if (originalKey === undefined) delete process.env.NEWS_FROM_AI_TTS_API_KEY;
+  else process.env.NEWS_FROM_AI_TTS_API_KEY = originalKey;
+});
+
 function passedReport(sourceDir: string): InspectionReport {
   return {
     sourceDir,
@@ -76,6 +87,42 @@ test("创建前重新检查且不为不完整素材建任务", async () => {
   });
   await assert.rejects(service.createJob(sourceDir), /素材检查未通过/);
   assert.deepEqual(await readdir(jobsRoot), []);
+});
+
+test("缺少 TTS Key 时创建任务失败且不进入后台生成", async () => {
+  delete process.env.NEWS_FROM_AI_TTS_API_KEY;
+  const root = await mkdtemp(path.join(os.tmpdir(), "ppt-video-job-"));
+  const sourceDir = path.join(root, "source");
+  await mkdir(sourceDir, { recursive: true });
+  let synthesizeCalled = false;
+  const service = await makeService(root, {
+    synthesizeSlides: async () => {
+      synthesizeCalled = true;
+      return [];
+    },
+  });
+  await assert.rejects(service.createJob(sourceDir), /NEWS_FROM_AI_TTS_API_KEY/);
+  assert.equal(synthesizeCalled, false);
+});
+
+test("任务使用创建时读取到的 TTS Key", async () => {
+  process.env.NEWS_FROM_AI_TTS_API_KEY = "frozen-key";
+  const root = await mkdtemp(path.join(os.tmpdir(), "ppt-video-job-"));
+  const sourceDir = path.join(root, "source");
+  await mkdir(sourceDir, { recursive: true });
+  let observedKey = "";
+  const service = await makeService(root, {
+    synthesizeSlides: async (_timeline, audioDir, options) => {
+      observedKey = options.apiKey;
+      const paths = [path.join(audioDir, "slide-001.mp3"), path.join(audioDir, "slide-002.mp3")];
+      for (const file of paths) await writeFile(file, "mp3");
+      return paths;
+    },
+  });
+  const state = await service.createJob(sourceDir);
+  process.env.NEWS_FROM_AI_TTS_API_KEY = "changed-key";
+  await service.waitForJob(state.id);
+  assert.equal(observedKey, "frozen-key");
 });
 
 test("失败状态包含阶段、原因和建议", async () => {

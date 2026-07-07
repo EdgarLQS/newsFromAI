@@ -30,7 +30,7 @@ async function inspect() {
     latestInspection = report;
     renderChecks(report.checks);
     createButton.disabled = !report.passed;
-    setMessage(report.passed ? "素材检查通过，可以生成视频。" : "素材检查未通过，请按提示修复。" );
+    setMessage(report.passed ? "素材检查通过；生成视频时会单独校验 TTS Key。" : "素材检查未通过，请按提示修复。" );
     if (report.passed) saveRecentPath(sourceInput.value.trim());
   } catch (error) {
     setMessage(error.message);

@@ -9,6 +9,7 @@ import type { AudioSegment, InspectionReport, JobState, QaReport, SourceTimeline
 
 const ARTIFACTS = ["video.mp4", "subtitles.srt", "narration.m4a", "timeline.json", "qa-report.json"] as const;
 const DEFAULT_JOBS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data/jobs");
+const TTS_API_KEY_ENV = "NEWS_FROM_AI_TTS_API_KEY";
 type ArtifactName = typeof ARTIFACTS[number];
 
 export interface JobDependencies {
@@ -51,6 +52,7 @@ export class JobService {
     if (!report.passed || !report.timeline) {
       throw new Error(`素材检查未通过：${summarizeFailedChecks(report)}`);
     }
+    const ttsApiKey = readRequiredTtsApiKey();
 
     await mkdir(this.jobsRoot, { recursive: true });
     const id = crypto.randomUUID();
@@ -72,7 +74,7 @@ export class JobService {
       artifacts: Object.fromEntries(ARTIFACTS.map((name) => [name, false])),
     };
     await this.writeState(state);
-    const promise = this.runJob(state, report).finally(() => this.running.delete(id));
+    const promise = this.runJob(state, report, ttsApiKey).finally(() => this.running.delete(id));
     this.running.set(id, promise);
     return state;
   }
@@ -96,7 +98,7 @@ export class JobService {
     return filePath;
   }
 
-  private async runJob(initialState: JobState, report: InspectionReport): Promise<void> {
+  private async runJob(initialState: JobState, report: InspectionReport, ttsApiKey: string): Promise<void> {
     let state = initialState;
     let stage: JobState["status"] = "queued";
     try {
@@ -107,7 +109,7 @@ export class JobService {
       stage = "synthesizing";
       state = await this.updateState(state, { status: stage });
       const audioPaths = await this.dependencies.synthesizeSlides(timeline, audioDir, {
-        apiKey: process.env.NEWS_FROM_AI_TTS_API_KEY ?? "",
+        apiKey: ttsApiKey,
         baseUrl: process.env.PPT_TO_VIDEO_TTS_BASE_URL,
         model: process.env.PPT_TO_VIDEO_TTS_MODEL,
         voice: process.env.PPT_TO_VIDEO_TTS_VOICE,
@@ -189,6 +191,14 @@ export class JobService {
     await writeFile(tmpPath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
     await rename(tmpPath, statePath);
   }
+}
+
+function readRequiredTtsApiKey(): string {
+  const apiKey = process.env[TTS_API_KEY_ENV]?.trim();
+  if (!apiKey) {
+    throw new Error(`缺少 ${TTS_API_KEY_ENV}。语音由 ppttovideo 在生成任务中创建，请设置该环境变量后重启服务，再重新创建任务。`);
+  }
+  return apiKey;
 }
 
 function summarizeFailedChecks(report: InspectionReport): string {

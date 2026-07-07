@@ -59,12 +59,6 @@ export async function inspectSource(sourceDir: string, runner?: CommandRunner): 
   await pushCommandCheck(checks, "ffmpeg", "FFmpeg", process.env.FFMPEG ?? "ffmpeg", runner);
   await pushCommandCheck(checks, "ffprobe", "FFprobe", process.env.FFPROBE ?? "ffprobe", runner);
 
-  if (process.env.NEWS_FROM_AI_TTS_API_KEY) {
-    checks.push(check("api-key", "TTS API Key", "passed", "NEWS_FROM_AI_TTS_API_KEY 已配置。"));
-  } else {
-    checks.push(check("api-key", "TTS API Key", "missing", "请设置 NEWS_FROM_AI_TTS_API_KEY 后再生成语音。"));
-  }
-
   await pushOptionalFileWarning(checks, sourceDir, "report.pptx", "PPTX 报告");
   await pushOptionalFileWarning(checks, sourceDir, "subtitles.srt", "旧字幕");
   await pushOptionalFileWarning(checks, sourceDir, "qa-report.json", "旧 QA 报告");

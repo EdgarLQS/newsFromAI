@@ -11,7 +11,7 @@
     <section class="hero">
       <p class="eyebrow">News From AI</p>
       <h1>PPT 转视频</h1>
-      <p>输入 datatoppt 原始 output 绝对路径，先检查素材，再生成无内嵌字幕 MP4 与独立 SRT。</p>
+      <p>输入 datatoppt 原始 output 绝对路径，先检查源素材，再生成旁白、无内嵌字幕 MP4 与独立 SRT。</p>
     </section>
 
     <section class="card">
@@ -21,7 +21,7 @@
         <button id="inspectButton">检查素材</button>
       </div>
       <datalist id="recentPaths"></datalist>
-      <p class="hint">浏览器不能直接把本机文件夹转换成绝对路径，所以这里会自动记住最近用过的路径，方便下次直接选择。</p>
+      <p class="hint">素材检查只验证 datatoppt 原始输出、FFmpeg 和 FFprobe；TTS Key 会在点击“生成视频”时单独校验。</p>
       <p id="message" class="message"></p>
     </section>
 

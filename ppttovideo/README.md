@@ -23,9 +23,11 @@ Output:
 
 ## 环境要求
 
+素材检查只验证 datatoppt 原始输出是否可用，包括源目录、`timeline.json`、`slides/`、FFmpeg 与 FFprobe。它不会检查 TTS Key，也不会要求提前存在语音文件。
+
 - Node.js 24，使用内置 TypeScript type stripping。
 - FFmpeg 与 FFprobe 可在 PATH 中执行。
-- 必需环境变量：`NEWS_FROM_AI_TTS_API_KEY`。
+- 生成视频时必需环境变量：`NEWS_FROM_AI_TTS_API_KEY`。
 
 可选环境变量及默认值：
 
@@ -58,9 +60,10 @@ npm start
 ## 本地工作流
 
 1. 在页面输入 datatoppt job 的 `output` 绝对路径。
-2. 点击“检查素材”，确认 `timeline.json`、`slides/slide-NN.png`、FFmpeg/FFprobe 与 API Key 均通过。
-3. 点击“生成视频”。任务会写入 `data/jobs/<id>/`，只记录源路径，不复制或修改源素材。
-4. 任务完成后下载五个公开产物：`video.mp4`、`subtitles.srt`、`narration.m4a`、`timeline.json`、`qa-report.json`。
+2. 点击“检查素材”，确认 `timeline.json`、`slides/slide-NN.png`、FFmpeg 与 FFprobe 均通过。
+3. 点击“生成视频”。任务创建时会单独校验 `NEWS_FROM_AI_TTS_API_KEY`；缺失时不会创建后台任务，并会返回设置环境变量的提示。
+4. 任务会写入 `data/jobs/<id>/`，只记录源路径，不复制或修改源素材。
+5. 任务完成后下载五个公开产物：`video.mp4`、`subtitles.srt`、`narration.m4a`、`timeline.json`、`qa-report.json`。
 
 ## HTTP API
 

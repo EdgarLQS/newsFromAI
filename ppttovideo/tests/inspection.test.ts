@@ -8,11 +8,7 @@ import { fakeProbeRunner, makeSourceFixture } from "./helpers.ts";
 
 const originalKey = process.env.NEWS_FROM_AI_TTS_API_KEY;
 
-test.beforeEach(() => {
-  process.env.NEWS_FROM_AI_TTS_API_KEY = "test-key";
-});
-
-test.after(() => {
+test.afterEach(() => {
   if (originalKey === undefined) delete process.env.NEWS_FROM_AI_TTS_API_KEY;
   else process.env.NEWS_FROM_AI_TTS_API_KEY = originalKey;
 });
@@ -49,7 +45,7 @@ test("PPTX 和旧 SRT 缺失只产生警告", async () => {
   assert.ok(report.checks.some((check) => check.status === "warning"));
 });
 
-test("slides 目录缺失时仍检查环境依赖", async () => {
+test("slides 目录缺失时仍检查 FFmpeg 和 FFprobe", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ppt-video-inspect-"));
   const sourceDir = await makeSourceFixture(root);
   await rm(path.join(sourceDir, "slides"), { recursive: true, force: true });
@@ -58,14 +54,14 @@ test("slides 目录缺失时仍检查环境依赖", async () => {
   assert.equal(report.passed, false);
   assert.ok(report.checks.some((check) => check.id === "ffmpeg"));
   assert.ok(report.checks.some((check) => check.id === "ffprobe"));
-  assert.ok(report.checks.some((check) => check.id === "api-key"));
+  assert.equal(report.checks.some((check) => check.id === "api-key"), false);
 });
 
-test("缺少 API Key 是阻断项", async () => {
+test("缺少 TTS API Key 时素材检查仍通过且不展示 TTS 检查项", async () => {
   delete process.env.NEWS_FROM_AI_TTS_API_KEY;
   const root = await mkdtemp(path.join(os.tmpdir(), "ppt-video-inspect-"));
   const sourceDir = await makeSourceFixture(root);
   const report = await inspectSource(sourceDir, fakeProbeRunner({ default: { width: 320, height: 180, videoCodec: "png" } }));
-  assert.equal(report.passed, false);
-  assert.match(report.checks.find((check) => check.id === "api-key")!.detail, /NEWS_FROM_AI_TTS_API_KEY/);
+  assert.equal(report.passed, true);
+  assert.equal(report.checks.some((check) => check.id === "api-key" || check.label.includes("TTS")), false);
 });
