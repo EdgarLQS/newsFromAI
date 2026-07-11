@@ -2,9 +2,21 @@
   "schemaVersion": "1.0",
   "date": "2026-07-11",
   "generatedAt": "2026-07-11T16:00:00Z",
+  "stats": {
+    "candidateCount": 2,
+    "databaseMatchedCount": 1,
+    "fallbackCount": 1,
+    "matchRate": 0.5
+  },
   "candidates": [
     {
       "id": "news-example-official-001",
+      "candidateRef": "2026-07-11:official-001",
+      "idScope": "global",
+      "match": {
+        "method": "dedup_key",
+        "databaseMatched": true
+      },
       "title": "Example AI Lab releases a new model evaluation report",
       "url": "https://example.com/ai-lab/evaluation-report",
       "source": "Example AI Lab",
@@ -35,7 +47,13 @@
       ]
     },
     {
-      "id": "news-example-hn-002",
+      "id": "hn-slot-002",
+      "candidateRef": "2026-07-11:hn-slot-002",
+      "idScope": "batch",
+      "match": {
+        "method": "fallback",
+        "databaseMatched": false
+      },
       "title": "Show HN: Example open-source inference tool",
       "url": "https://example.org/open-source-inference-tool",
       "source": "Hacker News",
