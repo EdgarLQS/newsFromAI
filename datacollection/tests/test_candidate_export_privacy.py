@@ -9,7 +9,6 @@ from news_from_ai import dispatch
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.storage.paths import date_paths
 
-
 DATE = "2026-07-11"
 
 

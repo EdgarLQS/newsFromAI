@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.models.candidate import CandidateFile, CandidateItem
@@ -111,7 +112,13 @@ def build_sample_matrix(root: str | Path) -> SampleMatrix:
         try:
             candidate_file = CandidateFile.from_dict(read_json(paths.candidate_json))
             export_result = build_candidate_export(paths)
-            metrics.append(_measure_date(candidate_file, export_result.payload, export_result.warnings))
+            metrics.append(
+                _measure_date(
+                    candidate_file,
+                    export_result.payload,
+                    export_result.warnings,
+                )
+            )
         except CandidateExportError as exc:
             skipped.append({
                 "date": business_date,
@@ -277,7 +284,10 @@ def _is_hn_candidate(candidate: CandidateItem) -> bool:
         candidate.source_name.lower(),
         candidate.source_type.lower(),
     )
-    return any(value in {"hn", "hacker-news", "hackernews"} or "hacker news" in value for value in values)
+    return any(
+        value in {"hn", "hacker-news", "hackernews"} or "hacker news" in value
+        for value in values
+    )
 
 
 def _finite_number(value: Any) -> float:
@@ -316,7 +326,12 @@ def _recommend(metrics: list[DateMetrics]) -> dict[str, SampleRecommendation]:
         metrics,
         used,
         predicate=lambda item: item.duplicate_count > 0,
-        key=lambda item: (item.duplicate_ratio, item.duplicate_count, item.candidate_count, item.date),
+        key=lambda item: (
+            item.duplicate_ratio,
+            item.duplicate_count,
+            item.candidate_count,
+            item.date,
+        ),
         reason=lambda item: (
             f"重复信号 {item.duplicate_count} 条，占比 {item.duplicate_ratio:.0%}。"
         ),

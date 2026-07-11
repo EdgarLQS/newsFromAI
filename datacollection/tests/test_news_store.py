@@ -4,6 +4,7 @@ v0.29 Task 1: Write failing tests first, then implement.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -90,6 +91,16 @@ def _make_story_cluster(
 
 
 class TestSchemaMigrations:
+    def test_initialize_creates_missing_parent_directories(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "nested" / "dbstore" / "news_store.db"
+        repo = SQLiteNewsRepository(db_path)
+        try:
+            repo.initialize()
+        finally:
+            repo.close()
+
+        assert db_path.is_file()
+
     def test_initialize_creates_tables(self, in_memory_repo: SQLiteNewsRepository) -> None:
         """After initialize(), all expected tables should exist."""
         tables = in_memory_repo._fetchall(

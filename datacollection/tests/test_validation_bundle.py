@@ -6,7 +6,6 @@ from pathlib import Path
 from news_from_ai.dispatch import main as dispatch_main
 from news_from_ai.storage.paths import date_paths
 
-
 DATE = "2026-07-10"
 
 

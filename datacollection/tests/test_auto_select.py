@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from news_from_ai.curation.auto_select import auto_select
 from news_from_ai.storage.json_io import read_json, write_json
+from news_from_ai.storage.paths import date_paths
 
 
 def test_auto_select_picks_top_items_in_stable_order(fixture_dir) -> None:
@@ -39,9 +40,9 @@ def test_auto_select_uses_available_items_when_candidate_count_is_lower(fixture_
 
 
 def test_cli_auto_select_writes_selected_json(fixture_dir, tmp_path) -> None:
-    candidate_dir = tmp_path / "data" / "2026-06-23"
-    candidate_dir.mkdir(parents=True)
-    write_json(candidate_dir / "candidate.json", read_json(fixture_dir / "candidate_sample.json"))
+    paths = date_paths("2026-06-23", tmp_path)
+    paths.ensure_data_dir()
+    write_json(paths.candidate_json, read_json(fixture_dir / "candidate_sample.json"))
 
     from news_from_ai.cli import main
 
@@ -57,7 +58,7 @@ def test_cli_auto_select_writes_selected_json(fixture_dir, tmp_path) -> None:
         ]
     )
 
-    selected = read_json(tmp_path / "output" / "2026-06-23" / "selected.json")
+    selected = read_json(paths.selected_json)
     assert exit_code == 0
     assert selected["date"] == "2026-06-23"
     assert len(selected["items"]) == 1

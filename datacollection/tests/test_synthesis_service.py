@@ -644,7 +644,7 @@ class TestSynthesisBoundary:
                 "enable_fallback": True,
             }
         }
-        prefs_path = paths.root / "data" / "user_preferences.json"
+        prefs_path = paths.root / "output" / "datacollection" / "user_preferences.json"
         _write_json(prefs_path, prefs)
 
         service = SynthesisService(paths)

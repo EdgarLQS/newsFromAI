@@ -15,7 +15,6 @@ from news_from_ai.storage.news_store.models import NewsItem
 from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
 from news_from_ai.storage.paths import date_paths
 
-
 DATE = "2026-07-11"
 
 

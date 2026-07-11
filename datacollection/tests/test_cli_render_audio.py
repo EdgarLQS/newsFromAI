@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from news_from_ai.cli import main
+from news_from_ai.storage.paths import date_paths
 
 _MINIMAL_CONFIG = """
 acquisition:
@@ -63,13 +64,13 @@ def test_render_audio_dry_run_success(tmp_path: Path, capsys: pytest.CaptureFixt
     config_path.write_text(_MINIMAL_CONFIG, encoding="utf-8")
 
     # Create script_parts.json
-    output_dir = tmp_path / "output" / "2026-06-24"
-    output_dir.mkdir(parents=True)
+    paths = date_paths("2026-06-24", tmp_path)
+    paths.ensure_output_dir()
     parts = [
         {"slide": 1, "title": "开场", "text": "大家好", "est_s": 10},
         {"slide": 2, "title": "新闻", "text": "最新消息", "est_s": 15},
     ]
-    (output_dir / "script_parts.json").write_text(
+    paths.script_parts_json.write_text(
         json.dumps(parts, ensure_ascii=False), encoding="utf-8"
     )
 

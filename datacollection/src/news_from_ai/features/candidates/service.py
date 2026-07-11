@@ -3,6 +3,8 @@ from __future__ import annotations
 from news_from_ai.features.candidates.export import (
     CandidateExportError,
     CandidateExportResult,
+)
+from news_from_ai.features.candidates.export import (
     build_candidate_export as _build_candidate_export,
 )
 from news_from_ai.features.candidates.privacy import find_candidate_privacy_issues
