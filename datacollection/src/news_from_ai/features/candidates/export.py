@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import math
 import re
 from dataclasses import dataclass
@@ -7,6 +8,12 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
 
+from news_from_ai.features.candidates.contract import (
+    CANDIDATE_SCHEMA_VERSION,
+    MAX_CONTENT_CHARS,
+    MAX_EVIDENCE,
+    MAX_SUMMARY_CHARS,
+)
 from news_from_ai.models.candidate import CandidateFile, CandidateItem
 from news_from_ai.storage.json_io import read_json
 from news_from_ai.storage.news_store.dedup import make_dedup_key, normalize_url
@@ -14,10 +21,6 @@ from news_from_ai.storage.news_store.models import NewsItem
 from news_from_ai.storage.news_store.sqlite import SQLiteNewsRepository
 from news_from_ai.storage.paths import DatePaths
 
-_SCHEMA_VERSION = "1.0"
-_MAX_CONTENT_CHARS = 6000
-_MAX_SUMMARY_CHARS = 2000
-_MAX_EVIDENCE = 20
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,8}([_-][A-Za-z0-9]{1,8})*$")
 
@@ -34,6 +37,16 @@ class CandidateExportError(ValueError):
 class CandidateExportResult:
     payload: dict[str, Any]
     warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CandidateMatch:
+    news: NewsItem | None
+    method: str
+
+    @property
+    def database_matched(self) -> bool:
+        return self.news is not None
 
 
 def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
@@ -73,16 +86,30 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
     else:
         warnings.append("news_store.db 不存在，导出仅使用 candidate.json 中的兼容事实")
 
+    matched_count = 0
     try:
         candidates: list[dict[str, Any]] = []
         seen_urls: dict[str, int] = {}
         source_cache: dict[str, list[NewsItem]] = {}
         for index, candidate in enumerate(_flatten_candidates(candidate_file)):
-            news = _find_news_item(repo, candidate, source_cache) if repo else None
-            if repo is not None and news is None:
+            match = (
+                _find_news_item(repo, candidate, source_cache, index, issues)
+                if repo
+                else CandidateMatch(None, "fallback")
+            )
+            if repo is not None and not match.database_matched:
                 warnings.append(f"候选 {candidate.id} 未匹配主库，使用候选文件兼容字段")
+            if match.database_matched:
+                matched_count += 1
 
-            exported, normalized = _build_item(candidate, news, index, issues, warnings)
+            exported, normalized = _build_item(
+                candidate,
+                match,
+                paths.date,
+                index,
+                issues,
+                warnings,
+            )
             if normalized:
                 previous = seen_urls.get(normalized)
                 if previous is not None:
@@ -103,14 +130,24 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
 
     generated_at = _normalize_datetime(candidate_file.generated_at)
     if not generated_at:
-        generated_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        warnings.append("候选文件 generated_at 无效，已使用当前 UTC 时间")
+        generated_at = f"{paths.date}T00:00:00Z"
+        warnings.append("候选文件 generated_at 无效，已使用业务日期零点保证可重放")
+
+    candidate_count = len(candidates)
+    fallback_count = candidate_count - matched_count
+    match_rate = round(matched_count / candidate_count, 6) if candidate_count else 0.0
 
     return CandidateExportResult(
         payload={
-            "schemaVersion": _SCHEMA_VERSION,
+            "schemaVersion": CANDIDATE_SCHEMA_VERSION,
             "date": paths.date,
             "generatedAt": generated_at,
+            "stats": {
+                "candidateCount": candidate_count,
+                "databaseMatchedCount": matched_count,
+                "fallbackCount": fallback_count,
+                "matchRate": match_rate,
+            },
             "candidates": candidates,
         },
         warnings=tuple(warnings),
@@ -126,7 +163,9 @@ def _find_news_item(
     repo: SQLiteNewsRepository,
     candidate: CandidateItem,
     source_cache: dict[str, list[NewsItem]],
-) -> NewsItem | None:
+    index: int,
+    issues: list[dict[str, Any]],
+) -> CandidateMatch:
     dedup_key = make_dedup_key(
         source_id=candidate.source_id,
         title=candidate.title,
@@ -135,7 +174,7 @@ def _find_news_item(
     )
     matched = repo.find_news_item_by_dedup_key(dedup_key)
     if matched is not None:
-        return matched
+        return CandidateMatch(matched, "dedup_key")
 
     if candidate.source_id not in source_cache:
         source_cache[candidate.source_id] = repo.list_news_items_by_source(candidate.source_id)
@@ -143,36 +182,56 @@ def _find_news_item(
     try:
         candidate_url = normalize_url(candidate.url)
     except ValueError:
-        return None
+        return CandidateMatch(None, "fallback")
 
+    url_matches: list[NewsItem] = []
     for item in source_cache[candidate.source_id]:
         try:
             if normalize_url(item.url) == candidate_url:
-                return item
+                url_matches.append(item)
         except ValueError:
             continue
-    return None
+
+    if len(url_matches) > 1:
+        issues.append({
+            "index": index,
+            "field": "match",
+            "message": "同一来源存在多个规范化 URL 匹配项，无法确定唯一主库记录",
+        })
+        return CandidateMatch(None, "fallback")
+    if url_matches:
+        return CandidateMatch(url_matches[0], "normalized_url")
+    return CandidateMatch(None, "fallback")
 
 
 def _build_item(
     candidate: CandidateItem,
-    news: NewsItem | None,
+    match: CandidateMatch,
+    date: str,
     index: int,
     issues: list[dict[str, Any]],
     warnings: list[str],
 ) -> tuple[dict[str, Any], str]:
+    news = match.news
     raw_url = _first_text(news.url if news else "", candidate.url)
     normalized_url = _validated_url(raw_url, index, issues)
+    exported_id = _first_text(news.id if news else "", candidate.id)
 
     item: dict[str, Any] = {
-        "id": _first_text(news.id if news else "", candidate.id),
-        "title": _first_text(news.title if news else "", candidate.title),
+        "id": exported_id,
+        "candidateRef": f"{date}:{candidate.id}",
+        "idScope": "global" if news else "batch",
+        "match": {
+            "method": match.method,
+            "databaseMatched": match.database_matched,
+        },
+        "title": _clean_text(_first_text(news.title if news else "", candidate.title)),
         "url": raw_url,
-        "source": _first_text(
+        "source": _clean_text(_first_text(
             news.source_name if news else "",
             candidate.source_name,
             candidate.source_id,
-        ),
+        )),
         "firstSeenAt": _first_datetime(
             news.observed_at if news else "",
             news.created_at if news else "",
@@ -209,9 +268,13 @@ def _build_item(
     if source_heat is not None:
         item["sourceHeat"] = source_heat
 
-    comments = _comments_from_metadata(news.metadata if news else {})
+    comments, comments_key = _comments_from_metadata(news.metadata if news else {})
     if comments is not None:
         item["comments"] = comments
+    if comments_key and comments_key != "comments":
+        warnings.append(
+            f"候选 {candidate.id} 使用旧 HN 评论键 {comments_key}，已规范化为 comments"
+        )
 
     language = _first_text(news.lang if news else "", candidate.lang)
     if language and _LANGUAGE_RE.match(language):
@@ -219,16 +282,16 @@ def _build_item(
     elif language:
         warnings.append(f"候选 {candidate.id} 的 language 无效，已省略")
 
-    summary = _first_text(news.summary if news else "", candidate.summary)
+    summary = _clean_text(_first_text(news.summary if news else "", candidate.summary))
     if summary:
-        item["summaryOriginal"] = summary[:_MAX_SUMMARY_CHARS]
+        item["summaryOriginal"] = summary[:MAX_SUMMARY_CHARS]
 
-    content = _first_text(
+    content = _clean_text(_first_text(
         news.content_text if news else "",
         candidate.content_excerpt or "",
-    )
+    ))
     if content:
-        item["contentExcerpt"] = content[:_MAX_CONTENT_CHARS]
+        item["contentExcerpt"] = content[:MAX_CONTENT_CHARS]
 
     tags = _unique_texts(news.tags if news and news.tags else candidate.tags, limit=30)
     if tags:
@@ -293,7 +356,7 @@ def _build_evidence(primary_url: str, external_links: list[str]) -> list[dict[st
             "type": "source" if position == 0 else _evidence_type(parsed.hostname),
             "url": str(raw),
         })
-        if len(evidence) >= _MAX_EVIDENCE:
+        if len(evidence) >= MAX_EVIDENCE:
             break
     return evidence
 
@@ -307,8 +370,8 @@ def _evidence_type(hostname: str | None) -> str:
     return "secondary"
 
 
-def _comments_from_metadata(metadata: dict[str, Any]) -> int | None:
-    for key in ("comments", "comment_count"):
+def _comments_from_metadata(metadata: dict[str, Any]) -> tuple[int | None, str | None]:
+    for key in ("comments", "comment_count", "num_comments"):
         value = metadata.get(key)
         if value in (None, "") or isinstance(value, bool):
             continue
@@ -317,8 +380,8 @@ def _comments_from_metadata(metadata: dict[str, Any]) -> int | None:
         except (TypeError, ValueError):
             continue
         if number >= 0:
-            return number
-    return None
+            return number, key
+    return None, None
 
 
 def _non_negative_number(value: Any) -> int | float | None:
@@ -364,11 +427,15 @@ def _first_text(*values: Any) -> str:
     return ""
 
 
+def _clean_text(value: str) -> str:
+    return html.unescape(value).strip()
+
+
 def _unique_texts(values: list[Any], *, limit: int) -> list[str]:
     result: list[str] = []
     seen: set[str] = set()
     for raw in values:
-        text = str(raw or "").strip()
+        text = _clean_text(str(raw or ""))
         if not text or text in seen:
             continue
         seen.add(text)
