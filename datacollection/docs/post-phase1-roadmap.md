@@ -1,6 +1,6 @@
 # 阶段 1 之后的详细实施路线图
 
-> 状态基线：2026-07-11，分支 `agent/chatgpt-native-refocus-plan`。  
+> 状态基线：2026-07-11，分支 `agent/chatgpt-native-refocus-plan`。
 > 本文是 [`plan.md`](plan.md) 的细化执行版，负责说明阶段 1 收尾后具体做什么、按什么顺序做、如何验收、何时停止，以及哪些动作必须重新获得用户确认。
 
 ## 1. 路线图目标
