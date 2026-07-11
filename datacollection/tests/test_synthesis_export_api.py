@@ -106,9 +106,11 @@ def test_export_api_returns_plain_json_array(tmp_path: Path) -> None:
     assert status == 200
     assert isinstance(payload, list)
     assert len(payload) == 5
-    assert set(payload[0]) == {"title", "url", "source", "summary", "publishedAt", "author"}
-    assert payload[0]["publishedAt"] == "2026-07-03"
-    assert payload[0]["author"] == "alice"
+    required = {"title", "url", "source", "summary"}
+    allowed = required | {"publishedAt", "author", "score", "comments"}
+    assert all(required <= set(item) <= allowed for item in payload)
+    authored = next(item for item in payload if item.get("author") == "alice")
+    assert authored["publishedAt"] == "2026-07-03"
 
 
 def test_export_and_live_refresh_localized_metadata_from_disk(tmp_path: Path) -> None:
@@ -236,6 +238,7 @@ def test_export_omits_empty_optional_fields() -> None:
     payload, issues = _build_export_payload(details)
 
     assert issues == []
+    assert "author" not in payload[0]
     assert "score" not in payload[0]
     assert "comments" not in payload[0]
 
