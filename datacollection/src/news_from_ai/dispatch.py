@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from news_from_ai.cli import main as legacy_main
-from news_from_ai.features.candidates.export import CandidateExportError, build_candidate_export
+from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.storage.json_io import write_json_atomic
 from news_from_ai.storage.paths import date_paths
 
