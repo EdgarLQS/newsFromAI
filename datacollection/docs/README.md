@@ -11,6 +11,7 @@
 - [duplicate-source-audit.md](duplicate-source-audit.md)：`multiSources` 的审计语义、限制和安全使用规则。
 - [chatgpt-workflow.md](chatgpt-workflow.md)：ChatGPT Project/Skill 的研究、筛选和内容工作流。
 - [chatgpt-project-instructions.md](chatgpt-project-instructions.md)：可直接放入 ChatGPT Project 的固定指令。
+- [mcp-app.md](mcp-app.md)：只读 MCP/App 的配置、安全边界、工具和错误契约。
 - [chatgpt-validation.md](chatgpt-validation.md)：五类历史样本推荐、验收包和结果记录方法。
 - [history.md](history.md)：版本结果、测试基线、关键决策和遗留风险。
 - [README.md](README.md)：本目录说明。
