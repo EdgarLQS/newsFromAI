@@ -190,7 +190,7 @@
           "maxLength": 200
         },
         "multiSources": {
-          "description": "Ordered unique source identifiers or names observed for this candidate.",
+          "description": "Ordered unique independent source-family identifiers observed for this candidate.",
           "type": "array",
           "minItems": 1,
           "maxItems": 20,
