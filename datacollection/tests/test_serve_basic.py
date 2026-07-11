@@ -87,10 +87,11 @@ def test_task_state_manager_write_lock():
     assert not manager.acquire_write_lock(blocking=False)
 
     # 释放锁
-    manager.release_write_lock()
+    assert manager.release_write_lock()
 
-    # 锁应该再次可用
+    # 锁应该再次可用，重复释放不应抛出异常
     assert manager.is_write_lock_available()
+    assert not manager.release_write_lock()
 
 
 def test_task_state_should_stop():
