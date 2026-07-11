@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -48,13 +49,21 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                 "matchRate",
             ],
             "properties": {
-                "candidateCount": {"type": "integer", "minimum": 0, "maximum": MAX_CANDIDATES},
+                "candidateCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_CANDIDATES,
+                },
                 "databaseMatchedCount": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_CANDIDATES,
                 },
-                "fallbackCount": {"type": "integer", "minimum": 0, "maximum": MAX_CANDIDATES},
+                "fallbackCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_CANDIDATES,
+                },
                 "matchRate": {"type": "number", "minimum": 0, "maximum": 1},
             },
         },
@@ -97,18 +106,29 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                     "maxLength": 35,
                     "pattern": r"^[A-Za-z]{2,8}([_-][A-Za-z0-9]{1,8})*$",
                 },
-                "summaryOriginal": {"type": "string", "maxLength": MAX_SUMMARY_CHARS},
-                "contentExcerpt": {"type": "string", "maxLength": MAX_CONTENT_CHARS},
+                "summaryOriginal": {
+                    "type": "string",
+                    "maxLength": MAX_SUMMARY_CHARS,
+                },
+                "contentExcerpt": {
+                    "type": "string",
+                    "maxLength": MAX_CONTENT_CHARS,
+                },
                 "tags": {
                     "type": "array",
                     "maxItems": 30,
                     "uniqueItems": True,
                     "items": {"type": "string", "minLength": 1, "maxLength": 100},
                 },
-                "duplicateGroupId": {"type": "string", "minLength": 1, "maxLength": 200},
+                "duplicateGroupId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                },
                 "multiSources": {
                     "description": (
-                        "Ordered unique source identifiers or names observed for this candidate."
+                        "Ordered unique independent source-family identifiers "
+                        "observed for this candidate."
                     ),
                     "type": "array",
                     "minItems": 1,
@@ -142,17 +162,53 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
     },
 }
 
-_VALIDATOR = Draft202012Validator(CANDIDATE_BATCH_SCHEMA, format_checker=FormatChecker())
+_VALIDATOR = Draft202012Validator(
+    CANDIDATE_BATCH_SCHEMA,
+    format_checker=FormatChecker(),
+)
 
 
 def validate_candidate_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Return deterministic, user-safe issues for a candidate payload."""
     errors = sorted(
         _VALIDATOR.iter_errors(payload),
-        key=lambda error: (tuple(str(part) for part in error.absolute_path), error.message),
+        key=lambda error: (
+            tuple(str(part) for part in error.absolute_path),
+            error.message,
+        ),
     )
     issues: list[dict[str, Any]] = []
     for error in errors:
         field = ".".join(str(part) for part in error.absolute_path) or "$"
         issues.append({"field": field, "message": error.message})
-    return issues
+
+    generated_at = _parse_datetime(payload.get("generatedAt"))
+    candidates = payload.get("candidates")
+    if generated_at is not None and isinstance(candidates, list):
+        for index, candidate in enumerate(candidates):
+            if not isinstance(candidate, dict):
+                continue
+            first_seen_at = _parse_datetime(candidate.get("firstSeenAt"))
+            if first_seen_at is not None and first_seen_at > generated_at:
+                issues.append({
+                    "field": f"candidates.{index}.firstSeenAt",
+                    "message": "firstSeenAt must not be later than generatedAt",
+                })
+
+    return sorted(
+        issues,
+        key=lambda issue: (str(issue.get("field", "")), str(issue.get("message", ""))),
+    )
+
+
+def _parse_datetime(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
