@@ -173,7 +173,20 @@ def render_sample_matrix_markdown(matrix: SampleMatrix) -> str:
     lines.extend(["", "## 验收记录", ""])
     for recommendation in matrix.recommendations:
         label = _SCENARIO_LABELS[recommendation.scenario]
-        date_value = recommendation.metrics.date if recommendation.metrics else "未推荐"
+        if recommendation.metrics is None:
+            lines.extend(
+                [
+                    f"### {label} — 未推荐",
+                    "",
+                    f"> 阻断：{recommendation.reason}",
+                    "",
+                    "该场景未生成候选文件，也不进入日报或 PPT 验收。",
+                    "",
+                ]
+            )
+            continue
+
+        date_value = recommendation.metrics.date
         lines.extend(
             [
                 f"### {label} — {date_value}",
