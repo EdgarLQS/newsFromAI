@@ -22,6 +22,10 @@ _SCENARIO_LABELS = {
     "sparse": "稀疏日",
     "incomplete": "抓取不完整日",
 }
+_NORMAL_MIN_DATABASE_MATCH_RATE = 0.8
+_NORMAL_MIN_SUMMARY_COVERAGE = 0.8
+_NORMAL_MIN_CONTENT_COVERAGE = 0.8
+_NORMAL_MAX_INCOMPLETE_RATIO = 0.2
 
 
 @dataclass(frozen=True)
@@ -100,7 +104,7 @@ class SampleMatrix:
 
 
 def build_sample_matrix(root: str | Path) -> SampleMatrix:
-    """Recommend five representative historical dates without changing runtime data."""
+    """Recommend five representative historical dates without changing data."""
     root_path = Path(root).resolve()
     data_root = root_path / "output" / "datacollection"
     discovered = _discover_candidate_dates(data_root)
@@ -120,17 +124,21 @@ def build_sample_matrix(root: str | Path) -> SampleMatrix:
                 )
             )
         except CandidateExportError as exc:
-            skipped.append({
-                "date": business_date,
-                "reason": "candidate_export_invalid",
-                "detail": _issue_summary(exc.issues),
-            })
+            skipped.append(
+                {
+                    "date": business_date,
+                    "reason": "candidate_export_invalid",
+                    "detail": _issue_summary(exc.issues),
+                }
+            )
         except (OSError, KeyError, TypeError, ValueError):
-            skipped.append({
-                "date": business_date,
-                "reason": "candidate_file_invalid",
-                "detail": "候选文件无法安全解析",
-            })
+            skipped.append(
+                {
+                    "date": business_date,
+                    "reason": "candidate_file_invalid",
+                    "detail": "候选文件无法安全解析",
+                }
+            )
 
     recommendation_map = _recommend(metrics)
     recommendations = tuple(recommendation_map[name] for name in _SCENARIO_ORDER)
@@ -166,17 +174,19 @@ def render_sample_matrix_markdown(matrix: SampleMatrix) -> str:
     for recommendation in matrix.recommendations:
         label = _SCENARIO_LABELS[recommendation.scenario]
         date_value = recommendation.metrics.date if recommendation.metrics else "未推荐"
-        lines.extend([
-            f"### {label} — {date_value}",
-            "",
-            "- [ ] 导出候选 JSON 并记录警告；",
-            "- [ ] 检查候选 ID、原始 URL、摘要、正文和证据完整性；",
-            "- [ ] 使用统一 ChatGPT 工作流完成筛选和补充研究；",
-            "- [ ] 产出 5～10 条最终新闻、中文日报和 PPT；",
-            "- [ ] 记录人工修订量、事实问题、证据问题和失败原因；",
-            "- [ ] 与当前本地链路进行质量对比。",
-            "",
-        ])
+        lines.extend(
+            [
+                f"### {label} — {date_value}",
+                "",
+                "- [ ] 导出候选 JSON 并记录警告；",
+                "- [ ] 检查候选 ID、原始 URL、摘要、正文和证据完整性；",
+                "- [ ] 使用统一 ChatGPT 工作流完成筛选和补充研究；",
+                "- [ ] 产出 5～10 条最终新闻、中文日报和 PPT；",
+                "- [ ] 记录人工修订量、事实问题、证据问题和失败原因；",
+                "- [ ] 与当前本地链路进行质量对比。",
+                "",
+            ]
+        )
 
     if matrix.skipped:
         lines.extend(["## 跳过的日期", ""])
@@ -212,7 +222,9 @@ def _measure_date(
     if not isinstance(exported, list) or len(exported) != len(candidates):
         raise ValueError("candidate/export count mismatch")
 
-    database_available = not any("news_store.db 不存在" in warning for warning in warnings)
+    database_available = not any(
+        "news_store.db 不存在" in warning for warning in warnings
+    )
     unmatched_ids = _unmatched_candidate_ids(warnings)
     count = len(candidates)
     matched_count = 0 if not database_available else count - len(unmatched_ids)
@@ -242,8 +254,10 @@ def _measure_date(
             hn_count += 1
             max_hn_heat = max(max_hn_heat, _finite_number(item.get("sourceHeat")))
 
-        multi_sources = {value.strip() for value in candidate.multi_sources if value.strip()}
-        if candidate.repeat_count > 1 or len(multi_sources) > 1:
+        multi_sources = {
+            value.strip() for value in candidate.multi_sources if value.strip()
+        }
+        if len(multi_sources) > 1:
             duplicate_count += 1
 
     return DateMetrics(
@@ -265,7 +279,9 @@ def _measure_date(
 
 
 def _flatten_candidates(candidate_file: CandidateFile) -> list[CandidateItem]:
-    categories = sorted(candidate_file.categories.values(), key=lambda category: category.order)
+    categories = sorted(
+        candidate_file.categories.values(), key=lambda category: category.order
+    )
     return [item for category in categories for item in category.items]
 
 
@@ -274,7 +290,7 @@ def _unmatched_candidate_ids(warnings: tuple[str, ...]) -> set[str]:
     result: set[str] = set()
     for warning in warnings:
         if warning.startswith("候选 ") and warning.endswith(suffix):
-            result.add(warning[len("候选 "):-len(suffix)])
+            result.add(warning[len("候选 ") : -len(suffix)])
     return result
 
 
@@ -316,7 +332,12 @@ def _recommend(metrics: list[DateMetrics]) -> dict[str, SampleRecommendation]:
         metrics,
         used,
         predicate=lambda item: item.hn_count > 0,
-        key=lambda item: (item.max_hn_heat, item.hn_count, item.candidate_count, item.date),
+        key=lambda item: (
+            item.max_hn_heat,
+            item.hn_count,
+            item.candidate_count,
+            item.date,
+        ),
         reason=lambda item: (
             f"HN 候选 {item.hn_count} 条，最高热度 {item.max_hn_heat:g}。"
         ),
@@ -333,7 +354,8 @@ def _recommend(metrics: list[DateMetrics]) -> dict[str, SampleRecommendation]:
             item.date,
         ),
         reason=lambda item: (
-            f"重复信号 {item.duplicate_count} 条，占比 {item.duplicate_ratio:.0%}。"
+            f"多来源重复信号 {item.duplicate_count} 条，"
+            f"占比 {item.duplicate_ratio:.0%}。"
         ),
     )
     selected["sparse"] = _pick_sparse(metrics, used)
@@ -358,14 +380,26 @@ def _recommend(metrics: list[DateMetrics]) -> dict[str, SampleRecommendation]:
         "normal",
         metrics,
         used,
-        predicate=lambda item: item.candidate_count >= 5,
+        predicate=_is_normal_candidate,
         key=lambda item: (_normal_score(item), item.date),
         reason=lambda item: (
-            f"候选 {item.candidate_count} 条，数据库匹配率 {item.database_match_rate:.0%}，"
-            f"正文覆盖率 {item.content_coverage:.0%}。"
+            f"候选 {item.candidate_count} 条，数据库匹配率 "
+            f"{item.database_match_rate:.0%}，正文覆盖率 "
+            f"{item.content_coverage:.0%}，不完整率 {item.incomplete_ratio:.0%}。"
         ),
     )
     return selected
+
+
+def _is_normal_candidate(item: DateMetrics) -> bool:
+    return (
+        item.candidate_count >= 5
+        and item.database_available
+        and item.database_match_rate >= _NORMAL_MIN_DATABASE_MATCH_RATE
+        and item.summary_coverage >= _NORMAL_MIN_SUMMARY_COVERAGE
+        and item.content_coverage >= _NORMAL_MIN_CONTENT_COVERAGE
+        and item.incomplete_ratio <= _NORMAL_MAX_INCOMPLETE_RATIO
+    )
 
 
 def _pick(
@@ -394,8 +428,14 @@ def _pick(
     )
 
 
-def _pick_sparse(metrics: list[DateMetrics], used: set[str]) -> SampleRecommendation:
-    candidates = [item for item in metrics if item.date not in used and item.candidate_count > 0]
+def _pick_sparse(
+    metrics: list[DateMetrics], used: set[str]
+) -> SampleRecommendation:
+    candidates = [
+        item
+        for item in metrics
+        if item.date not in used and item.candidate_count > 0
+    ]
     if not candidates:
         return SampleRecommendation(
             scenario="sparse",
