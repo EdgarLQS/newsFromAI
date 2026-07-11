@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import math
 import re
@@ -23,6 +24,47 @@ from news_from_ai.storage.paths import DatePaths
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,8}([_-][A-Za-z0-9]{1,8})*$")
+_SOURCE_SLUG_RE = re.compile(r"[^a-z0-9]+")
+_TITLE_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_TITLE_STOP_WORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "but",
+    "by",
+    "for",
+    "from",
+    "has",
+    "have",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "new",
+    "of",
+    "on",
+    "over",
+    "says",
+    "that",
+    "the",
+    "their",
+    "to",
+    "with",
+}
+_SOURCE_FAMILY_ALIASES = {
+    "hn": "hacker-news",
+    "hackernews": "hacker-news",
+    "hacker-news-api": "hacker-news",
+    "hacker-news": "hacker-news",
+    "news-ycombinator-com": "hacker-news",
+    "techcrunch-ai": "techcrunch",
+    "techcrunch": "techcrunch",
+}
 
 
 class CandidateExportError(ValueError):
@@ -85,6 +127,11 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
             {"field": "date", "message": "候选文件日期与请求日期不一致"}
         ])
 
+    generated_at = _normalize_datetime(candidate_file.generated_at)
+    if not generated_at:
+        generated_at = f"{paths.date}T00:00:00Z"
+        warnings.append("候选文件 generated_at 无效，已使用业务日期零点保证可重放")
+
     repo: SQLiteNewsRepository | None = None
     if paths.news_store_db.is_file():
         repo = SQLiteNewsRepository(paths.news_store_db, read_only=True)
@@ -93,12 +140,13 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
         warnings.append("news_store.db 不存在，导出仅使用 candidate.json 中的兼容事实")
 
     matched_count = 0
+    source_candidates = _flatten_candidates(candidate_file)
     try:
         candidates: list[dict[str, Any]] = []
         seen_urls: dict[str, int] = {}
         source_cache: dict[str, list[NewsItem]] = {}
         observation_cache: dict[str, ObservationFacts] = {}
-        for index, candidate in enumerate(_flatten_candidates(candidate_file)):
+        for index, candidate in enumerate(source_candidates):
             match = (
                 _find_news_item(repo, candidate, source_cache, index, issues)
                 if repo
@@ -120,6 +168,7 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
                 match,
                 observations,
                 paths.date,
+                generated_at,
                 index,
                 issues,
                 warnings,
@@ -139,13 +188,10 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
         if repo is not None:
             repo.close()
 
+    _refine_event_clusters(candidates, source_candidates, paths.date)
+
     if issues:
         raise CandidateExportError(issues)
-
-    generated_at = _normalize_datetime(candidate_file.generated_at)
-    if not generated_at:
-        generated_at = f"{paths.date}T00:00:00Z"
-        warnings.append("候选文件 generated_at 无效，已使用业务日期零点保证可重放")
 
     candidate_count = len(candidates)
     fallback_count = candidate_count - matched_count
@@ -219,12 +265,7 @@ def _find_news_item(
 
 
 def _observation_facts(repo: SQLiteNewsRepository, news_item_id: str) -> ObservationFacts:
-    """Resolve deterministic first-seen and latest-heat facts from observations.
-
-    The earliest valid observation timestamp becomes ``firstSeenAt``. Source heat
-    uses the most recent observation with a valid non-negative value; equal
-    timestamps are ordered by ``run_id`` so replay stays deterministic.
-    """
+    """Resolve deterministic first-seen and latest-heat facts from observations."""
     rows = repo._fetchall(
         """SELECT run_id, observed_at, source_heat
            FROM news_observations
@@ -254,6 +295,7 @@ def _build_item(
     match: CandidateMatch,
     observations: ObservationFacts,
     date: str,
+    generated_at: str,
     index: int,
     issues: list[dict[str, Any]],
     warnings: list[str],
@@ -262,6 +304,16 @@ def _build_item(
     raw_url = _first_text(news.url if news else "", candidate.url)
     normalized_url = _validated_url(raw_url, index, issues)
     exported_id = _first_text(news.id if news else "", candidate.id)
+    first_seen_at, clamped = _resolve_first_seen(
+        candidate=candidate,
+        news=news,
+        observations=observations,
+        generated_at=generated_at,
+    )
+    if clamped:
+        warnings.append(
+            f"候选 {candidate.id} 的首次发现时间晚于批次生成时间，已截断为 generatedAt"
+        )
 
     item: dict[str, Any] = {
         "id": exported_id,
@@ -278,15 +330,7 @@ def _build_item(
             candidate.source_name,
             candidate.source_id,
         )),
-        "firstSeenAt": _first_datetime(
-            observations.first_seen_at,
-            news.observed_at if news else "",
-            news.created_at if news else "",
-            candidate.first_seen,
-            news.crawled_at if news else "",
-            news.published_at if news else "",
-            candidate.published_at,
-        ),
+        "firstSeenAt": first_seen_at,
     }
 
     for field in ("id", "title", "url", "source", "firstSeenAt"):
@@ -352,7 +396,7 @@ def _build_item(
     if duplicate_group:
         item["duplicateGroupId"] = duplicate_group
 
-    multi_sources = _unique_texts(candidate.multi_sources, limit=20)
+    multi_sources = _canonical_sources(candidate.multi_sources)
     if multi_sources:
         item["multiSources"] = multi_sources
 
@@ -361,6 +405,152 @@ def _build_item(
         item["evidence"] = evidence
 
     return item, normalized_url
+
+
+def _resolve_first_seen(
+    *,
+    candidate: CandidateItem,
+    news: NewsItem | None,
+    observations: ObservationFacts,
+    generated_at: str,
+) -> tuple[str, bool]:
+    """Return the earliest observation-like time, never later than generatedAt."""
+    candidates = [
+        observations.first_seen_at,
+        candidate.first_seen,
+        news.observed_at if news else "",
+        news.created_at if news else "",
+        news.crawled_at if news else "",
+    ]
+    normalized = sorted(
+        value for value in (_normalize_datetime(raw) for raw in candidates) if value
+    )
+    if normalized:
+        first_seen = normalized[0]
+    else:
+        first_seen = generated_at or _first_datetime(
+            news.published_at if news else "",
+            candidate.published_at,
+        )
+
+    if generated_at and first_seen and first_seen > generated_at:
+        return generated_at, True
+    return first_seen, False
+
+
+def _refine_event_clusters(
+    exported: list[dict[str, Any]],
+    candidates: list[CandidateItem],
+    date: str,
+) -> None:
+    """Merge conservative cross-publisher title matches into stable event groups."""
+    if len(exported) != len(candidates):
+        return
+
+    families = [_candidate_source_families(candidate) for candidate in candidates]
+    tokens = [_title_tokens(str(item.get("title", ""))) for item in exported]
+    parents = list(range(len(exported)))
+
+    def find(index: int) -> int:
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        left_root = find(left)
+        right_root = find(right)
+        if left_root != right_root:
+            parents[right_root] = left_root
+
+    for left in range(len(exported)):
+        for right in range(left + 1, len(exported)):
+            if not families[left] or not families[right]:
+                continue
+            if not families[left].isdisjoint(families[right]):
+                continue
+            if _same_event_title(tokens[left], tokens[right]):
+                union(left, right)
+
+    components: dict[int, list[int]] = {}
+    for index in range(len(exported)):
+        components.setdefault(find(index), []).append(index)
+
+    for indexes in components.values():
+        if len(indexes) < 2:
+            continue
+        urls = sorted(str(exported[index].get("url", "")) for index in indexes)
+        digest = hashlib.sha256("\n".join(urls).encode("utf-8")).hexdigest()[:16]
+        group_id = f"event-{date}-{digest}"
+        merged_sources = sorted({
+            family
+            for index in indexes
+            for family in families[index]
+            if family
+        })
+        for index in indexes:
+            exported[index]["duplicateGroupId"] = group_id
+            if merged_sources:
+                exported[index]["multiSources"] = merged_sources
+
+
+def _same_event_title(left: set[str], right: set[str]) -> bool:
+    if len(left) < 4 or len(right) < 4:
+        return False
+    shared = left & right
+    overlap = len(shared) / min(len(left), len(right))
+    return len(shared) >= 4 and overlap >= 0.6
+
+
+def _title_tokens(title: str) -> set[str]:
+    tokens: set[str] = set()
+    for raw in _TITLE_TOKEN_RE.findall(html.unescape(title).lower()):
+        if raw in _TITLE_STOP_WORDS or len(raw) < 3:
+            continue
+        token = _normalize_title_token(raw)
+        if token and token not in _TITLE_STOP_WORDS:
+            tokens.add(token)
+    return tokens
+
+
+def _normalize_title_token(token: str) -> str:
+    aliases = {
+        "accused": "accuse",
+        "accuses": "accuse",
+        "allegations": "alleged",
+        "secrets": "secret",
+        "stealing": "theft",
+        "stolen": "theft",
+    }
+    if token in aliases:
+        return aliases[token]
+    if token.endswith("ies") and len(token) > 4:
+        return token[:-3] + "y"
+    if token.endswith("s") and len(token) > 4 and not token.endswith("ss"):
+        return token[:-1]
+    return token
+
+
+def _candidate_source_families(candidate: CandidateItem) -> set[str]:
+    values = [candidate.source_id, candidate.source_name, *candidate.multi_sources]
+    return {family for family in (_source_family(value) for value in values) if family}
+
+
+def _canonical_sources(values: list[Any]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        family = _source_family(value)
+        if not family or family in seen:
+            continue
+        seen.add(family)
+        result.append(family)
+    return result
+
+
+def _source_family(value: Any) -> str:
+    text = _SOURCE_SLUG_RE.sub("-", str(value or "").strip().lower()).strip("-")
+    return _SOURCE_FAMILY_ALIASES.get(text, text)
 
 
 def _validated_url(
