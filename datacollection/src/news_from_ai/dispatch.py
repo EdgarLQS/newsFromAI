@@ -8,6 +8,7 @@ from pathlib import Path
 from news_from_ai.cli import main as legacy_main
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.features.validation import (
+    ValidationBundleError,
     build_sample_matrix,
     prepare_validation_bundle,
     render_sample_matrix_markdown,
@@ -122,11 +123,15 @@ def _run_validation(args: list[str], *, root: str) -> int:
         except CandidateExportError as exc:
             _print_candidate_error(exc)
             return 1
-        print(json.dumps({
+        except ValidationBundleError as exc:
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+            return 1
+        summary = {
             "outputDir": str(Path(parsed.output_dir)),
             "files": list(result.written_files),
             "sampleCount": len(result.manifest["samples"]),
-        }, ensure_ascii=False, indent=2))
+        }
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
 
     matrix = build_sample_matrix(root)
