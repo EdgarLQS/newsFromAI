@@ -267,7 +267,7 @@ def _measure_date(
             hn_count += 1
             max_hn_heat = max(max_hn_heat, _finite_number(item.get("sourceHeat")))
 
-        if _has_independent_multi_source_signal(item):
+        if _has_independent_multi_source_signal(item, candidate.multi_sources):
             duplicate_count += 1
 
     return DateMetrics(
@@ -313,10 +313,13 @@ def _database_matched(item: dict[str, Any], database_available: bool) -> bool:
     return isinstance(match, dict) and match.get("databaseMatched") is True
 
 
-def _has_independent_multi_source_signal(item: dict[str, Any]) -> bool:
-    raw_sources = item.get("multiSources", [])
-    if not isinstance(raw_sources, list):
-        return False
+def _has_independent_multi_source_signal(
+    item: dict[str, Any],
+    fallback_sources: list[str] | None = None,
+) -> bool:
+    raw_sources = item.get("multiSources")
+    if not isinstance(raw_sources, list) or not raw_sources:
+        raw_sources = fallback_sources or []
     families = {
         family
         for family in (_source_family(value) for value in raw_sources)
