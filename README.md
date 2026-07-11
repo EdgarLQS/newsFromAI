@@ -84,6 +84,34 @@ python -m news_from_ai --root .. candidates export --date 2026-07-11
 
 字段说明见 [`datacollection/docs/candidate-contract.md`](datacollection/docs/candidate-contract.md)，Schema 见 [`datacollection/examples/chatgpt-candidates.schema.json`](datacollection/examples/chatgpt-candidates.schema.json)。
 
+## 历史样本验证
+
+推荐正常、高热 HN、重复、稀疏和不完整五类历史日期：
+
+```bash
+cd datacollection
+news-ai --root .. validation samples
+```
+
+生成 Markdown 验收表：
+
+```bash
+news-ai --root .. validation samples \
+  --format markdown \
+  --output ../output/chatgpt-validation/sample-matrix.md
+```
+
+一键生成候选 JSON、矩阵和验收清单：
+
+```bash
+news-ai --root .. validation prepare \
+  --output-dir ../output/chatgpt-validation/run-2026-07-11
+```
+
+验收包目标目录必须不存在或为空，避免覆盖人工记录。命令只读访问历史候选和数据库，并将相对文件名、候选数量和警告写入新的 manifest。
+
+完整步骤见 [`datacollection/docs/chatgpt-validation.md`](datacollection/docs/chatgpt-validation.md)。验证结果 Schema 位于 [`datacollection/examples/chatgpt-validation-result.schema.json`](datacollection/examples/chatgpt-validation-result.schema.json)。
+
 ## 数据权威与运行目录
 
 `dbstore/news_store.db` 是新闻事实、来源观察、人工决定和每日状态的主要事实源。LLM 摘要、评分、趋势观点和演示内容属于派生结果，不得覆盖原始事实字段。
@@ -102,6 +130,8 @@ python -m news_from_ai --root .. candidates export --date 2026-07-11
 
 ## 开发门禁
 
+仓库根目录的 `.github/workflows/datacollection-ci.yml` 会在 `main`、`agent/**` 和面向 `main` 的 PR 上运行 datacollection 主线门禁。
+
 ```bash
 # Python 主线
 cd datacollection
@@ -115,11 +145,17 @@ cd ../datatoppt && npm test
 cd ../ppttovideo && npm test
 ```
 
-候选导出快速回归：
+候选导出与历史验证快速回归：
 
 ```bash
 cd datacollection
-pytest -q tests/test_candidate_export.py tests/test_candidate_export_privacy.py tests/test_mcp_v028.py
+pytest -q \
+  tests/test_candidate_export.py \
+  tests/test_candidate_export_privacy.py \
+  tests/test_mcp_v028.py \
+  tests/test_validation_samples.py \
+  tests/test_validation_bundle.py \
+  tests/test_validation_bundle_safety.py
 ```
 
 Bug 修复必须附带回归测试。冻结项目即使退出默认门禁，也必须保留独立可运行测试，不能无声腐化。
@@ -137,4 +173,4 @@ Bug 修复必须附带回归测试。冻结项目即使退出默认门禁，也�
   -> 可选确定性视频渲染
 ```
 
-阶段 0 已完成。阶段 1 已开始建立只读候选导出和 MCP 真实路径兼容；尚未删除业务代码、修改数据库 schema、停止现有权威产物或归档 legacy 子项目。
+阶段 0 已完成。阶段 1 的数据接口、历史样本推荐和验收包工具已经实现；仍需在真实本地历史数据上运行完整门禁和五类 ChatGPT 验收，未满足门禁前不进入 UI 删除、数据库迁移或 legacy 归档。
