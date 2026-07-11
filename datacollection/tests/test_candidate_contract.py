@@ -3,7 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from news_from_ai.features.candidates.contract import validate_candidate_payload
+from news_from_ai.features.candidates.contract import (
+    CANDIDATE_BATCH_SCHEMA,
+    validate_candidate_payload,
+)
 from news_from_ai.features.candidates.service import build_candidate_export
 from news_from_ai.storage.paths import date_paths
 
@@ -72,6 +75,13 @@ def _write_candidate_file(root: Path, *, generated_at: str = "invalid") -> None:
         },
     }
     paths.candidate_json.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_public_schema_matches_runtime_schema() -> None:
+    schema_path = Path(__file__).parents[1] / "examples" / "chatgpt-candidates.schema.json"
+    public_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    assert public_schema == CANDIDATE_BATCH_SCHEMA
 
 
 def test_schema_accepts_legacy_v1_fixture() -> None:
