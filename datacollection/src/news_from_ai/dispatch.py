@@ -7,7 +7,11 @@ from pathlib import Path
 
 from news_from_ai.cli import main as legacy_main
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
-from news_from_ai.features.validation import build_sample_matrix, render_sample_matrix_markdown
+from news_from_ai.features.validation import (
+    build_sample_matrix,
+    prepare_validation_bundle,
+    render_sample_matrix_markdown,
+)
 from news_from_ai.storage.json_io import write_json_atomic, write_text_atomic
 from news_from_ai.storage.paths import date_paths
 
@@ -75,14 +79,7 @@ def _run_candidates(args: list[str], *, root: str) -> int:
     try:
         result = build_candidate_export(date_paths(parsed.date, root))
     except CandidateExportError as exc:
-        print(
-            json.dumps(
-                {"error": "候选导出失败", "issues": exc.issues},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            file=sys.stderr,
-        )
+        _print_candidate_error(exc)
         return 1
 
     for warning in result.warnings:
@@ -100,6 +97,7 @@ def _run_candidates(args: list[str], *, root: str) -> int:
 def _run_validation(args: list[str], *, root: str) -> int:
     parser = argparse.ArgumentParser(prog="news-ai validation")
     subparsers = parser.add_subparsers(dest="validation_command", required=True)
+
     samples_parser = subparsers.add_parser(
         "samples",
         help="从历史候选数据推荐五类 ChatGPT 验收日期",
@@ -110,10 +108,26 @@ def _run_validation(args: list[str], *, root: str) -> int:
         default="json",
     )
     samples_parser.add_argument("--output", default=None, help="输出文件；不传则写到标准输出")
+
+    prepare_parser = subparsers.add_parser(
+        "prepare",
+        help="生成五类历史样本的候选 JSON、矩阵和验收清单",
+    )
+    prepare_parser.add_argument("--output-dir", required=True, help="新的验收包输出目录")
     parsed = parser.parse_args(args)
 
-    if parsed.validation_command != "samples":
-        parser.error("未知 validation 子命令")
+    if parsed.validation_command == "prepare":
+        try:
+            result = prepare_validation_bundle(root, parsed.output_dir)
+        except CandidateExportError as exc:
+            _print_candidate_error(exc)
+            return 1
+        print(json.dumps({
+            "outputDir": str(Path(parsed.output_dir)),
+            "files": list(result.written_files),
+            "sampleCount": len(result.manifest["samples"]),
+        }, ensure_ascii=False, indent=2))
+        return 0
 
     matrix = build_sample_matrix(root)
     if parsed.format == "markdown":
@@ -134,3 +148,14 @@ def _run_validation(args: list[str], *, root: str) -> int:
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
+
+
+def _print_candidate_error(exc: CandidateExportError) -> None:
+    print(
+        json.dumps(
+            {"error": "候选导出失败", "issues": exc.issues},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        file=sys.stderr,
+    )
