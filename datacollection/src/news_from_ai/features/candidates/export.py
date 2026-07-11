@@ -238,6 +238,10 @@ def _build_item(
     if duplicate_group:
         item["duplicateGroupId"] = duplicate_group
 
+    multi_sources = _unique_texts(candidate.multi_sources, limit=20)
+    if multi_sources:
+        item["multiSources"] = multi_sources
+
     evidence = _build_evidence(raw_url, news.external_links if news else candidate.external_links)
     if evidence:
         item["evidence"] = evidence
