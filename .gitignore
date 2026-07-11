@@ -49,3 +49,6 @@ datatoppt/work/
 datatoppt/outputs/
 datatoppt/*.log
 datatoppt/logs/
+
+# 根目录运行时日志
+logs/

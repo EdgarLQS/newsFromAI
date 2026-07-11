@@ -33,7 +33,7 @@ test("完整任务生成阶段产物与正式发布包", async () => {
   });
   assert.equal(state.status, "ready");
   assert.equal(state.qa.passed, true);
-  for (const name of ["report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "qa-report.json", "preview.pdf", "release.zip"]) {
+  for (const name of ["report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "qa-report.json", "preview.pdf", "player.html", "release.zip"]) {
     await fs.access(path.join(state.outputDir, name));
   }
   const stages = await fs.readdir(path.join(state.jobDir, "stages"));
@@ -53,7 +53,7 @@ test("人工放行未核验来源后创建发布包", async () => {
   };
   await fs.writeFile(path.join(jobDir, "job.json"), JSON.stringify(state));
   await fs.writeFile(path.join(outputDir, "sources.json"), JSON.stringify([{ newsId: "news-1", title: "A", url: "https://example.com", source: "X", status: "unverified", checkedAt: new Date().toISOString() }]));
-  for (const name of ["report.pptx", "subtitles.srt", "timeline.json", "qa-report.html", "qa-report.json", "preview.pdf"]) await fs.writeFile(path.join(outputDir, name), name);
+  for (const name of ["report.pptx", "subtitles.srt", "timeline.json", "qa-report.html", "qa-report.json", "preview.pdf", "player.html"]) await fs.writeFile(path.join(outputDir, name), name);
   const approved = await approveJob(root, id, "editor", "已人工核验原文");
   assert.equal(approved.status, "ready");
   assert.equal(approved.qa.overrides.length, 1);

@@ -130,7 +130,21 @@ function addSlide(presentation: any, plan: SlidePlan, config: JobConfig, sources
   addChrome(slide, plan, config, template.name, theme.footerColor, theme.cardAccent, theme.chromeMuted);
   if (plan.number === 1) addCover(slide, plan, config, template); else addBody(slide, plan, template);
   addSources(slide, plan, sources, theme.chromeMuted);
-  slide.speakerNotes.textFrame.setText(plan.narration.join("\n"));
+  // Enrich SpeakerNotes: narration + enrichment data for manual reference
+  let notes = plan.narration.join("\n");
+  if (plan.imagesByItem) {
+    const imgLines = Object.entries(plan.imagesByItem)
+      .map(([newsId, urls]) => `[${newsId}] 配图: ${urls.join(", ")}`)
+      .join("\n");
+    if (imgLines) notes += `\n\n--- 配图候选 ---\n${imgLines}`;
+  }
+  if (plan.authorsByItem) {
+    const authorLines = Object.entries(plan.authorsByItem)
+      .map(([newsId, names]) => `[${newsId}] 作者: ${names.join(", ")}`)
+      .join("\n");
+    if (authorLines) notes += `\n\n--- 作者 ---\n${authorLines}`;
+  }
+  slide.speakerNotes.textFrame.setText(notes);
   slide.speakerNotes.setVisible(true);
   return slide;
 }

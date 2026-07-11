@@ -8,8 +8,12 @@ const templatePreviewName = document.querySelector("#template-preview-name");
 const templatePreviewTags = document.querySelector("#template-preview-tags");
 const templatePreviewImage = document.querySelector("#template-preview-image");
 const templatePreviewCopy = document.querySelector("#template-preview-copy");
+const modeRadios = document.querySelectorAll('input[name="inputMode"]');
+const contentMode = document.querySelector("#content-mode");
+const projectMode = document.querySelector("#project-mode");
+const projectDirInput = document.querySelector("#projectDir");
 
-const state = { templates: [], selectedTemplateId: "brand-v1" };
+const state = { templates: [], selectedTemplateId: "brand-v1", projectDirData: null };
 
 function escapeHtml(value) {
   return String(value)
@@ -22,8 +26,8 @@ function escapeHtml(value) {
 
 function fileLinks(job) {
   const names = job.status === "ready"
-    ? ["release.zip", "report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"]
-    : ["report.pptx", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"];
+    ? ["release.zip", "report.pptx", "player.html", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"]
+    : ["report.pptx", "player.html", "subtitles.srt", "timeline.json", "sources.json", "qa-report.html", "preview.pdf"];
   return names.map((name) => `<a href="/api/jobs/${job.id}/files/${name}">${name}</a>`).join("");
 }
 
@@ -85,6 +89,32 @@ fileInput.addEventListener("change", async () => {
   document.querySelector("#content").value = await file.text();
 });
 
+modeRadios.forEach((radio) => {
+  radio.addEventListener("change", () => {
+    const isProject = document.querySelector('input[name="inputMode"]:checked').value === "project";
+    contentMode.classList.toggle("hidden", isProject);
+    projectMode.classList.toggle("hidden", !isProject);
+    document.querySelector("#content").required = !isProject;
+  });
+});
+
+projectDirInput.addEventListener("change", async () => {
+  const files = projectDirInput.files;
+  if (!files || !files.length) return;
+  let selectedJson = null;
+  let contextJson = null;
+  for (const file of files) {
+    if (file.webkitRelativePath.endsWith("sources/selected.json")) selectedJson = JSON.parse(await file.text());
+    if (file.webkitRelativePath.endsWith("analysis/news_context.json")) contextJson = JSON.parse(await file.text());
+  }
+  if (!selectedJson) { document.querySelector("#project-dir-name").textContent = "未找到 sources/selected.json"; return; }
+  // selected.json 可能是 { items: [...] } 或直接数组
+  const sources = Array.isArray(selectedJson) ? selectedJson : (selectedJson.items ?? []);
+  if (!sources.length) { document.querySelector("#project-dir-name").textContent = "selected.json 为空"; return; }
+  state.projectDirData = { sources, contexts: contextJson };
+  document.querySelector("#project-dir-name").textContent = `已加载 ${sources.length} 条新闻${contextJson ? "，含 enrichment 数据" : ""}`;
+});
+
 templateCards.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -118,20 +148,28 @@ form.addEventListener("submit", async (event) => {
   const button = document.querySelector("#submit");
   button.disabled = true;
   button.textContent = "生成中…";
-  const payload = {
-    format: document.querySelector("#format").value,
-    content: document.querySelector("#content").value,
-    config: {
-      reportDate: document.querySelector("#reportDate").value,
-      durationSeconds: Number(document.querySelector("#duration").value),
-      audience: document.querySelector("#audience").value,
-      language: "zh-CN",
-      deckTitle: document.querySelector("#deckTitle").value,
-      templateVersion: state.selectedTemplateId,
-    },
+  const config = {
+    reportDate: document.querySelector("#reportDate").value,
+    durationSeconds: Number(document.querySelector("#duration").value),
+    audience: document.querySelector("#audience").value,
+    language: "zh-CN",
+    deckTitle: document.querySelector("#deckTitle").value,
+    templateVersion: state.selectedTemplateId,
   };
+  const isProject = document.querySelector('input[name="inputMode"]:checked').value === "project";
   try {
-    const job = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }).then((response) => response.json());
+    let job;
+    if (isProject) {
+      if (!state.projectDirData) throw new Error("请先选择项目目录");
+      job = await fetch("/api/jobs/project-upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...state.projectDirData, config }) }).then((response) => response.json());
+    } else {
+      const payload = {
+        format: document.querySelector("#format").value,
+        content: document.querySelector("#content").value,
+        config,
+      };
+      job = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }).then((response) => response.json());
+    }
     history.replaceState(null, "", `?job=${job.id}`);
     await renderJob(job);
   } catch (error) {

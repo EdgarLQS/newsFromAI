@@ -10,6 +10,11 @@ export interface NewsItem {
   author?: string;
   score?: number;
   comments?: number;
+  // v0.31: enrichment fields from datacollection
+  contentExcerpt?: string;
+  imageCandidates?: string[];
+  authors?: string[];
+  tags?: string[];
 }
 
 export interface JobConfig {
@@ -28,6 +33,10 @@ export interface SlidePlan {
   newsIds: string[];
   visibleText: string[];
   narration: string[];
+  // v0.31: enrichment fields from datacollection
+  authorsByItem?: Record<string, string[]>;
+  tagsByItem?: Record<string, string[]>;
+  imagesByItem?: Record<string, string[]>;
 }
 
 export interface SubtitleCue {
@@ -74,4 +83,6 @@ export interface JobState {
   stages: Array<{ id: string; status: "pending" | "running" | "completed" | "failed"; detail?: string }>;
   qa: QAReport;
   error?: string;
+  // v0.31: project directory for project-based jobs
+  projectPath?: string;
 }

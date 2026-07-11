@@ -93,6 +93,8 @@ class RawItem:
     source_rank: int | None = None
     source_heat: float | None = None
     observed_at: str | None = None
+    # v0.31 enrichment fields (optional, backward-compatible)
+    meta_description: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -122,6 +124,11 @@ class RawItem:
         for key, default_value in v025_defaults.items():
             if key not in data:
                 data[key] = default_value
+        # v0.31 backward compatibility: unknown enrichment fields are silently ignored
+        expected = set(cls.__annotations__)
+        for key in list(data):
+            if key not in expected:
+                del data[key]
         return cls(**data)
 
     @classmethod

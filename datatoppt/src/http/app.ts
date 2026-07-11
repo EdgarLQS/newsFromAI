@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
-import { approveJob, readJob, retryJob, runJob } from "../jobs/service.ts";
+import { approveJob, readJob, retryJob, runJob, runJobFromProject, runJobFromProjectData } from "../jobs/service.ts";
 import { listTemplates } from "../render/templates.ts";
 
 interface AppOptions { jobsRoot?: string; publicDir?: string }
@@ -55,6 +55,18 @@ async function apiRoute(request: IncomingMessage, response: ServerResponse, url:
     sendJson(response, 200, state);
     return true;
   }
+  if (url.pathname === "/api/jobs/project" && request.method === "POST") {
+    const body = await readJson(request);
+    const state = await runJobFromProject(body.projectPath, body.config, { jobsRoot });
+    sendJson(response, 200, state);
+    return true;
+  }
+  if (url.pathname === "/api/jobs/project-upload" && request.method === "POST") {
+    const body = await readJson(request);
+    const state = await runJobFromProjectData(body.sources, body.contexts ?? null, body.config, { jobsRoot });
+    sendJson(response, 200, state);
+    return true;
+  }
   const match = url.pathname.match(/^\/api\/jobs\/([^/]+)(?:\/(.*))?$/);
   if (!match) return false;
   const [, id, tail = ""] = match;
@@ -75,7 +87,8 @@ async function apiRoute(request: IncomingMessage, response: ServerResponse, url:
     return true;
   }
   if (tail.startsWith("files/")) {
-    await sendFile(response, safeOutputPath(state.outputDir, decodeURIComponent(tail.slice(6))), true);
+    const relativePath = decodeURIComponent(tail.slice(6));
+    await sendFile(response, safeOutputPath(state.outputDir, relativePath), relativePath !== "player.html");
     return true;
   }
   return false;

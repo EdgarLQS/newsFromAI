@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { parseNewsInput } from "../pipeline/ingest.ts";
+import { parseNewsInput, parseProjectData, parseProjectDir } from "../pipeline/ingest.ts";
 import { createSlidePlan } from "../pipeline/editorial.ts";
 import { fitNarrationToDuration } from "../pipeline/script.ts";
 import { buildTimeline, renderSrt } from "../pipeline/timeline.ts";
@@ -10,6 +10,7 @@ import { evaluateQa, canPublish } from "../pipeline/qa.ts";
 import { createPreviewPdf, checkPresentationOverflow } from "../render/preview.ts";
 import { writeQaReports } from "../render/qa-report.ts";
 import { createReleasePackage } from "../render/package.ts";
+import { writePreviewPlayer } from "../render/player.ts";
 import type { JobConfig, JobState, QAReport } from "../types.ts";
 
 interface JobInput { format: "markdown" | "json"; content: string; config: JobConfig }
@@ -69,47 +70,95 @@ function addArtifactChecks(report: QAReport, data: { pages: number; previews: nu
   report.passed = report.checks.every((check) => check.passed);
 }
 
-export async function runJob(input: JobInput, options: JobOptions = {}): Promise<JobState> {
-  const jobsRoot = path.resolve(options.jobsRoot ?? "data/jobs");
-  const id = randomUUID();
-  const jobDir = path.join(jobsRoot, id);
-  const state = initialState(id, jobDir);
-  await fs.mkdir(path.join(jobDir, "stages"), { recursive: true });
+// Shared pipeline: runs stages 1-5 after ingest. Returns { news, sources, slides, rendered, timeline }.
+async function runPipeline(
+  state: JobState,
+  news: Awaited<ReturnType<typeof parseNewsInput>>,
+  config: JobConfig,
+  options: JobOptions,
+) {
+  const sources = await verifySources(news, options.fetcher, options.resolver);
+  const planned = await stage(state, 1, async () => createSlidePlan(news, config)) as ReturnType<typeof createSlidePlan>;
+  const slides = await stage(state, 2, async () => fitNarrationToDuration(planned, config.durationSeconds)) as ReturnType<typeof fitNarrationToDuration>;
+  const timeline = await stage(state, 3, async () => buildTimeline(slides, config.durationSeconds)) as ReturnType<typeof buildTimeline>;
+  const rendered = await stage(state, 4, async () => {
+    const { renderPresentation } = await import("../render/presentation.ts");
+    return renderPresentation(slides, config, state.outputDir, sources);
+  }) as { pptxPath: string; previewPaths: string[] };
+  await fs.writeFile(path.join(state.outputDir, "subtitles.srt"), renderSrt(timeline.cues));
+  await writeJson(path.join(state.outputDir, "timeline.json"), timeline);
+  await writeJson(path.join(state.outputDir, "sources.json"), sources);
+  await writePreviewPlayer(state.outputDir);
+  await createPreviewPdf(rendered.pptxPath, state.outputDir);
+  const overflow = await checkPresentationOverflow(rendered.pptxPath);
+  state.qa = await stage(state, 5, async () => {
+    const report = evaluateQa({ sources, timeline, expectedNewsIds: news.map((item) => item.id), coveredNewsIds: slides.flatMap((slide) => slide.newsIds), notes: slides.map((slide) => slide.narration.join("")) });
+    addArtifactChecks(report, { pages: slides.length, previews: rendered.previewPaths.length, pdf: true, overflow, chars: slides.flatMap((slide) => slide.narration).join("").replace(/\s/g, "").length, duration: config.durationSeconds });
+    await writeQaReports(state.outputDir, report);
+    if (canPublish(report)) await createReleasePackage(state.outputDir, report);
+    return report;
+  }) as QAReport;
+  state.status = state.qa.passed ? "ready" : "review_required";
+  return { news, sources, slides, rendered, timeline };
+}
+
+// Shared job setup: create dirs, run pipeline, handle errors
+async function runJobWithSetup(
+  state: JobState,
+  ingestWork: () => Promise<Awaited<ReturnType<typeof parseNewsInput>>>,
+  config: JobConfig,
+  options: JobOptions,
+): Promise<JobState> {
+  await fs.mkdir(path.join(state.jobDir, "stages"), { recursive: true });
   await fs.mkdir(state.outputDir, { recursive: true });
   await saveState(state);
   try {
-    const news = await stage(state, 0, async () => {
-      const items = parseNewsInput(input.content, input.format);
-      if (items.length < 5 || items.length > 10) throw new Error("首版仅支持 5–10 条新闻");
-      return items;
-    }) as ReturnType<typeof parseNewsInput>;
-    const sources = await verifySources(news, options.fetcher, options.resolver);
-    const planned = await stage(state, 1, async () => createSlidePlan(news, input.config)) as ReturnType<typeof createSlidePlan>;
-    const slides = await stage(state, 2, async () => fitNarrationToDuration(planned, input.config.durationSeconds)) as ReturnType<typeof fitNarrationToDuration>;
-    const timeline = await stage(state, 3, async () => buildTimeline(slides, input.config.durationSeconds)) as ReturnType<typeof buildTimeline>;
-    const rendered = await stage(state, 4, async () => {
-      const { renderPresentation } = await import("../render/presentation.ts");
-      return renderPresentation(slides, input.config, state.outputDir, sources);
-    }) as { pptxPath: string; previewPaths: string[] };
-    await fs.writeFile(path.join(state.outputDir, "subtitles.srt"), renderSrt(timeline.cues));
-    await writeJson(path.join(state.outputDir, "timeline.json"), timeline);
-    await writeJson(path.join(state.outputDir, "sources.json"), sources);
-    await createPreviewPdf(rendered.pptxPath, state.outputDir);
-    const overflow = await checkPresentationOverflow(rendered.pptxPath);
-    state.qa = await stage(state, 5, async () => {
-      const report = evaluateQa({ sources, timeline, expectedNewsIds: news.map((item) => item.id), coveredNewsIds: slides.flatMap((slide) => slide.newsIds), notes: slides.map((slide) => slide.narration.join("")) });
-      addArtifactChecks(report, { pages: slides.length, previews: rendered.previewPaths.length, pdf: true, overflow, chars: slides.flatMap((slide) => slide.narration).join("").replace(/\s/g, "").length, duration: input.config.durationSeconds });
-      await writeQaReports(state.outputDir, report);
-      if (canPublish(report)) await createReleasePackage(state.outputDir, report);
-      return report;
-    }) as QAReport;
-    state.status = state.qa.passed ? "ready" : "review_required";
+    const news = await stage(state, 0, ingestWork);
+    await runPipeline(state, news, config, options);
   } catch (error) {
     state.status = "failed";
     state.error = error instanceof Error ? error.message : String(error);
   }
   await saveState(state);
   return state;
+}
+
+function createJobState(jobsRoot: string): JobState {
+  const id = randomUUID();
+  const jobDir = path.join(jobsRoot, id);
+  const state = initialState(id, jobDir);
+  return state;
+}
+
+export async function runJob(input: JobInput, options: JobOptions = {}): Promise<JobState> {
+  const jobsRoot = path.resolve(options.jobsRoot ?? "data/jobs");
+  const state = createJobState(jobsRoot);
+  return runJobWithSetup(state, async () => {
+    const items = parseNewsInput(input.content, input.format);
+    if (items.length < 5 || items.length > 10) throw new Error("首版仅支持 5–10 条新闻");
+    return items;
+  }, input.config, options);
+}
+
+export async function runJobFromProject(projectPath: string, config: JobConfig, options: JobOptions = {}): Promise<JobState> {
+  const jobsRoot = path.resolve(options.jobsRoot ?? "data/jobs");
+  const state = createJobState(jobsRoot);
+  state.projectPath = projectPath;
+  return runJobWithSetup(state, async () => {
+    const items = await parseProjectDir(projectPath);
+    if (items.length < 3 || items.length > 12) throw new Error(`项目需包含 3–12 条新闻，当前 ${items.length} 条`);
+    return items;
+  }, config, options);
+}
+
+export async function runJobFromProjectData(sources: unknown[], contexts: unknown[] | null, config: JobConfig, options: JobOptions = {}): Promise<JobState> {
+  const jobsRoot = path.resolve(options.jobsRoot ?? "data/jobs");
+  const state = createJobState(jobsRoot);
+  return runJobWithSetup(state, async () => {
+    const items = parseProjectData(sources as any, contexts as any);
+    if (items.length < 3 || items.length > 12) throw new Error(`项目需包含 3–12 条新闻，当前 ${items.length} 条`);
+    return items;
+  }, config, options);
 }
 
 export async function readJob(jobsRoot: string, id: string): Promise<JobState> {
@@ -132,6 +181,7 @@ export async function retryJob(jobsRoot: string, id: string): Promise<JobState> 
     const timeline = await readJson<ReturnType<typeof buildTimeline>>(path.join(stages, "04-timeline.json"));
     const sources = await readJson<Awaited<ReturnType<typeof verifySources>>>(path.join(state.outputDir, "sources.json"));
     await createPreviewPdf(path.join(state.outputDir, "report.pptx"), state.outputDir);
+    await writePreviewPlayer(state.outputDir);
     const overflow = await checkPresentationOverflow(path.join(state.outputDir, "report.pptx"));
     const previews = (await fs.readdir(path.join(state.outputDir, "slides"))).filter((name) => name.endsWith(".png")).length;
     const report = evaluateQa({ sources, timeline, expectedNewsIds: news.map((item) => item.id), coveredNewsIds: slides.flatMap((slide) => slide.newsIds), notes: slides.map((slide) => slide.narration.join("")) });
@@ -164,6 +214,7 @@ export async function approveJob(jobsRoot: string, id: string, operator: string,
   state.qa.overrides.push(override);
   state.qa.passed = state.qa.checks.every((check) => check.passed);
   await writeQaReports(state.outputDir, state.qa);
+  await writePreviewPlayer(state.outputDir);
   if (state.qa.passed) await createReleasePackage(state.outputDir, state.qa);
   state.status = state.qa.passed ? "ready" : "review_required";
   await saveState(state);

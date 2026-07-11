@@ -44,12 +44,24 @@
             </aside>
           </div>
         </section>
-        <div class="upload-row">
-          <label class="file-button">选择 Markdown / JSON<input id="file" type="file" accept=".md,.json,text/markdown,application/json"></label>
-          <select id="format"><option value="markdown">Markdown</option><option value="json">JSON</option></select>
-          <span id="file-name">也可以直接粘贴内容</span>
+        <fieldset class="mode-switch">
+          <legend>输入模式</legend>
+          <label><input type="radio" name="inputMode" value="content" checked> 粘贴内容</label>
+          <label><input type="radio" name="inputMode" value="project"> 项目目录</label>
+        </fieldset>
+        <div id="content-mode">
+          <div class="upload-row">
+            <label class="file-button">选择 Markdown / JSON<input id="file" type="file" accept=".md,.json,text/markdown,application/json"></label>
+            <select id="format"><option value="markdown">Markdown</option><option value="json">JSON</option></select>
+            <span id="file-name">也可以直接粘贴内容</span>
+          </div>
+          <label>新闻内容<textarea id="content" rows="15" placeholder="需要 5–10 条新闻，每条包含标题、URL、来源和摘要。" required></textarea></label>
         </div>
-        <label>新闻内容<textarea id="content" rows="15" placeholder="需要 5–10 条新闻，每条包含标题、URL、来源和摘要。" required></textarea></label>
+        <div id="project-mode" class="hidden">
+          <label class="dir-button">选择项目目录<input id="projectDir" type="file" webkitdirectory></label>
+          <span id="project-dir-name" class="hint">选择 datacollection 导出的 ppt-project 目录</span>
+          <p class="hint">目录下需包含 <code>sources/selected.json</code> 和 <code>analysis/news_context.json</code></p>
+        </div>
         <button id="submit" type="submit">生成 PPT 与字幕</button>
       </form>
     </section>

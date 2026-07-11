@@ -8,7 +8,7 @@ const GROUPS = [
 ];
 
 function groupFor(item: NewsItem): typeof GROUPS[number] {
-  const haystack = `${item.title} ${item.summary} ${item.source}`.toLowerCase();
+  const haystack = `${item.title} ${item.summary} ${item.source} ${item.tags?.join(" ") ?? ""}`.toLowerCase();
   return GROUPS.find((group) => group.words.some((word) => haystack.includes(word.toLowerCase()))) ?? GROUPS[2];
 }
 
@@ -18,12 +18,31 @@ function shortLabel(value: string, limit = 40): string {
 }
 
 function topicSlide(group: typeof GROUPS[number], items: NewsItem[], number: number): SlidePlan {
-  const facts = items.map((item) => item.summary);
-  return {
+  const facts = items.map((item) => item.contentExcerpt ?? item.summary);
+  const authorsByItem: Record<string, string[]> = {};
+  const tagsByItem: Record<string, string[]> = {};
+  const imagesByItem: Record<string, string[]> = {};
+  for (const item of items) {
+    if (item.authors?.length) authorsByItem[item.id] = item.authors;
+    if (item.tags?.length) tagsByItem[item.id] = item.tags;
+    if (item.imageCandidates?.length) imagesByItem[item.id] = item.imageCandidates;
+  }
+  // Richer card text: summary + author + tags
+  const visibleText = items.map((item) => {
+    const summary = shortLabel(item.summary);
+    const authorLine = item.authors?.length ? `\nby ${item.authors.slice(0, 2).join(", ")}${item.authors.length > 2 ? " et al." : ""}` : "";
+    const tagLine = item.tags?.length ? `\n🏷 ${item.tags.slice(0, 3).join(", ")}` : "";
+    return `${summary}${authorLine}${tagLine}`;
+  });
+  const slide: SlidePlan = {
     number, title: group.name, claim: group.claim, newsIds: items.map((item) => item.id),
-    visibleText: items.map((item) => shortLabel(item.summary)),
+    visibleText,
     narration: [`${group.name}方面，${facts.join("同时，")}`, `${group.claim}。`],
   };
+  if (Object.keys(authorsByItem).length) slide.authorsByItem = authorsByItem;
+  if (Object.keys(tagsByItem).length) slide.tagsByItem = tagsByItem;
+  if (Object.keys(imagesByItem).length) slide.imagesByItem = imagesByItem;
+  return slide;
 }
 
 export function createSlidePlan(news: NewsItem[], config: JobConfig): SlidePlan[] {

@@ -16,6 +16,7 @@ from news_from_ai.acquisition.adapter import get_adapter, list_adapters
 from news_from_ai.config.loader import load_config, schedule_daily_time
 from news_from_ai.curation.auto_select import auto_select as build_auto_selection
 from news_from_ai.curation.pipeline import curate_raw_items
+from news_from_ai.enrichment import enrich_raw_items
 from news_from_ai.localization import localize_candidate_file
 from news_from_ai.models.candidate import CandidateCategory, CandidateFile, CandidateItem
 from news_from_ai.models.raw import RawItem
@@ -35,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="config.yaml", help="配置文件路径")
     parser.add_argument("--root", default=".", help="项目根目录")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ["collect", "curate", "render-selection", "run"]:
+    for command in ["collect", "curate", "enrich", "render-selection", "run"]:
         sub = subparsers.add_parser(command)
         sub.add_argument("--date", default=date.today().isoformat(), help="日期，格式 YYYY-MM-DD")
 
@@ -263,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "collect":
         collect(config, paths)
+    elif args.command == "enrich":
+        enrich(config, paths)
     elif args.command == "curate":
         curate(config, paths)
     elif args.command == "localize":
@@ -307,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         handle_mcp(config, args.root)
     elif args.command == "run":
         collect(config, paths)
+        enrich(config, paths)
         curate(config, paths)
         render_selection(config, paths)
         print_next_steps(paths)
@@ -446,6 +450,33 @@ def collect(config: dict[str, Any], paths: Any) -> None:
         print(f"采集完成: {paths.raw_json} ({len(raw_items)} 条, {type_counts})")
     else:
         print(f"采集完成: {paths.raw_json} (0 条)")
+
+
+def enrich(config: dict[str, Any], paths: Any) -> None:
+    """Enrich raw items by fetching article content for each URL."""
+    from news_from_ai.storage.json_io import read_json, write_json_atomic
+
+    raw_data = read_json(paths.raw_json)
+    if not raw_data:
+        print(f"无数据: {paths.raw_json} 为空")
+        return
+
+    items_to_fetch = sum(1 for item in raw_data if item.get("url") and not item.get("content_text"))
+    if items_to_fetch == 0:
+        print(f"所有 {len(raw_data)} 条已包含文章内容，跳过")
+        return
+
+    print(f"正在抓取 {items_to_fetch}/{len(raw_data)} 篇文章的内容...")
+    enrich_raw_items(raw_data, config=config)
+    write_json_atomic(paths.raw_json, raw_data)
+
+    with_content = sum(1 for item in raw_data if item.get("content_text"))
+    with_images = sum(1 for item in raw_data if item.get("image_candidates"))
+    with_authors = sum(1 for item in raw_data if item.get("authors"))
+    print(f"内容增强完成: {paths.raw_json}")
+    print(f"  含正文: {with_content}/{len(raw_data)} 条")
+    print(f"  含图片: {with_images}/{len(raw_data)} 条")
+    print(f"  含作者: {with_authors}/{len(raw_data)} 条")
 
 
 def curate(config: dict[str, Any], paths: Any) -> None:
@@ -817,6 +848,7 @@ def auto_select(config: dict[str, Any], paths: Any, count: int = 8) -> None:
 
 def run_daily(config: dict[str, Any], paths: Any, mode: str, count: int = 8) -> None:
     collect(config, paths)
+    enrich(config, paths)
     curate(config, paths)
     localize(config, paths)  # v0.3: add localization step
     if mode == "manual":
