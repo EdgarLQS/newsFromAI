@@ -7,26 +7,32 @@ from pathlib import Path
 
 from news_from_ai.cli import main as legacy_main
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
-from news_from_ai.storage.json_io import write_json_atomic
+from news_from_ai.features.validation import build_sample_matrix, render_sample_matrix_markdown
+from news_from_ai.storage.json_io import write_json_atomic, write_text_atomic
 from news_from_ai.storage.paths import date_paths
+
+_NEW_COMMANDS = {"candidates", "validation"}
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Dispatch new data-foundation commands before the legacy CLI.
+    """Dispatch data-foundation commands before the legacy CLI.
 
-    Existing commands and argument behavior remain owned by ``cli.main``.
-    This wrapper keeps the first v0.31 command isolated so the legacy parser
-    does not need a broad rewrite during the contract-validation phase.
+    Existing commands and argument behavior remain owned by ``cli.main``. New
+    v0.31 commands stay isolated so the legacy parser does not need a broad
+    rewrite while the ChatGPT data contract is being validated.
     """
     args = list(sys.argv[1:] if argv is None else argv)
     command_index = _command_index(args)
-    if command_index is None or args[command_index] != "candidates":
+    if command_index is None or args[command_index] not in _NEW_COMMANDS:
         return legacy_main(args)
 
+    command = args[command_index]
     global_args = args[:command_index]
-    candidate_args = args[command_index + 1:]
-    root = _parse_global_root(global_args)
-    return _run_candidates(candidate_args, root=root)
+    command_args = args[command_index + 1:]
+    root = _parse_global_root(global_args, command=command)
+    if command == "candidates":
+        return _run_candidates(command_args, root=root)
+    return _run_validation(command_args, root=root)
 
 
 def _command_index(args: list[str]) -> int | None:
@@ -44,13 +50,13 @@ def _command_index(args: list[str]) -> int | None:
     return None
 
 
-def _parse_global_root(args: list[str]) -> str:
+def _parse_global_root(args: list[str], *, command: str) -> str:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--root", default=".")
     parser.add_argument("--config", default="config.yaml")
     parsed, unknown = parser.parse_known_args(args)
     if unknown:
-        raise SystemExit(f"candidates 前存在无法识别的参数: {' '.join(unknown)}")
+        raise SystemExit(f"{command} 前存在无法识别的参数: {' '.join(unknown)}")
     return str(parsed.root)
 
 
@@ -88,4 +94,43 @@ def _run_candidates(args: list[str], *, root: str) -> int:
         print(str(output_path))
     else:
         print(json.dumps(result.payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _run_validation(args: list[str], *, root: str) -> int:
+    parser = argparse.ArgumentParser(prog="news-ai validation")
+    subparsers = parser.add_subparsers(dest="validation_command", required=True)
+    samples_parser = subparsers.add_parser(
+        "samples",
+        help="从历史候选数据推荐五类 ChatGPT 验收日期",
+    )
+    samples_parser.add_argument(
+        "--format",
+        choices=["json", "markdown"],
+        default="json",
+    )
+    samples_parser.add_argument("--output", default=None, help="输出文件；不传则写到标准输出")
+    parsed = parser.parse_args(args)
+
+    if parsed.validation_command != "samples":
+        parser.error("未知 validation 子命令")
+
+    matrix = build_sample_matrix(root)
+    if parsed.format == "markdown":
+        content = render_sample_matrix_markdown(matrix)
+        if parsed.output:
+            output_path = Path(parsed.output)
+            write_text_atomic(output_path, content)
+            print(str(output_path))
+        else:
+            print(content, end="")
+        return 0
+
+    payload = matrix.to_dict()
+    if parsed.output:
+        output_path = Path(parsed.output)
+        write_json_atomic(output_path, payload)
+        print(str(output_path))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
