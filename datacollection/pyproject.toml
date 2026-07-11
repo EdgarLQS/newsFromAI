@@ -22,7 +22,7 @@ dev = [
 ]
 
 [project.scripts]
-news-ai = "news_from_ai.cli:main"
+news-ai = "news_from_ai.dispatch:main"
 
 [build-system]
 requires = ["hatchling"]
