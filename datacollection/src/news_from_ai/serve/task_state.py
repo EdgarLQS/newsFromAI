@@ -480,9 +480,17 @@ class TaskStateManager:
         """
         return self._write_lock.acquire(blocking=blocking)
 
-    def release_write_lock(self) -> None:
-        """释放写任务锁"""
-        self._write_lock.release()
+    def release_write_lock(self) -> bool:
+        """释放写任务锁。
+
+        返回是否实际释放了锁。重复释放属于可恢复的清理竞争，不应让
+        请求在 ``finally`` 阶段从成功响应变成 500。
+        """
+        try:
+            self._write_lock.release()
+        except RuntimeError:
+            return False
+        return True
 
     def is_write_lock_available(self) -> bool:
         """检查写任务锁是否可用"""

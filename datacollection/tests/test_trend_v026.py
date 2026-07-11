@@ -346,9 +346,9 @@ def test_assign_cluster_preserves_daily_history(tmp_path: Path) -> None:
 
 def test_trend_api_returns_trend_index(tmp_path: Path) -> None:
     root = tmp_path / "root"
-    out = root / "output" / "2026-07-02"
-    out.mkdir(parents=True)
-    (out / "trend_index.json").write_text(
+    paths = DatePaths(root=root, date="2026-07-02")
+    paths.ensure_output_dir()
+    paths.trend_index_json.write_text(
         json.dumps(
             {
                 "date": "2026-07-02",
@@ -370,7 +370,7 @@ def test_trend_api_returns_trend_index(tmp_path: Path) -> None:
         def __init__(self, paths: Any) -> None:
             self.paths = paths
 
-    status, payload = _handle_get_trend(Handler(DatePaths(root=root, date="2026-07-02")))
+    status, payload = _handle_get_trend(Handler(paths))
 
     assert status == 200
     assert payload["date"] == "2026-07-02"

@@ -1,9 +1,8 @@
-"""Read-only MCP server for safe external AI client queries (v0.29).
+"""Read-only MCP server for safe external AI client queries.
 
-Provides tools that query the news_store database:
-- list_dates: available dates with integration status and version
-- get_topics: topic_index for a date (from DB or snapshot)
-- search_evidence: search by keyword across integration items
+Provides tools that query the news_store database without creating or
+modifying it. The current tool surface is legacy-compatible and will be
+expanded only through the v0.31 read-only contract plan.
 """
 from __future__ import annotations
 
@@ -27,6 +26,25 @@ def _project_root(root: str = ".") -> Path:
     return Path(configured_root if configured_root else root).resolve()
 
 
+def _news_store_path(root_path: Path) -> Path:
+    """Resolve the current database layout with a legacy fallback.
+
+    The monorepo stores runtime databases under ``dbstore/``. Older MCP
+    fixtures and pre-monorepo installations may still place ``news_store.db``
+    directly below the configured root, so that layout remains readable for
+    one compatibility cycle.
+    """
+    current = root_path / "dbstore" / "news_store.db"
+    if current.is_file():
+        return current
+
+    legacy = root_path / "news_store.db"
+    if legacy.is_file():
+        return legacy
+
+    raise FileNotFoundError("news_store.db 不存在")
+
+
 def _sanitize(value: Any, max_len: int = 200) -> str:
     """Sanitize a value for safe text output."""
     text = str(value)[:max_len]
@@ -34,12 +52,10 @@ def _sanitize(value: Any, max_len: int = 200) -> str:
 
 
 def _open_repo(root: str = ".") -> SQLiteNewsRepository:
-    """Open a SQLiteNewsRepository at the project root."""
+    """Open the existing news database in SQLite read-only mode."""
     root_path = _project_root(root)
-    db_path = root_path / "news_store.db"
-    if not db_path.is_file():
-        raise FileNotFoundError("news_store.db 不存在")
-    repo = SQLiteNewsRepository(str(db_path), read_only=True)
+    db_path = _news_store_path(root_path)
+    repo = SQLiteNewsRepository(db_path, read_only=True)
     repo.initialize()
     return repo
 
@@ -73,7 +89,7 @@ def list_dates(root: str = ".") -> str:
 
 @mcp.tool()
 def get_topics(date: str, root: str = ".") -> str:
-    """Get topic index for a date. Reads from database if available, falls back to snapshot."""
+    """Get topic index for a date from the read-only database."""
     if not _DATE_RE.match(date):
         return f"无效日期格式: {date}，请使用 YYYY-MM-DD"
 
@@ -110,10 +126,10 @@ def get_topics(date: str, root: str = ".") -> str:
                     topic_map[cluster_id]["source_ids"].add(sid)
 
             lines = [f"主题索引 ({date}, v{di.version}, {di.status}):"]
-            for t in topic_map.values():
-                sources = ", ".join(sorted(t["source_ids"]))
+            for topic in topic_map.values():
+                sources = ", ".join(sorted(topic["source_ids"]))
                 lines.append(
-                    f"- {t['subject']}: {t['item_count']} 条, "
+                    f"- {topic['subject']}: {topic['item_count']} 条, "
                     f"来源: {sources}"
                 )
             return "\n".join(lines)
@@ -127,7 +143,7 @@ def get_topics(date: str, root: str = ".") -> str:
 
 @mcp.tool()
 def search_evidence(keyword: str, date: str | None = None, root: str = ".") -> str:
-    """Search integration items by keyword across titles and summaries."""
+    """Search confirmed integration items by title and source summary."""
     if not keyword or len(keyword.strip()) < 2:
         return "关键词至少需要 2 个字符"
 
@@ -144,8 +160,8 @@ def search_evidence(keyword: str, date: str | None = None, root: str = ".") -> s
                 return "没有可搜索的日期"
 
             results: list[str] = []
-            for d in dates:
-                di = repo.get_daily_integration(d)
+            for business_date in dates:
+                di = repo.get_daily_integration(business_date)
                 if di is None:
                     continue
                 details = repo.list_integration_items_with_details(di.id)
@@ -174,13 +190,6 @@ def search_evidence(keyword: str, date: str | None = None, root: str = ".") -> s
 
 
 def run_mcp_server(root: str = ".") -> None:
-    """Run the MCP server using stdio transport.
-
-    Args:
-        root: Project root directory. If NEWS_AI_ROOT env var is set,
-               that takes precedence.
-    """
-    import os
-
+    """Run the read-only MCP server using stdio transport."""
     os.environ["NEWS_AI_ROOT"] = str(Path(root).resolve())
     mcp.run(transport="stdio")

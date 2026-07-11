@@ -1,0 +1,174 @@
+name: Datacollection CI
+
+on:
+  push:
+    branches:
+      - main
+      - "agent/**"
+    paths:
+      - "datacollection/**"
+      - ".github/workflows/datacollection-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "datacollection/**"
+      - ".github/workflows/datacollection-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datacollection-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-quality:
+    name: Python lint, type check, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: datacollection
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: datacollection/pyproject.toml
+
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Create CI log directory
+        run: mkdir -p ci-logs
+
+      - name: Check changed files for whitespace errors
+        id: whitespace
+        continue-on-error: true
+        working-directory: .
+        run: |
+          set -o pipefail
+          base_sha="$(git merge-base origin/main HEAD)"
+          git diff --check "$base_sha" HEAD 2>&1 | tee datacollection/ci-logs/whitespace.log
+
+      - name: Lint with Ruff
+        id: ruff
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ruff check src tests 2>&1 | tee ci-logs/ruff.log
+
+      - name: Type check with mypy
+        id: mypy
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mypy src 2>&1 | tee ci-logs/mypy.log
+
+      - name: Run Python tests
+        id: pytest
+        continue-on-error: true
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -o pipefail
+          pytest -q 2>&1 | tee ci-logs/pytest.log
+
+      - name: Upload Python quality logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: datacollection-python-quality-logs
+          path: datacollection/ci-logs/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enforce Python quality gates
+        if: always()
+        run: |
+          if [[ "${{ steps.whitespace.outcome }}" != "success" || \
+                "${{ steps.ruff.outcome }}" != "success" || \
+                "${{ steps.mypy.outcome }}" != "success" || \
+                "${{ steps.pytest.outcome }}" != "success" ]]; then
+            echo "One or more Python quality gates failed."
+            exit 1
+          fi
+
+  browser-tests:
+    name: Playwright browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: datacollection
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: datacollection/pyproject.toml
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: datacollection/package-lock.json
+
+      - name: Install Python package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Install browser test dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Create CI log directory
+        run: mkdir -p ci-logs
+
+      - name: Run browser acceptance tests
+        id: playwright
+        continue-on-error: true
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee ci-logs/playwright.log
+
+      - name: Upload Playwright logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: datacollection-playwright-logs
+          path: datacollection/ci-logs/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enforce browser test gate
+        if: always()
+        run: |
+          if [[ "${{ steps.playwright.outcome }}" != "success" ]]; then
+            echo "Playwright browser tests failed."
+            exit 1
+          fi

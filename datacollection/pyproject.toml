@@ -1,7 +1,7 @@
 [project]
 name = "news-from-ai"
-version = "0.29.0"
-description = "AI information intake, curation, synthesis, presentation planning, and handoff workflow."
+version = "0.30.0"
+description = "AI news data foundation for deterministic collection, evidence, export, and ChatGPT workflows."
 readme = "../README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -22,7 +22,7 @@ dev = [
 ]
 
 [project.scripts]
-news-ai = "news_from_ai.cli:main"
+news-ai = "news_from_ai.dispatch:main"
 
 [build-system]
 requires = ["hatchling"]
