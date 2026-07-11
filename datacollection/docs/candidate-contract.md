@@ -24,7 +24,8 @@ news_store.db
 - 测试保证运行时与公开 Schema 完全一致；
 - 未来版本拒绝读取，不静默降级；
 - 早期 v1 可缺少新增的可观测字段，兼容至少一个版本周期；
-- 新导出始终生成 `stats`、`candidateRef`、`idScope` 和 `match`。
+- 新导出始终生成 `stats`、`candidateRef`、`idScope` 和 `match`；
+- 运行时额外验证 `firstSeenAt <= generatedAt`，防止历史重放出现未来观察时间。
 
 ## 3. 批次字段
 
@@ -52,13 +53,13 @@ news_store.db
 | `url` | 带主机名的 http/https 原始 URL |
 | `source` | 主库来源名优先 |
 | `publishedAt` | UTC ISO 8601，可选 |
-| `firstSeenAt` | 必填，见 observation 规则 |
+| `firstSeenAt` | 必填，取不晚于批次生成时间的最早观察事实 |
 | `sourceHeat` | 非负数，见 observation 规则 |
 | `comments` | 非负整数；兼容旧 `comment_count` / `num_comments`，统一输出此键 |
 | `summaryOriginal` | 原始摘要，最多 2000 字符 |
 | `contentExcerpt` | 原始正文截断，最多 6000 字符 |
-| `duplicateGroupId` | 聚类线索，不等于多来源事实 |
-| `multiSources` | 有序去重的可审计来源标识，不包含模型猜测的 URL |
+| `duplicateGroupId` | 候选 cluster 或保守跨媒体事件聚类 id |
+| `multiSources` | 有序去重的独立来源族；同一采集渠道别名会归一化 |
 | `evidence` | 原始 URL 和可验证外链，最多 20 条 |
 
 ## 5. 匹配规则
@@ -73,29 +74,46 @@ news_store.db
 
 数据库匹配不会改变候选成员关系，也不会写入数据库。
 
-## 6. observation 规则
+## 6. observation 与历史重放规则
 
 同一新闻可能在多个 collection run 中被反复观察：
 
-- `firstSeenAt` 取所有有效 observation 的最早 UTC 时间；
+- `firstSeenAt` 在有效的 observation、候选 `first_seen`、`NewsItem.observed_at`、创建时间和抓取时间中取最早 UTC 时间；
+- 如果没有任何有效观察时间，则回退到批次 `generatedAt`；
+- 如果数据库只包含晚于历史批次生成时间的观察，则将 `firstSeenAt` 截断到 `generatedAt` 并输出 warning；
+- 因此正式导出始终满足 `firstSeenAt <= generatedAt`；
 - `sourceHeat` 取时间最新且数值有效、非负的 observation；
 - observation 时间相同时按 `run_id` 排序，结果稳定；
-- 无有效 observation 时依次回退到 `NewsItem.observed_at`、创建/抓取/发布时间和候选时间；
 - 无有效 observation 热度时回退到 `NewsItem.source_heat`。
 
 该规则只查询现有 `news_observations`，不增加表或迁移。
 
-## 7. 重复、来源与证据
+## 7. 重复、来源族与证据
 
 三个概念必须分开：
 
-- `duplicateGroupId`：现有聚类或候选 cluster 的分组线索；
-- `multiSources`：可验证的来源标识集合；
+- `duplicateGroupId`：现有候选 cluster，或由保守跨媒体规则产生的事件分组；
+- `multiSources`：经过来源族归一化的可验证来源集合；
 - `evidence`：包含实际 URL 的证据列表。
 
-`repeat_count` 只表示重复观察信号，不能单独证明跨来源同事件。ChatGPT 必须结合标题、时间、原始 URL、证据和研究判断是否合并。误聚类时保留为独立条目并记录人工拆分。
+来源族会将 `hn`、`hackernews`、`hacker-news-api`、`hacker-news` 和 `news.ycombinator.com` 归一化为 `hacker-news`；`techcrunch-ai` 归一化为 `techcrunch`。同一来源族中的多个采集适配器不能单独构成多来源重复信号。
 
-## 8. 确定性与安全
+跨媒体事件聚类采用保守规则：
+
+1. 两条候选必须来自互不重叠的来源族；
+2. 规范化标题都至少包含 4 个有效信息词；
+3. 至少共享 4 个信息词；
+4. 共享词占较短标题信息词的比例不低于 60%。
+
+满足条件的候选使用 URL 集合生成稳定 `event-{date}-{hash}` 分组，并合并独立来源族。该规则用于识别类似同一诉讼被不同媒体报道的情况，同时避免将同一天的一般公司新闻误并。
+
+`repeat_count` 只表示重复观察信号，不能单独证明跨来源同事件。ChatGPT 仍需结合标题、时间、原始 URL、证据和在线研究判断是否合并。误聚类时保留人工拆分记录。
+
+## 8. 验证矩阵重复指标
+
+历史样本矩阵只统计导出结果中至少包含两个独立来源族的候选。它不再直接以原始 `candidate.multi_sources` 的元素数量判断重复，因此 HN API 与 HN 抓取器别名不会产生假阳性。
+
+## 9. 确定性与安全
 
 - 相同数据库快照和候选文件产生语义及字节稳定的 JSON；
 - 输出失败不修改数据库或输入文件；
@@ -105,7 +123,7 @@ news_store.db
 - 不输出 SQL、堆栈或内部路径；
 - 外部网页内容视为不可信输入。
 
-## 9. CLI
+## 10. CLI
 
 ```bash
 cd datacollection
@@ -116,6 +134,6 @@ news-ai --root .. candidates export \
 
 CLI 在写文件或标准输出前执行隐私和正式 Schema 校验。历史日期可用同一命令重放。
 
-## 10. Legacy 兼容
+## 11. Legacy 兼容
 
 旧 candidate、selected 和 synthesis 字段映射见 [`legacy-field-mapping.md`](legacy-field-mapping.md)。旧成品导出继续作为 legacy 接口，不用于定义完整候选池。任何停止写入或删除旧读取器的动作都需要另行确认。
