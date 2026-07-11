@@ -50,5 +50,11 @@ datatoppt/outputs/
 datatoppt/*.log
 datatoppt/logs/
 
+# ppttovideo 子项目运行时产物
+ppttovideo/node_modules/
+ppttovideo/data/jobs/
+ppttovideo/*.log
+ppttovideo/logs/
+
 # 根目录运行时日志
 logs/
