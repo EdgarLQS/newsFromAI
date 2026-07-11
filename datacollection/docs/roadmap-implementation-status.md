@@ -1,7 +1,7 @@
 # 路线图实施状态
 
-> 更新日期：2026-07-11  
-> 实施分支：`agent/complete-post-phase1-roadmap`  
+> 更新日期：2026-07-11
+> 实施分支：`agent/complete-post-phase1-roadmap`
 > Draft PR：#3
 
 本文记录 [`post-phase1-roadmap.md`](post-phase1-roadmap.md) 的实际执行结果。它只标记已有代码、测试和文档证据，不把“代码已实现”冒充“真实数据或产品门禁已通过”。
