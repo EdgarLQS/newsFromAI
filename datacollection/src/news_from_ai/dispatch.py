@@ -19,14 +19,29 @@ def main(argv: list[str] | None = None) -> int:
     does not need a broad rewrite during the contract-validation phase.
     """
     args = list(sys.argv[1:] if argv is None else argv)
-    if "candidates" not in args:
+    command_index = _command_index(args)
+    if command_index is None or args[command_index] != "candidates":
         return legacy_main(args)
 
-    command_index = args.index("candidates")
     global_args = args[:command_index]
     candidate_args = args[command_index + 1:]
     root = _parse_global_root(global_args)
     return _run_candidates(candidate_args, root=root)
+
+
+def _command_index(args: list[str]) -> int | None:
+    """Return the first command token after known global options."""
+    index = 0
+    while index < len(args):
+        token = args[index]
+        if token in {"--root", "--config"}:
+            index += 2
+            continue
+        if token.startswith("--root=") or token.startswith("--config="):
+            index += 1
+            continue
+        return index
+    return None
 
 
 def _parse_global_root(args: list[str]) -> str:
