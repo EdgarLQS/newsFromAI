@@ -26,7 +26,7 @@ news-ai --root .. validation samples
 news-ai --root .. validation prepare --output-dir ../output/chatgpt-validation/run-2026-07-11
 ```
 
-旧 JSON 迁移仍可显式运行：
+旧 JSON 迁移入口仍为 `news-ai storage migrate-json`；在 monorepo 中应显式指定父层根目录：
 
 ```bash
 news-ai --root .. storage migrate-json --date 2026-07-11 --dry-run
