@@ -49,6 +49,12 @@ class CandidateMatch:
         return self.news is not None
 
 
+@dataclass(frozen=True)
+class ObservationFacts:
+    first_seen_at: str = ""
+    latest_source_heat: int | float | None = None
+
+
 def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
     """Build a stable ChatGPT candidate batch without changing runtime state.
 
@@ -91,6 +97,7 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
         candidates: list[dict[str, Any]] = []
         seen_urls: dict[str, int] = {}
         source_cache: dict[str, list[NewsItem]] = {}
+        observation_cache: dict[str, ObservationFacts] = {}
         for index, candidate in enumerate(_flatten_candidates(candidate_file)):
             match = (
                 _find_news_item(repo, candidate, source_cache, index, issues)
@@ -102,9 +109,16 @@ def build_candidate_export(paths: DatePaths) -> CandidateExportResult:
             if match.database_matched:
                 matched_count += 1
 
+            observations = ObservationFacts()
+            if repo is not None and match.news is not None:
+                if match.news.id not in observation_cache:
+                    observation_cache[match.news.id] = _observation_facts(repo, match.news.id)
+                observations = observation_cache[match.news.id]
+
             exported, normalized = _build_item(
                 candidate,
                 match,
+                observations,
                 paths.date,
                 index,
                 issues,
@@ -204,9 +218,41 @@ def _find_news_item(
     return CandidateMatch(None, "fallback")
 
 
+def _observation_facts(repo: SQLiteNewsRepository, news_item_id: str) -> ObservationFacts:
+    """Resolve deterministic first-seen and latest-heat facts from observations.
+
+    The earliest valid observation timestamp becomes ``firstSeenAt``. Source heat
+    uses the most recent observation with a valid non-negative value; equal
+    timestamps are ordered by ``run_id`` so replay stays deterministic.
+    """
+    rows = repo._fetchall(
+        """SELECT run_id, observed_at, source_heat
+           FROM news_observations
+           WHERE news_item_id = ?""",
+        (news_item_id,),
+    )
+    observed: list[tuple[str, str, int | float | None]] = []
+    for row in rows:
+        normalized = _normalize_datetime(row.get("observed_at"))
+        if not normalized:
+            continue
+        observed.append((
+            normalized,
+            str(row.get("run_id") or ""),
+            _non_negative_number(row.get("source_heat")),
+        ))
+    if not observed:
+        return ObservationFacts()
+
+    observed.sort(key=lambda item: (item[0], item[1]))
+    latest_heat = next((item[2] for item in reversed(observed) if item[2] is not None), None)
+    return ObservationFacts(first_seen_at=observed[0][0], latest_source_heat=latest_heat)
+
+
 def _build_item(
     candidate: CandidateItem,
     match: CandidateMatch,
+    observations: ObservationFacts,
     date: str,
     index: int,
     issues: list[dict[str, Any]],
@@ -233,6 +279,7 @@ def _build_item(
             candidate.source_id,
         )),
         "firstSeenAt": _first_datetime(
+            observations.first_seen_at,
             news.observed_at if news else "",
             news.created_at if news else "",
             candidate.first_seen,
@@ -264,7 +311,11 @@ def _build_item(
     if authors:
         item["authors"] = authors
 
-    source_heat = _non_negative_number(news.source_heat if news else None)
+    source_heat = _non_negative_number(
+        observations.latest_source_heat
+        if observations.latest_source_heat is not None
+        else news.source_heat if news else None
+    )
     if source_heat is not None:
         item["sourceHeat"] = source_heat
 
