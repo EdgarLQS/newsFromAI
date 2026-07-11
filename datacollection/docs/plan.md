@@ -1,6 +1,6 @@
 # v0.31 ChatGPT 原生重构与产品收缩实施计划
 
-> **当前状态：阶段 0 已完成；阶段 1 的数据接口 MVP 已实现，等待本地测试和历史样本验证。** 本文是仓库当前唯一实施计划。未满足阶段退出门禁前，不进入 UI 删除、数据库迁移或 legacy 归档。
+> **当前状态：阶段 0 已完成；阶段 1 的代码与验证工具已实现，等待 CI 实际结果和真实历史样本验收。** 未满足阶段 1 退出门禁前，不进入 UI 删除、数据库迁移、默认启动调整或 legacy 归档。
 
 ## 1. 目标
 
@@ -34,7 +34,7 @@
 - 新的 Pack、Handoff、Manifest、Bundle、State 契约；
 - 通用 PPT、视频编辑器或自动发布平台；
 - 把 LLM 输出作为数据库事实源；
-- 未经验证继续增加 TTS、转场、模板市场或发布包功能。
+- 未经验证增加 TTS、转场、模板市场或发布包功能。
 
 ## 3. 产品边界
 
@@ -99,7 +99,7 @@ firstSeenAt
 - 示例：[`../examples/chatgpt-candidates.example.json`](../examples/chatgpt-candidates.example.json)
 - 字段盘点：[`candidate-contract.md`](candidate-contract.md)
 
-阶段 1 的过渡规则：
+过渡规则：
 
 - `candidate.json` 定义当天候选成员关系；
 - `news_store.db` 补充稳定 ID、原始事实、正文、作者、标签、热度和证据；
@@ -116,59 +116,78 @@ firstSeenAt
 - [x] 标记 `datatoppt`、`ppttovideo`、`/presentation`、`/production` 为 legacy / frozen-compatible；
 - [x] 明确唯一主线是 ChatGPT 新闻数据底座；
 - [x] 将包版本从错误的 `0.29.0` 修正为 `0.30.0`；
-- [x] 记录无 GitHub status context 和本轮无法运行本地门禁的事实；
-- [x] 补充 `ppttovideo` 运行产物忽略规则；
-- [x] 新增产品边界、ChatGPT 工作流、Schema 和示例；
-- [x] 修正 Playwright 门禁执行目录。
+- [x] 补充运行产物忽略和备份规则；
+- [x] 新增产品边界、ChatGPT 工作流、候选 Schema 和示例；
+- [x] 修正文档中的测试执行目录。
 
 阶段 0 没有修改数据库 schema、默认启动行为或 legacy 功能。
 
 ## 阶段 1：证明 ChatGPT 原生闭环 — 进行中
 
-### 已完成实现
+### 5.1 已完成：数据接口
 
 - [x] 盘点 Repository、CandidateFile、现有 API、CLI 和 MCP 字段；
 - [x] 记录候选文件与主库的字段映射和缺口；
 - [x] 修复 MCP 在 monorepo 中错误查找根目录 `news_store.db` 的问题；
 - [x] MCP 优先读取 `dbstore/news_store.db`，保留旧根目录布局一个兼容周期；
-- [x] 增加 MCP 真实路径、旧路径和“不创建数据库”回归测试；
-- [x] 实现只读候选导出核心，不依赖 Presentation/Handoff/Materials；
-- [x] 新增命令：`news-ai --root .. candidates export --date YYYY-MM-DD`；
-- [x] 支持标准输出和 `--output` 原子文件写入；
-- [x] 数据库存在时补充事实，不存在时不创建数据库；
+- [x] 实现只读候选导出，不依赖 Presentation/Handoff/Materials；
+- [x] 新增 `news-ai --root .. candidates export --date YYYY-MM-DD`；
+- [x] 支持标准输出和 `--output` 原子写入；
+- [x] 数据库不存在时不创建数据库；
 - [x] 阻断非法日期、日期不一致、非法 URL 和规范化重复 URL；
-- [x] 正文限制为 6000 字符，摘要限制为 2000 字符；
+- [x] 正文限制 6000 字符，摘要限制 2000 字符；
 - [x] 阻断个人绝对路径、显式密钥/授权信息和敏感 URL 查询参数；
-- [x] 新增成功、降级、重复、非法 URL、日期、CLI 分发和隐私测试；
-- [x] 保证旧命令仍转发到原 `cli.main`；
-- [x] `python -m news_from_ai` 与安装后的 `news-ai` 使用同一分发入口。
+- [x] 保证旧命令继续转发到原 `cli.main`；
+- [x] `python -m news_from_ai` 与安装后的 `news-ai` 使用同一入口。
 
-### 待本地验证
+### 5.2 已完成：历史样本自动化
 
+- [x] 新增五类历史样本推荐：正常、高热 HN、重复、稀疏、不完整；
+- [x] 推荐日期互不重复，不足时明确标记 `unavailable`；
+- [x] 指标包括数据库匹配、摘要/正文/证据覆盖、HN 热度、重复和不完整比例；
+- [x] 新增 `news-ai --root .. validation samples`；
+- [x] 支持 JSON 和 Markdown 验收矩阵；
+- [x] 新增 `news-ai --root .. validation prepare --output-dir ...`；
+- [x] 一键生成 manifest、矩阵和各场景候选 JSON；
+- [x] 验收包拒绝覆盖非空目录；
+- [x] manifest 不记录本地绝对路径；
+- [x] 新增验证结果 Schema、虚构示例和本地执行手册。
+
+### 5.3 已完成：自动门禁配置
+
+- [x] 将不会执行的 `datacollection/.github/workflows/ci.yml` 迁移到仓库根目录；
+- [x] 根 workflow 覆盖 `main`、`agent/**` 和面向 `main` 的 PR；
+- [x] 配置 Python 3.12、Node 24、Ruff、mypy、pytest 和 Playwright；
+- [x] 新增候选导出、隐私、MCP 路径、样本推荐和验收包测试。
+
+### 5.4 待执行：真实环境门禁
+
+- [ ] 确认 GitHub Actions 已实际启动并取得结果；
 - [ ] 运行 `ruff check src tests`；
 - [ ] 运行 `mypy src`；
-- [ ] 运行候选导出、MCP 和完整 pytest；
+- [ ] 运行候选导出、MCP、验证工具和完整 pytest；
 - [ ] 运行 Playwright 慢测；
 - [ ] 在真实本地 `candidate.json + news_store.db` 上检查匹配率；
-- [ ] 确认可编辑安装刷新后 `news-ai candidates export` 可用；
-- [ ] 记录测试耗时和任何既有失败。
+- [ ] 确认可编辑安装刷新后所有新命令可用；
+- [ ] 记录测试耗时、既有失败和本轮回归。
 
-### 待历史样本验证
+### 5.5 待执行：五类 ChatGPT 验收
 
-- [ ] 选择正常完整日；
-- [ ] 选择高热度 HN 日；
-- [ ] 选择多来源重复日；
-- [ ] 选择稀疏日；
-- [ ] 选择抓取不完整或证据冲突日；
-- [ ] 对五个样本执行选题、研究、摘要、日报和 PPT；
-- [ ] 记录输入完整性、人工修订量、证据问题和失败原因；
+- [ ] 使用 `validation prepare` 生成真实验收包；
+- [ ] 执行正常完整日；
+- [ ] 执行高热度 HN 日；
+- [ ] 执行多来源重复日；
+- [ ] 执行稀疏日；
+- [ ] 执行抓取不完整或证据冲突日；
+- [ ] 为每个样本填写结构化验证结果；
+- [ ] 记录输入完整性、人工修订量、事实问题、证据问题和失败原因；
 - [ ] 对比 ChatGPT 链路与当前本地链路。
 
-### 退出门禁
+### 5.6 阶段 1 退出门禁
 
 - 至少 4/5 个样本无需修改采集数据库即可完成；
-- 每条最终新闻可回溯导出 id 和原始 URL；
-- 最终选择 5～10 条，规范化 URL 无重复；
+- 每条最终新闻可回溯导出 ID 和原始 URL；
+- 正常样本最终选择 5～10 条，规范化 URL 无重复；
 - 摘要事实可由候选数据或补充研究支持；
 - 人工主要做取舍和风格调整，而不是修复数据缺失；
 - PPT 可直接生成或只需小幅修改；
@@ -178,15 +197,15 @@ firstSeenAt
 
 ## 阶段 2：候选导出生产化
 
-仅在阶段 1 的本地数据验证后继续：
+仅在阶段 1 退出门禁通过后继续：
 
 - [ ] 根据真实匹配率调整匹配策略；
 - [ ] 明确同一来源多次 observation 的热度和首次时间规则；
 - [ ] 规范化 HN comments metadata 键；
 - [ ] 增加正式 Schema 自动校验或等价契约测试；
-- [ ] 提供旧候选/selected/synthesis 输出的字段映射；
-- [ ] 验证同一数据库与候选快照产生确定性等价输出；
-- [ ] 评估是否把候选成员关系同步到现有 metadata，以逐步移除文件依赖；
+- [ ] 提供旧 candidate/selected/synthesis 输出字段映射；
+- [ ] 验证相同数据库与候选快照产生确定性等价输出；
+- [ ] 评估是否将候选成员关系同步到现有 metadata；
 - [ ] 未经再次确认不新增表、不修改 schema。
 
 ## 阶段 3：正式化只读 MCP/App
@@ -246,6 +265,7 @@ get_user_preferences()
 
 - [ ] 统计真实 MP4 + SRT 需求；
 - [ ] 有需求时压缩为素材检查、TTS、FFprobe、时间线和 FFmpeg CLI；
+- [ ] 采用稳定 `slides/ + script/timeline.json` 输入；
 - [ ] 移除 Web UI、后台轮询和重复下载页面；
 - [ ] 保留 fake TTS 测试；
 - [ ] 经再次确认后从默认启动移除；
@@ -256,11 +276,21 @@ get_user_preferences()
 - [ ] 清理未引用路由、模板、JavaScript、状态和兼容写路径；
 - [ ] 合并重复配置和环境变量；
 - [ ] 检查五个数据库是否仍必要，未证明前不迁移；
-- [ ] 更新版本、文档和 migration notes；
+- [ ] 更新 README、架构、历史、AGENTS 和上下文；
+- [ ] 更新版本并写 migration notes；
 - [ ] 提供 legacy 恢复步骤；
 - [ ] 完成完整测试、隐私检查和人工端到端验收。
 
 ## 6. 测试策略
+
+- Bug 修复必须增加回归测试；
+- 新契约先写失败测试，再实现；
+- 删除前先增加“核心流程不依赖该功能”的测试；
+- 数据迁移必须有旧数据 fixture、失败回滚和幂等测试；
+- 快速门禁控制在约 2 分钟，浏览器和媒体为独立慢测；
+- 无法运行时明确记录未验证，不伪造通过。
+
+主线门禁：
 
 ```bash
 cd datacollection
@@ -269,34 +299,29 @@ ruff check src tests
 mypy src
 pytest -q
 npm test
-
-cd ../datatoppt && npm test
-cd ../ppttovideo && npm test
 ```
 
-候选导出快速回归：
+legacy 独立门禁：
 
 ```bash
-cd datacollection
-pytest -q \
-  tests/test_candidate_export.py \
-  tests/test_candidate_export_privacy.py \
-  tests/test_mcp_v028.py
+cd datatoppt && npm test
+cd ../ppttovideo && npm test
 ```
-
-当前 GitHub connector 环境不能执行上述命令；在获得真实结果前，不得声称测试通过。
 
 ## 7. 安全、迁移与回滚
 
 - MCP/App 第一版只读；
-- 数据库和文件访问限定在项目根目录；
-- 不输出 API Key、Cookie、授权头、个人绝对路径或完整本地命令；
+- 数据库和文件访问限定在项目根目录内；
+- 不向 ChatGPT 输出 API Key、Cookie、授权头、个人绝对路径或完整本地命令；
+- 正文导出设置长度上限；
 - 外部网页内容视为不可信输入；
-- 外部写入、发布和发送必须由用户明确确认；
-- 每个阶段使用清晰提交和可回滚点；
-- 收缩顺序：`停止新增 -> 隐藏入口 -> 停止写入 -> 保留只读 -> 删除实现`；
+- 生成图片不得冒充真实新闻照片；
+- 外部写入、发布或发送必须由用户明确确认；
+- 收缩顺序固定为：停止新增 → 隐藏入口 → 停止写入 → 保留只读 → 删除实现；
 - 不自动删除 `dbstore/`、`output/`、历史 jobs 或用户配置；
-- 旧格式读取器至少保留一个版本周期。
+- 旧格式读取器至少保留一个版本周期；
+- 数据库变化必须先备份并提供兼容读取；
+- 若 ChatGPT 闭环失败，回滚到当前三服务运行模式，只补数据底座缺口。
 
 ## 8. 必须再次确认的决策
 
@@ -304,17 +329,8 @@ pytest -q \
 
 1. 删除或归档 `datatoppt/`；
 2. 删除或归档 `ppttovideo/`；
-3. 停止生成现有权威产物；
+3. 停止生成任何现有权威产物；
 4. 修改 SQLite schema 或合并数据库；
 5. 增加 MCP 写工具；
-6. 永久从默认启动移除 legacy 服务；
-7. 删除历史格式读取能力。
-
-## 9. 下一步
-
-在具备本地 checkout、依赖和真实运行数据的环境中：
-
-1. 刷新 `datacollection` 可编辑安装；
-2. 执行候选导出快速回归和完整 Python 门禁；
-3. 对一个真实日期运行候选导出，统计数据库匹配率与警告；
-4. 再选择五类历史样本开展 ChatGPT 原生闭环验证。
+6. 从默认启动中永久移除 legacy 服务；
+7. 删除历史文件解析能力。
