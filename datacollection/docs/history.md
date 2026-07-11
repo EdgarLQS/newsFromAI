@@ -49,14 +49,15 @@ Draft PR：`#2 refactor: establish ChatGPT-native news data workflow`。
 - Ruff：8 个新文件格式和 import 排序问题；
 - mypy：通过，137 个源文件无错误；
 - pytest：1033 通过、32 失败、4 跳过；
-- Playwright：通过。
+- Playwright：2 个浏览器验收通过。
 
 32 个 Python 失败经分类后主要来自：
 
 1. `SQLiteNewsRepository` 写模式未创建数据库父目录，临时根目录下无法打开 `dbstore/news_store.db`；
 2. 合仓后运行目录已迁移至 `output/datacollection/...`，部分测试仍断言旧路径；
 3. `datacollection/README.md` 缺失；
-4. 写锁清理存在重复释放竞争，成功请求可能在 `finally` 中变成 500。
+4. 写锁清理存在重复释放竞争，成功请求可能在 `finally` 中变成 500；
+5. 写锁释放改为返回状态后，异步回调协议仍错误限定为只能返回 `None`。
 
 已实施：
 
@@ -64,9 +65,19 @@ Draft PR：`#2 refactor: establish ChatGPT-native news data workflow`。
 - 更新候选、选择、音频、趋势、设置、合成和快照测试的权威路径；
 - 新增 `datacollection/README.md`；
 - 将写锁释放改为幂等清理并增加重复释放测试；
+- 将完成回调协议改为允许忽略任意返回值；
 - Ruff、mypy、pytest 与 Playwright 分为可独立诊断的根级 CI job，失败日志作为短期 artifact 保存。
 
-修复中间验证达到：Ruff 通过、mypy 通过、1065 个 pytest 通过，仅剩写锁重复释放失败；随后已加入最后回归修复。最终完整 CI 结果以当前分支最新 run 为准，在完成前不得声明阶段 1 已通过。
+最终自动门禁基线来自工作流运行 `29148649751`：
+
+- whitespace：通过；
+- Ruff：`All checks passed!`；
+- mypy：`Success: no issues found in 137 source files`；
+- pytest：`1066 passed, 4 skipped in 8.33s`；
+- Playwright：`2 passed (2.8s)`；
+- Python job 与 Playwright job 均成功。
+
+这证明阶段 1 的代码、测试和浏览器自动门禁已经通过。阶段 1 尚未完成的是被 Git 忽略的真实历史数据验收：必须在用户本机使用 `output/datacollection/` 与 `dbstore/news_store.db` 生成五类样本并完成 ChatGPT 质量对比。
 
 ## 当前保留的决策
 
@@ -94,9 +105,9 @@ Git 忽略不等于备份。当前仓库没有在本阶段建立自动备份系�
 
 - `handlers.py` 仍承担一部分兼容逻辑。
 - `/presentation`、`/production` 和多层历史契约仍扩大维护面。
-- 浏览器真实验收依赖 Playwright、Node 和 Chromium runtime。
 - 媒体链路依赖 FFmpeg、FFprobe、TTS 配置和本地工具。
 - 根级 CI 已建立，但尚未配置为受保护分支的强制 required check。
+- 真实历史数据库和运行输出被 Git 忽略，无法仅靠仓库 CI 完成五类内容质量验收。
 - 历史 README、计划或代码注释可能仍包含迁移前路径和旧产品定位，需要持续检索。
 - `dbstore/README.md` 中的数据库大小和行数是某一时点快照，不应被视为持续准确的运行指标。
 
