@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://news-from-ai.local/schemas/chatgpt-validation-result.v1.json",
+  "title": "News From AI ChatGPT Validation Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "scenario",
+    "date",
+    "status",
+    "input",
+    "selection",
+    "quality"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "scenario": {
+      "type": "string",
+      "enum": ["normal", "high_hn", "duplicate", "sparse", "incomplete"]
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["passed", "failed", "blocked"]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateFile", "candidateCount", "warnings"],
+      "properties": {
+        "candidateFile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "candidateCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "warnings": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finalCount", "candidateIds", "sourceUrls"],
+      "properties": {
+        "finalCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "candidateIds": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "sourceUrls": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https?://",
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manualRevision",
+        "factIssues",
+        "evidenceIssues",
+        "missingData",
+        "localComparison"
+      ],
+      "properties": {
+        "manualRevision": {
+          "type": "string",
+          "enum": ["none", "minor", "major", "not_completed"]
+        },
+        "factIssues": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "evidenceIssues": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "missingData": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "localComparison": {
+          "type": "string",
+          "enum": ["better", "equivalent", "worse", "not_compared"]
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dailyBrief": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "presentation": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        }
+      }
+    }
+  }
+}
