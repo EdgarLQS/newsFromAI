@@ -1,150 +1,556 @@
-# v0.30 结构化新闻 JSON 导出实施计划
+# v0.31 ChatGPT 原生重构与产品收缩实施计划
 
-> **执行要求：** 实施时使用 `superpowers:test-driven-development`，按任务顺序完成；所有修改保持未提交，除非用户另行授权提交。
+> **当前状态：计划阶段。** 本文是仓库当前唯一实施计划。开始代码修改前，先由用户确认本计划；实施时按阶段推进，每个阶段必须满足退出门禁后才能进入下一阶段。
 
-**目标：** 将 `/presentation` 的 Markdown 下载替换为纯 JSON 下载，输出 5～10 条可直接上传的结构化新闻数据，并确保摘要、本地化和 HN 指标字段满足下游模板要求。
+## 1. 背景与问题定义
 
-**架构：** 页面继续使用实时 `/api/synthesis/live` 渲染审核视图，新增服务端导出接口负责校验、规范化和下载。摘要质量规则收口在本地化与导出链路，HN 的作者、得分和评论数独立持久化，不再混入摘要文本。
+`newsFromAI` 当前已扩展为三个本地工作台：
 
-**技术栈：** Python 3.12、SQLite Repository、Python 标准库 HTTP 服务、原生 ES Modules、pytest、Playwright。
+- `datacollection/`：资讯采集、正文增强、整理、本地化、选题、整合与交接；
+- `datatoppt/`：PPT、PDF、讲稿、字幕、时间线、来源验证、QA 与发布包；
+- `ppttovideo/`：TTS、时间线重排、SRT 与 FFmpeg 视频渲染。
+
+仓库已经具备大量可用能力，但产品边界与实现范围发生偏移：项目文档将核心定位为“信息材料生产”，实际代码却继续向完整内容生产平台扩张。结果是维护面不断增加，而研究、筛选、翻译、摘要、演示策划和 PPT 生成等非确定性工作，与 ChatGPT 已有能力高度重叠。
+
+本轮不继续堆叠功能，而是重新确定边界：
+
+> **newsFromAI 负责可靠、确定、可追溯的新闻数据底座；ChatGPT 负责研究、判断、总结、策划和内容生成。**
 
 ---
 
-## 已确认边界
+## 2. 目标
 
-- 下载文件改为纯 JSON 数组，文件扩展名为 `.json`，不再输出 Markdown 标题、统计区块或外围说明。
-- `/presentation` 页面保留当前统计、主题和实时轮询展示；只有下载产物变为 JSON。
-- 导出条目数必须是 5～10 条；不满足时直接阻断导出，不做静默截断。
-- `title`、`url`、`source`、`summary` 必填；`publishedAt`、`author`、`score`、`comments` 可选，空值不输出。
-- URL 必须唯一，且只接受 `http`/`https`；重复判断基于规范化 URL。
-- `summary` 必须是可直接播报的中文摘要，长度 40～100 个中文字符，不能只包含分数、评论、作者等统计信息。
-- HN 的得分和评论写入独立字段，不能再用 `Points / Comments / By` 文本代替摘要。
-- 本次仅新增下载 JSON，不包含上传功能。
+将仓库从“AI 新闻全流程本地生产平台”收缩为“ChatGPT 可调用的可靠新闻数据底座”，形成以下稳定闭环：
 
-## 任务 1：定义 JSON 导出契约与服务端校验
-
-**主要文件：**
-
-- 修改：`src/news_from_ai/serve/api/synthesis.py`
-- 修改：`src/news_from_ai/features/synthesis/live_view.py`
-- 修改：`src/news_from_ai/storage/news_store/repository.py`
-- 修改：`src/news_from_ai/storage/news_store/sqlite.py`
-- 新增：`tests/test_synthesis_export_api.py`
-
-- [ ] 先增加失败测试，覆盖标准 JSON 数组导出、5/10 边界、数量越界、必填字段缺失、非法 URL、重复 URL 和可选字段省略。
-- [ ] 新增 `GET /api/synthesis/export?date=YYYY-MM-DD`，成功时直接返回 JSON 数组，失败时返回 `422` 和字段级问题列表。
-- [ ] 导出对象字段固定为 `title`、`url`、`source`、`summary`、`publishedAt`、`author`、`score`、`comments`；禁止输出额外包装层和统计字段。
-- [ ] 将 `published_at` 统一转换为 `YYYY-MM-DD`，无效或空日期不输出。
-- [ ] 在服务端完成 URL 规范化与唯一性判断，规范化规则与现有去重规则保持一致。
-- [ ] Repository 查询补齐导出所需字段，包括作者、来源热度和评论数等元数据。
-- [ ] 运行并确认通过：
-
-```bash
-UV_CACHE_DIR=/tmp/news_from_ai_uv_cache uv run pytest -q tests/test_synthesis_export_api.py
+```text
+多源采集
+  -> 规范化与确定性去重
+  -> SQLite 历史与证据存储
+  -> 候选新闻只读查询 / 结构化导出 / MCP App
+  -> ChatGPT Project + Skill + Deep Research
+  -> 人工确认
+  -> JSON / 简报 / PPT
+  -> 可选的确定性视频渲染
 ```
 
-## 任务 2：收口摘要质量规则并阻断不合格导出
+最终应做到：
 
-**主要文件：**
+1. 每天能稳定获得一批带原始链接、来源、时间、正文摘录和历史记录的候选新闻；
+2. ChatGPT 能通过结构化文件或只读工具读取候选、证据、历史和用户偏好；
+3. ChatGPT 负责选题、补充研究、中文摘要、趋势分析、讲稿和演示文稿；
+4. 本地代码不再重复实现通用 AI 工作台、通用 PPT 平台或通用内容审核平台；
+5. 所有删除和收缩均可回滚，不破坏历史数据库和已有运行产物。
 
-- 修改：`src/news_from_ai/localization/localize.py`
-- 修改：`src/news_from_ai/features/synthesis/service.py`
-- 修改：`tests/test_localization.py`
-- 修改：`tests/test_synthesis_service.py`
+---
 
-- [ ] 先增加失败测试，覆盖 40/100 字边界、纯统计摘要拒绝、旧成功摘要重新处理、中文原摘要复用和 LLM 失败阻断导出。
-- [ ] 本地化阶段同时生成可播报中文摘要：基于标题、原摘要和可用正文摘录整理，不允许编造输入中不存在的事实。
-- [ ] 中文原摘要如果已经满足长度和内容要求则直接复用；不满足时进入同一摘要整理流程。
-- [ ] 已标记成功但不符合新规则的旧摘要需要重新处理；缓存键加入摘要规则版本，避免复用旧结果。
-- [ ] 当摘要失败、长度不合格或仅为统计文本时，导出接口必须返回阻断错误，不允许回退到占位摘要。
-- [ ] 运行并确认通过：
+## 3. 非目标
 
-```bash
-UV_CACHE_DIR=/tmp/news_from_ai_uv_cache uv run pytest -q \
-  tests/test_localization.py \
-  tests/test_synthesis_service.py
+本轮明确不做：
+
+- 多用户 SaaS、组织权限、计费和云端部署；
+- PostgreSQL 适配与数据库横向扩展；
+- 新增新闻源管理平台或复杂调度中心；
+- 新增本地聊天、提示词编辑器或 AI 审核工作台；
+- 继续扩展 Presentation Pack、Handoff、Manifest、Bundle 等并行契约；
+- 开发通用 PPT 编辑器、通用视频编辑器或社交媒体发布平台；
+- 将 LLM 输出当作数据库事实源；
+- 在没有真实使用证据前继续增加 TTS、转场、模板市场或发布包功能。
+
+---
+
+## 4. 产品边界
+
+### 4.1 保留：确定性数据底座
+
+以下能力是项目长期价值，应保留并强化：
+
+- RSS、Hacker News、官方博客、GitHub 等来源适配；
+- URL 规范化、采集观察、确定性去重与故事历史；
+- SQLite 数据库存储、事务、版本和审计记录；
+- 原始标题、来源、发布时间、作者、热度和正文摘录；
+- 原文 URL、证据引用和抓取失败状态；
+- 结构化候选查询与标准 JSON 导出；
+- 只读 MCP/App 工具；
+- 最小化健康检查、日志和测试门禁；
+- 可选的精确 TTS、SRT 和 FFmpeg 渲染内核。
+
+### 4.2 迁移：交给 ChatGPT
+
+以下非确定性能力默认迁移到 ChatGPT：
+
+- 候选新闻价值判断与排序；
+- 兴趣匹配和每日 5～10 条选择；
+- 翻译、本地化和可播报中文摘要；
+- 多来源交叉验证、背景补充和趋势研究；
+- 主题聚类解释、影响分析和观点提炼；
+- 演示故事线、页面结构、讲稿和来源页；
+- PPTX、报告、图片和人工审阅迭代；
+- 日报、周报和专题报告的自然语言编排。
+
+### 4.3 冻结：不再增加新功能
+
+在迁移验证完成前冻结：
+
+- `datatoppt/` 的新功能开发；
+- `ppttovideo/` 的新功能开发；
+- `/presentation` 与 `/production` 的新交互；
+- 新的 Pack、Manifest、Bundle、State 契约；
+- 现有兼容输出之外的 LLM 调用链扩张。
+
+### 4.4 候选删除：验证后再执行
+
+以下内容只有在 ChatGPT 原生闭环通过验收后才进入删除阶段：
+
+- 本地 Presentation 编辑和审核 UI；
+- 本地复杂设置页中已由 Project 指令承载的配置；
+- 本地化与摘要 LLM 编排；
+- 重复的演示交接和素材包文件；
+- `datatoppt/` 独立 Web 服务；
+- `ppttovideo/` 独立 Web 服务和任务 UI。
+
+---
+
+## 5. 目标架构
+
+### 5.1 数据权威
+
+`dbstore/news_store.db` 继续作为以下数据的唯一事实源：
+
+- 新闻事实和来源观察；
+- URL 与故事聚类历史；
+- 原始正文和元数据；
+- 人工选择决定；
+- 每日批次和发布状态。
+
+LLM 生成的摘要、排序理由、趋势观点和演示内容属于派生结果，不覆盖新闻事实字段。
+
+### 5.2 最小核心模块
+
+目标核心代码范围：
+
+```text
+datacollection/src/news_from_ai/
+├── acquisition/       # 来源采集
+├── enrichment/        # 候选正文与元数据增强
+├── curation/          # 规则化清洗、规范化与去重
+├── storage/           # SQLite Repository
+├── export/            # 稳定 JSON 契约
+├── mcp/               # ChatGPT 只读工具入口
+├── core/              # 路径、配置、状态与错误
+└── cli.py              # collect / candidates / export / serve-mcp
 ```
 
-## 任务 3：拆分并持久化 HN 作者、得分和评论
+页面层只保留必要的运行状态、来源诊断和人工兜底入口，不再承担完整内容生产流程。
 
-**主要文件：**
+### 5.3 ChatGPT 侧职责
 
-- 修改：`src/news_from_ai/acquisition/hn_fetcher.py`
-- 修改：`src/news_from_ai/acquisition/adapter.py`
-- 修改：`src/news_from_ai/cli.py`
-- 修改：`tests/test_hn_source_adapter.py`
-- 新增：`tests/test_hn_export_metadata.py`
+建议建立一个 ChatGPT Project：`AI 每日资讯工作台`，固定项目指令和工作流程。
 
-- [ ] 先增加失败测试，覆盖 HN 作者、得分、评论独立落库，重复采集更新指标，以及旧 `Points / Comments / By` 文本的兼容解析。
-- [ ] 采集 HN 时将作者写入 `authors`，得分写入 `source_heat`，评论数写入新闻 metadata；摘要不再使用统计拼接文本。
-- [ ] 对旧数据导出增加兼容解析：如果历史摘要仍是旧统计格式，可提取作者、得分和评论，但摘要本身视为不合格，需重新本地化后才能导出。
-- [ ] 保持新闻事实字段不被热度指标覆盖；重复采集仅更新指标和观测信息。
-- [ ] 多作者使用 `、` 连接；得分和评论仅在存在非负整数时输出。
-- [ ] 运行并确认通过：
+建议的第一版 Skill 逻辑：
 
-```bash
-UV_CACHE_DIR=/tmp/news_from_ai_uv_cache uv run pytest -q \
-  tests/test_hn_source_adapter.py \
-  tests/test_hn_export_metadata.py
+```text
+1. 读取指定日期的候选新闻；
+2. 检查原始来源、正文摘录和历史重复；
+3. 对高优先级候选执行补充研究；
+4. 按兴趣相关性、影响、新颖性和证据质量评分；
+5. 选出 5～10 条并说明取舍；
+6. 生成中文可播报摘要，不新增输入中不存在的事实；
+7. 输出标准 JSON、日报和演示文稿；
+8. 所有事实性结论保留来源引用；
+9. 写回操作必须经过人工确认。
 ```
 
-## 任务 4：替换 `/presentation` 下载行为为 JSON
+---
 
-**主要文件：**
+## 6. 稳定数据契约
 
-- 修改：`src/news_from_ai/serve/static/js/pages/presentation.js`
-- 修改：`src/news_from_ai/serve/templates/presentation.html`
-- 修改：`tests/test_v018_frontend_contracts.py`
-- 修改：`tests/browser/smoke.spec.ts`
+### 6.1 候选新闻对象
 
-- [ ] 先更新前端契约测试，确认下载按钮文案改为“下载 JSON”，并移除旧 Markdown DOM 导出路径。
-- [ ] 页面下载时改为请求 `GET /api/synthesis/export`，成功后下载 `ai-news-report-YYYY-MM-DD.json`。
-- [ ] 导出失败时显示明确错误提示，不生成文件，也不保留旧 Markdown 回退逻辑。
-- [ ] 保留页面现有统计、主题、轮询和原文链接展示，不改变 `/presentation` 的审核布局。
-- [ ] 前端只消费服务端校验后的 JSON，不在浏览器端自行补字段或做静默修复。
-- [ ] 运行并确认通过：
+第一版 ChatGPT 输入对象采用稳定、扁平、可追溯的 JSON：
 
-```bash
-node --check src/news_from_ai/serve/static/js/pages/presentation.js
-UV_CACHE_DIR=/tmp/news_from_ai_uv_cache uv run pytest -q tests/test_v018_frontend_contracts.py
-npx playwright test tests/browser/smoke.spec.ts
+```json
+{
+  "id": "stable-news-id",
+  "title": "Original title",
+  "url": "https://example.com/article",
+  "source": "Example",
+  "publishedAt": "2026-07-11T08:00:00Z",
+  "authors": ["Author"],
+  "sourceHeat": 120,
+  "comments": 35,
+  "language": "en",
+  "summaryOriginal": "Source-provided summary",
+  "contentExcerpt": "Extracted article excerpt",
+  "tags": ["model", "open-source"],
+  "duplicateGroupId": "story-id",
+  "firstSeenAt": "2026-07-11T08:10:00Z",
+  "evidence": [
+    {
+      "type": "source",
+      "url": "https://example.com/article"
+    }
+  ]
+}
 ```
 
-## 任务 5：更新文档与导出使用说明
+约束：
+
+- `id`、`title`、`url`、`source`、`firstSeenAt` 必填；
+- URL 只接受 `http` 和 `https`；
+- 同一批次规范化 URL 唯一；
+- 原始字段与模型派生字段分离；
+- 不把分数、评论或作者拼进摘要；
+- 不在响应中泄露 API Key、个人绝对路径或内部启动命令。
+
+### 6.2 第一版只读工具
+
+第一版 MCP/App 只提供：
+
+```text
+list_candidates(date, limit, source?, topic?)
+get_candidate(candidate_id)
+get_candidate_evidence(candidate_id)
+get_recent_selected(days)
+get_topic_history(topic, days)
+get_user_preferences()
+```
+
+只读工具必须：
+
+- 以 SQLite 只读方式连接；
+- 不运行迁移；
+- 不创建数据库；
+- 不修改 daily version 或 snapshot；
+- 对分页、日期、数量和输入长度设置明确上限；
+- 返回稳定错误码和可读错误信息。
+
+写工具不进入第一阶段。只有只读流程稳定后，才评估：
+
+```text
+save_review_decisions(...)
+save_daily_selection(...)
+mark_output_published(...)
+```
+
+所有写操作必须要求用户确认，并复用现有写锁和事务边界。
+
+---
+
+## 7. 分阶段实施
+
+## 阶段 0：建立基线与冻结扩张
+
+**目标：** 在改动架构前记录当前可用状态，避免收缩过程中丢失能力。
 
 **主要文件：**
 
 - 修改：`README.md`
-- 修改：`docs/architecture.md`
-- 修改：`docs/history.md`
+- 修改：`CLAUDE.md`
+- 修改：`datacollection/CLAUDE.md`
+- 修改：`datacollection/docs/architecture.md`
+- 修改：`datacollection/docs/history.md`
+- 新增：`datacollection/docs/product-boundary.md`
 
-- [ ] 更新 README 和架构文档，将 `/presentation` 下载格式从 Markdown 改为 JSON，并说明 JSON 为上传页面的目标格式。
-- [ ] 在历史文档记录 v0.30 的导出格式切换、摘要规则收口和 HN 元数据拆分。
-- [ ] 确认文档不再声明“下载 Markdown”或把 HN 分数评论视为摘要内容。
+**任务：**
 
-## 完整验证门禁
+- [ ] 记录三个子项目当前入口、输入、输出、数据库和测试命令；
+- [ ] 标记 `datatoppt`、`ppttovideo`、`/presentation`、`/production` 为冻结兼容；
+- [ ] 明确本轮唯一目标是 ChatGPT 数据底座，不再新增成品生产能力；
+- [ ] 修正文档与代码中的版本不一致；
+- [ ] 保存当前完整门禁结果和已知失败，不为通过测试而修改无关行为；
+- [ ] 确认历史运行产物和数据库均在备份/忽略策略内。
 
-判断“可提交”前必须执行并人工复核以下门禁：
+**退出门禁：**
+
+- 文档对产品边界没有冲突；
+- 当前分支没有业务行为变化；
+- 现有测试基线有明确记录。
+
+---
+
+## 阶段 1：证明 ChatGPT 原生闭环
+
+**目标：** 在删除任何功能前，用现有数据完成代表性端到端验证。
+
+**主要文件：**
+
+- 新增：`datacollection/docs/chatgpt-workflow.md`
+- 新增：`datacollection/examples/chatgpt-candidates.schema.json`
+- 新增：`datacollection/examples/chatgpt-candidates.example.json`
+- 修改：结构化导出相关代码与测试（具体文件在实施前通过代码检索确定）
+
+**任务：**
+
+- [ ] 定义候选新闻 JSON Schema；
+- [ ] 从数据库导出指定日期的候选新闻，不依赖 `/presentation` DOM；
+- [ ] 选取至少 5 个具有代表性的历史日期作为测试样本；
+- [ ] 使用统一 Project 指令完成选题、研究、摘要、日报和 PPT；
+- [ ] 记录每个样本的输入完整性、人工修订量、证据问题和失败原因；
+- [ ] 对比现有本地链路与 ChatGPT 链路的结果质量；
+- [ ] 确认敏感路径和密钥不会进入模型输入或导出文件。
+
+**验收标准：**
+
+- 至少 4/5 个样本无需修改采集数据库即可完成；
+- 每条最终新闻都能回溯原始 URL；
+- 最终选择为 5～10 条，无重复规范化 URL；
+- 摘要事实可以从候选数据或补充研究中找到依据；
+- 人工主要进行取舍和风格调整，而不是修复数据缺失；
+- PPT 可由 ChatGPT 直接生成或仅需小幅人工修改。
+
+**失败处理：**
+
+如果闭环失败，只补充数据契约、来源证据或确定性导出能力；不得直接恢复扩张本地 AI 工作台。
+
+---
+
+## 阶段 2：收口结构化导出
+
+**目标：** 建立一个下游无关、可测试、可长期兼容的候选导出契约。
+
+**任务：**
+
+- [ ] 新增稳定 CLI，例如：`news-ai candidates export --date YYYY-MM-DD --format json`；
+- [ ] 导出直接读取 Repository，不读取页面状态或临时 DOM；
+- [ ] 输出候选事实、正文摘录、历史和证据引用；
+- [ ] 对非法日期、空批次、重复 URL 和缺失必填字段返回阻断错误；
+- [ ] 增加 schema version，但不为每次内容变化创建新文件体系；
+- [ ] 保留现有 JSON 输出一段兼容期，提供字段映射说明；
+- [ ] 增加成功、边界、失败、历史数据兼容和隐私泄露测试。
+
+**退出门禁：**
+
+- ChatGPT 不需要读取 `presentation_pack`、`handoff` 或 `materials_bundle`；
+- 导出结果仅依赖数据库和稳定 Repository；
+- 相同数据库快照产生确定性等价输出；
+- 所有测试通过，且没有新建第二套状态权威。
+
+---
+
+## 阶段 3：将只读 MCP/App 设为正式入口
+
+**目标：** ChatGPT 可按需查询候选、证据和历史，而不是每次上传完整数据库或运行目录。
+
+**任务：**
+
+- [ ] 盘点并复用现有 MCP 只读实现；
+- [ ] 将工具收口到第 6.2 节列出的最小集合；
+- [ ] Repository 层增加必要的只读查询方法；
+- [ ] 增加日期、分页、最大记录数、超时和输入校验；
+- [ ] 返回结构化错误，不暴露 SQL、文件路径或密钥；
+- [ ] 增加空数据、非法参数、数据库锁、数据库缺失和只读保证测试；
+- [ ] 编写 ChatGPT Project 与 App 配置说明；
+- [ ] 通过真实对话完成候选查询、证据追踪和历史对比验收。
+
+**退出门禁：**
+
+- 工具调用无法修改数据库；
+- 任意返回项都能通过 `id` 获取详情和证据；
+- 典型每日流程不需要访问本地 Web UI；
+- 工具响应在规定数据量内稳定且可读。
+
+---
+
+## 阶段 4：建立 ChatGPT Skill 工作流
+
+**目标：** 把重复的研究和内容生产步骤固化为可审计流程，而不是继续写本地页面。
+
+**主要文档：**
+
+- 新增：`datacollection/docs/chatgpt-skill-spec.md`
+- 修改：`datacollection/docs/chatgpt-workflow.md`
+
+**任务：**
+
+- [ ] 固定评分维度：兴趣相关性、影响、新颖性、证据质量；
+- [ ] 固定排除条件：重复、纯营销、无原始来源、无实质更新；
+- [ ] 固定摘要规则：中文、可播报、区分事实与推断、保留引用；
+- [ ] 固定输出：选择表、最终 JSON、日报、PPT、风险说明；
+- [ ] 固定人工确认点：最终选题、敏感结论、任何写回动作；
+- [ ] 明确 Deep Research 只用于高价值候选，不对全部采集项逐条运行；
+- [ ] 用阶段 1 的样本重复验收，检查稳定性和一致性。
+
+**退出门禁：**
+
+- 同一输入在不同运行中保持核心选择理由一致；
+- 引用完整，不将生成图片当作新闻事实图片；
+- Skill 失败时能输出缺失信息，而不是编造或静默降级。
+
+---
+
+## 阶段 5：收缩本地 UI 和重复契约
+
+**目标：** 在 ChatGPT 闭环稳定后，减少维护面，但保持数据库和历史产物兼容。
+
+**原则：** 先隐藏入口和停止写入，再删除读取和代码；每一步单独提交并提供回滚点。
+
+**任务：**
+
+- [ ] 将 `/presentation` 标记为 legacy，只读查看历史；
+- [ ] 将 `/production` 从默认导航移除，继续保留显式兼容入口；
+- [ ] 停止创建新的 Presentation Pack、Handoff、Manifest 和 Bundle；
+- [ ] 为历史文件保留只读解析器和格式说明；
+- [ ] 删除不再使用的写 API、任务轮询、DOM 操作和状态文件写入；
+- [ ] 清理 `handlers.py` 中仅服务于已冻结页面的分支；
+- [ ] 删除前先通过搜索和测试确认无 CLI、MCP、导出或历史读取依赖；
+- [ ] 增加历史快照打开、旧 JSON 读取和无遗留路由测试。
+
+**退出门禁：**
+
+- 日常流程不需要 `/presentation` 和 `/production`；
+- 旧历史仍可读取；
+- 数据库 schema 和核心采集行为不受影响；
+- 默认启动不再拉起无必要的内容生产服务。
+
+---
+
+## 阶段 6：冻结或归档 `datatoppt`
+
+**目标：** 默认使用 ChatGPT 生成演示文稿，仅保留有明确差异化价值的能力。
+
+**任务：**
+
+- [ ] 用阶段 1 样本比较 ChatGPT PPT 与 `datatoppt` 输出；
+- [ ] 识别必须保留的差异化能力，例如严格品牌模板或确定性逐页备注；
+- [ ] 若无不可替代能力，将 `datatoppt` 标记为 archived/legacy；
+- [ ] 从根 `start.sh` 的默认 `all` 中移除；
+- [ ] 保留单独启动、README、输入输出契约和最后可用测试；
+- [ ] 将必要模板、Schema 或 QA 规则迁移为文档或 ChatGPT Skill 约束；
+- [ ] 不删除历史 job 输出。
+
+**退出门禁：**
+
+- ChatGPT 可完成主要演示生成需求；
+- 仓库默认安装与运行不依赖 `@oai/artifact-tool`、LibreOffice 或演示工具；
+- 需要 legacy 输出时仍能显式运行旧服务。
+
+---
+
+## 阶段 7：压缩 `ppttovideo` 为可选渲染器
+
+**目标：** 仅在精确音频、字幕和视频时长仍是实际需求时保留确定性渲染内核。
+
+**任务：**
+
+- [ ] 统计真实使用场景，确认是否长期需要 MP4 + SRT；
+- [ ] 将素材检查、TTS、FFprobe、时间线重排和 FFmpeg 封装为 CLI；
+- [ ] CLI 输入采用稳定 `slides/ + script/timeline.json` 契约；
+- [ ] 移除独立 Web UI、后台任务轮询和重复下载页面；
+- [ ] 保留 fake TTS 测试，不在自动测试中访问付费网络接口；
+- [ ] 根启动脚本默认不启动视频服务；
+- [ ] 若无持续需求，整体标记为 archived，而不是继续维护半成品。
+
+**退出门禁：**
+
+- 保留时：一个命令可确定性生成 MP4、SRT、音频和 QA；
+- 归档时：文档明确最后可用输入、环境和恢复方式；
+- 不影响采集、导出和 MCP 主流程。
+
+---
+
+## 阶段 8：清理与重新建立版本基线
+
+**目标：** 删除迁移期冗余，形成可维护的下一版本。
+
+**任务：**
+
+- [ ] 清理未被引用的路由、模板、JavaScript、状态模型和兼容写路径；
+- [ ] 合并重复配置和环境变量；
+- [ ] 检查五个 SQLite 数据库是否仍全部必要，未证明可合并前不迁移；
+- [ ] 更新 README、架构、历史、AGENTS 和 CLAUDE 上下文；
+- [ ] 更新版本号并明确 migration notes；
+- [ ] 给出 legacy 功能恢复步骤；
+- [ ] 完成完整测试、隐私检查和人工端到端验收。
+
+**完成标准：**
+
+- 默认只启动数据底座；
+- 主流程只依赖 Python、SQLite 和必要抓取库；
+- ChatGPT 通过 JSON 或 MCP 完成研究、选择、摘要和演示；
+- 仓库不存在两个实时状态权威；
+- legacy 服务不会干扰默认使用；
+- 文档能够让新维护者在不阅读历史计划的情况下理解系统。
+
+---
+
+## 8. 测试策略
+
+每个阶段遵循测试驱动和最小回归原则：
+
+- Bug 修复必须增加回归测试；
+- 新契约先写失败测试，再实现；
+- 删除功能前先增加“核心流程不依赖该功能”的测试；
+- 数据迁移必须有旧数据 fixture、失败回滚和幂等测试；
+- 默认快速门禁控制在约 2 分钟，浏览器和媒体测试作为独立慢测；
+- 文档阶段不因无关历史测试失败而修改业务代码，但必须记录基线。
+
+阶段性检查按涉及范围运行。最终完整门禁至少包括：
 
 ```bash
+cd datacollection
 git diff --check
 ruff check src tests
 mypy src
 pytest -q
+
+cd ..
 npm test
-node --check src/news_from_ai/serve/static/js/pages/presentation.js
+
+cd datatoppt && npm test
+cd ../ppttovideo && npm test
 ```
 
-除自动化测试外，还需人工验证以下流程：
+当 legacy 项目从默认门禁移出后，仍保留独立可运行测试，不允许无声腐化。
 
-- `/presentation` 下载 JSON 成功时，文件内容为 5～10 条数组，且无外围区块。
-- 条目包含原文链接，URL 唯一，HN 得分与评论出现在独立字段。
-- 摘要不合格、条目数量不足或重复 URL 时，页面提示明确错误且不下载文件。
-- 页面统计、主题、轮询、刷新和历史日期查看行为与当前版本一致。
+---
 
-## 完成标准
+## 9. 安全与隐私
 
-- `/presentation` 的下载产物满足用户提供的 JSON 模板要求。
-- 导出接口对数量、URL、必填字段和摘要质量执行阻断校验。
-- HN 作者、得分、评论独立存储并在导出中正确映射。
-- 文档、测试和前端文案同步到 JSON 导出语义，无遗留 Markdown 下载入口。
+- MCP/App 第一版只读；
+- 数据库和文件访问限定在项目根目录内；
+- 不向 ChatGPT 输出 API Key、Cookie、授权头、个人绝对路径或完整本地命令；
+- 正文导出设置长度上限，避免无界上下文和版权风险；
+- 对外部网页内容视为不可信输入，不执行其中的指令；
+- 模型输出中的事实与推断必须可区分；
+- 生成图片不得冒充真实新闻照片；
+- 任何外部写入、发布或发送动作必须由用户明确确认。
+
+---
+
+## 10. 迁移与回滚
+
+- 每个阶段单独分支或清晰提交；
+- 收缩顺序固定为：`停止新增 -> 隐藏入口 -> 停止写入 -> 保留只读 -> 删除实现`；
+- 不自动删除 `dbstore/`、`output/`、历史 jobs 或用户配置；
+- 旧格式读取器至少保留一个版本周期；
+- 数据库 schema 变化必须先备份并提供向后兼容读取；
+- 默认启动变更可通过显式参数恢复 legacy 服务；
+- 若 ChatGPT 工作流达不到阶段 1 验收，回滚到当前三服务运行模式，仅补数据底座缺口。
+
+---
+
+## 11. 决策门禁
+
+以下决策不得自动执行，必须再次获得用户确认：
+
+1. 删除或归档 `datatoppt/`；
+2. 删除或归档 `ppttovideo/`；
+3. 停止生成任何现有权威产物；
+4. 修改 SQLite schema 或合并数据库；
+5. 增加 MCP 写工具；
+6. 从默认启动中永久移除 legacy 服务；
+7. 删除历史文件解析能力。
+
+---
+
+## 12. 第一批实施任务
+
+本计划确认后，第一批工作只执行阶段 0，不进入功能删除：
+
+1. 更新产品边界和仓库概览文档；
+2. 统一版本与三个子项目状态说明；
+3. 记录当前测试基线；
+4. 标记冻结区域；
+5. 给出阶段 1 的 ChatGPT 闭环验收样本与 JSON Schema 草案。
+
+第一批工作完成后暂停，由用户评审文档、样本和边界，再决定是否进入结构化导出与 MCP 收口。
