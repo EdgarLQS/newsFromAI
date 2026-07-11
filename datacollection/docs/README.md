@@ -6,6 +6,7 @@
 - [architecture.md](architecture.md)：当前系统结构、稳定契约、数据流和安全边界。
 - [plan.md](plan.md)：v0.31 当前实施顺序、阶段状态和总体验收标准。
 - [post-phase1-roadmap.md](post-phase1-roadmap.md)：阶段 1 收尾到候选生产化、ChatGPT Skill、只读 MCP、UI 收缩和 legacy 决策的详细执行计划。
+- [roadmap-implementation-status.md](roadmap-implementation-status.md)：当前分支的实际完成项、真实数据门禁和受阻阶段。
 - [candidate-contract.md](candidate-contract.md)：候选字段来源、现有入口、缺口和正式导出规则。
 - [legacy-field-mapping.md](legacy-field-mapping.md)：旧 candidate/selected/synthesis 字段到候选 v1 的兼容映射。
 - [duplicate-source-audit.md](duplicate-source-audit.md)：`multiSources` 的审计语义、限制和安全使用规则。
