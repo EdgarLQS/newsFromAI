@@ -376,7 +376,7 @@ class TestSnapshotManagement:
         assert evidence_index.selection_generation_id == topic_index.selection_generation_id
         snapshot = repo.get_artifact_snapshot(integration_id, 1)
         assert snapshot is not None
-        assert snapshot.json_path == "output/2026-07-03/snapshots/r1"
+        assert snapshot.json_path == "output/datacollection/artifacts_2026-07-03/snapshots/r1"
         assert repo.get_daily_integration(paths.date).version == integration.version
 
     def test_publish_snapshot_failure_restores_previous_outputs(

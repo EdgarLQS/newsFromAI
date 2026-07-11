@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0",
+  "date": "2026-07-11",
+  "generatedAt": "2026-07-11T16:00:00Z",
+  "candidates": [
+    {
+      "id": "news-example-official-001",
+      "title": "Example AI Lab releases a new model evaluation report",
+      "url": "https://example.com/ai-lab/evaluation-report",
+      "source": "Example AI Lab",
+      "publishedAt": "2026-07-11T08:00:00Z",
+      "authors": [
+        "Example Research Team"
+      ],
+      "language": "en",
+      "summaryOriginal": "The organization published an evaluation report covering model quality, safety and deployment limits.",
+      "contentExcerpt": "This is fictional example content used only to demonstrate the candidate export contract. It is not a real news report.",
+      "tags": [
+        "model-evaluation",
+        "safety"
+      ],
+      "duplicateGroupId": "story-example-evaluation-report",
+      "multiSources": [
+        "example-ai-lab"
+      ],
+      "firstSeenAt": "2026-07-11T08:05:00Z",
+      "evidence": [
+        {
+          "type": "official",
+          "url": "https://example.com/ai-lab/evaluation-report",
+          "title": "Example AI Lab evaluation report",
+          "source": "Example AI Lab",
+          "publishedAt": "2026-07-11T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "news-example-hn-002",
+      "title": "Show HN: Example open-source inference tool",
+      "url": "https://example.org/open-source-inference-tool",
+      "source": "Hacker News",
+      "publishedAt": "2026-07-11T09:30:00Z",
+      "authors": [
+        "example-user"
+      ],
+      "sourceHeat": 126,
+      "comments": 42,
+      "language": "en",
+      "summaryOriginal": "The author introduced a fictional open-source inference tool and linked to its project page.",
+      "contentExcerpt": "This fictional item demonstrates that Hacker News score, comments and author remain independent metadata rather than being inserted into the summary.",
+      "tags": [
+        "open-source",
+        "inference"
+      ],
+      "duplicateGroupId": "story-example-inference-tool",
+      "multiSources": [
+        "hacker-news",
+        "example-project"
+      ],
+      "firstSeenAt": "2026-07-11T09:34:00Z",
+      "evidence": [
+        {
+          "type": "source",
+          "url": "https://example.org/open-source-inference-tool",
+          "title": "Example open-source inference tool",
+          "source": "Example Project"
+        },
+        {
+          "type": "repository",
+          "url": "https://example.org/open-source-inference-tool/repository",
+          "title": "Example repository",
+          "source": "Example Project"
+        }
+      ]
+    }
+  ]
+}

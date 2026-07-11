@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 from news_from_ai.cli import handle_mcp, main
 from news_from_ai.models.raw import RawItem
+from news_from_ai.storage.paths import date_paths
 
 
 def test_render_output_accepts_downloaded_selected_path(fixture_dir, tmp_path) -> None:
@@ -20,8 +21,9 @@ def test_render_output_accepts_downloaded_selected_path(fixture_dir, tmp_path) -
         ]
     )
     assert exit_code == 0
-    assert (tmp_path / "output" / "2026-06-23" / "ppt.html").exists()
-    assert (tmp_path / "output" / "2026-06-23" / "script.md").exists()
+    paths = date_paths("2026-06-23", tmp_path)
+    assert paths.ppt_html.exists()
+    assert paths.script_md.exists()
 
 
 def test_daily_auto_generates_full_output(monkeypatch, tmp_path) -> None:
@@ -78,9 +80,10 @@ def test_daily_auto_generates_full_output(monkeypatch, tmp_path) -> None:
             adapter_mod._adapters["api"] = original_api
 
     assert exit_code == 0
-    assert (tmp_path / "output" / "2026-06-23" / "selected.json").exists()
-    assert (tmp_path / "output" / "2026-06-23" / "ppt.html").exists()
-    assert (tmp_path / "output" / "2026-06-23" / "script.md").exists()
+    paths = date_paths("2026-06-23", tmp_path)
+    assert paths.selected_json.exists()
+    assert paths.ppt_html.exists()
+    assert paths.script_md.exists()
 
 
 def test_schedule_status_is_safe_when_not_installed(monkeypatch, tmp_path, capsys) -> None:

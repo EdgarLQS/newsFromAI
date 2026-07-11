@@ -79,6 +79,8 @@ class SQLiteNewsRepository(NewsRepository):
                 uri = f"{Path(self._db_path).resolve().as_uri()}?mode=ro"
                 self._conn = sqlite3.connect(uri, uri=True)
             else:
+                if self._db_path != ":memory:":
+                    Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
                 self._conn = sqlite3.connect(self._db_path)
             self._conn.row_factory = sqlite3.Row
             # Always enable foreign keys — connection-scoped PRAGMA

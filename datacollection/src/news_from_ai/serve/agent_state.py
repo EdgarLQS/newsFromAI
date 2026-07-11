@@ -67,12 +67,12 @@ class AgentRunnerManager:
         project_path: Path,
         ppt_master_root: Path,
         log_dir: Path | None = None,
-        on_complete: Callable[[], None] | None = None,
+        on_complete: Callable[[], object] | None = None,
     ) -> AgentRunResult:
         """启动 Agent 运行。
 
         后台线程等待 Agent 完成后，会自动调用 on_complete 回调（如果有）。
-        这用于通知调用者释放写锁等资源。
+        这用于通知调用者释放写锁等资源。回调返回值会被忽略。
 
         Returns:
             AgentRunResult 初始状态。
@@ -233,12 +233,12 @@ class AgentRunnerManager:
         project_path: Path,
         log_dir: Path | None = None,
         timeout: float | None = None,
-        on_complete: Callable[[], None] | None = None,
+        on_complete: Callable[[], object] | None = None,
     ) -> CommandRunResult:
         """异步运行后处理命令（在后台线程中）。
 
         命令完成后会自动调用 on_complete 回调（如果有）。
-        这用于通知调用者释放写锁等资源。
+        这用于通知调用者释放写锁等资源。回调返回值会被忽略。
         """
         with self._lock:
             if self._command_executor is not None and self._command_executor.is_running:

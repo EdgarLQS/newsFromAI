@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0",
+  "scenario": "normal",
+  "date": "2026-07-11",
+  "status": "passed",
+  "input": {
+    "candidateFile": "normal-2026-07-11.candidates.json",
+    "candidateCount": 12,
+    "warnings": []
+  },
+  "selection": {
+    "finalCount": 8,
+    "candidateIds": [
+      "example-candidate-001",
+      "example-candidate-002",
+      "example-candidate-003",
+      "example-candidate-004",
+      "example-candidate-005",
+      "example-candidate-006",
+      "example-candidate-007",
+      "example-candidate-008"
+    ],
+    "sourceUrls": [
+      "https://example.com/news/001",
+      "https://example.com/news/002",
+      "https://example.com/news/003",
+      "https://example.com/news/004",
+      "https://example.com/news/005",
+      "https://example.com/news/006",
+      "https://example.com/news/007",
+      "https://example.com/news/008"
+    ]
+  },
+  "quality": {
+    "manualRevision": "minor",
+    "factIssues": [],
+    "evidenceIssues": [
+      "One selected item required an additional official source before publication."
+    ],
+    "missingData": [],
+    "localComparison": "equivalent"
+  },
+  "outputs": {
+    "dailyBrief": "normal-2026-07-11.daily-brief.md",
+    "presentation": "normal-2026-07-11.presentation.pptx",
+    "notes": "This is fictional example data used only to demonstrate the validation contract."
+  }
+}

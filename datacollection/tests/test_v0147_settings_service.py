@@ -43,7 +43,7 @@ class TestUserPreferences:
         assert loaded["script_generation"]["default_target_length"] == 200
 
     def test_corrupted_file_returns_defaults(self, tmp_path: Path) -> None:
-        prefs_path = tmp_path / "data" / "user_preferences.json"
+        prefs_path = tmp_path / "output" / "datacollection" / "user_preferences.json"
         prefs_path.parent.mkdir(parents=True, exist_ok=True)
         prefs_path.write_text("invalid json content", encoding="utf-8")
         prefs = load_user_preferences(tmp_path)
@@ -133,7 +133,7 @@ class TestUserPreferences:
         }
         save_user_preferences(tmp_path, prefs)
 
-        prefs_path = tmp_path / "data" / "user_preferences.json"
+        prefs_path = tmp_path / "output" / "datacollection" / "user_preferences.json"
         assert prefs_path.exists()
 
         # Read raw JSON to verify format
