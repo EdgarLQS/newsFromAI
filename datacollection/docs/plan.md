@@ -1,6 +1,6 @@
 # v0.31 ChatGPT 原生重构与产品收缩实施计划
 
-> **当前状态：阶段 0 已完成，等待进入阶段 1。** 本文是仓库当前唯一实施计划。每个阶段必须满足退出门禁后才能进入下一阶段。
+> **当前状态：阶段 0 已完成；阶段 1 的数据接口 MVP 已实现，等待本地测试和历史样本验证。** 本文是仓库当前唯一实施计划。未满足阶段退出门禁前，不进入 UI 删除、数据库迁移或 legacy 归档。
 
 ## 1. 目标
 
@@ -70,20 +70,20 @@
 
 冻结区域允许 Bug、安全和兼容修复，但必须有回归测试，不新增平台型能力。
 
-## 4. 数据权威与稳定契约
+## 4. 数据权威与候选契约
 
-`dbstore/news_store.db` 继续作为新闻事实、来源观察、人工决定和每日状态的主要事实源。LLM 摘要、评分、趋势观点和演示内容属于派生结果，不覆盖事实字段。
+`dbstore/news_store.db` 是新闻事实、来源观察、人工决定和每日状态的主要事实源。LLM 摘要、评分、趋势观点和演示内容属于派生结果，不覆盖事实字段。
 
-候选输入采用批次 JSON：
+候选批次结构：
 
 ```text
 schemaVersion
-calendar date
+date
 generatedAt
 candidates[]
 ```
 
-每条候选最少包含：
+每条候选必填：
 
 ```text
 id
@@ -95,11 +95,103 @@ firstSeenAt
 
 可选字段包括发布时间、作者、热度、评论数、语言、原始摘要、正文摘录、标签、重复组和证据。
 
-Schema 草案：[`../examples/chatgpt-candidates.schema.json`](../examples/chatgpt-candidates.schema.json)
+- Schema：[`../examples/chatgpt-candidates.schema.json`](../examples/chatgpt-candidates.schema.json)
+- 示例：[`../examples/chatgpt-candidates.example.json`](../examples/chatgpt-candidates.example.json)
+- 字段盘点：[`candidate-contract.md`](candidate-contract.md)
 
-示例：[`../examples/chatgpt-candidates.example.json`](../examples/chatgpt-candidates.example.json)
+阶段 1 的过渡规则：
 
-第一版 MCP/App 只提供：
+- `candidate.json` 定义当天候选成员关系；
+- `news_store.db` 补充稳定 ID、原始事实、正文、作者、标签、热度和证据；
+- 主库不存在或单条无法匹配时，只读降级到候选文件并输出警告；
+- 不读取 `/presentation` DOM、Handoff、Manifest 或 Bundle；
+- 不创建数据库、不运行迁移、不修改 daily version 或 snapshot；
+- 不导出 display title/summary、本地评分、密钥或个人路径。
+
+## 5. 阶段实施
+
+## 阶段 0：建立基线与冻结扩张 — 已完成
+
+- [x] 记录三个子项目入口、端口、输入、输出、数据库和测试命令；
+- [x] 标记 `datatoppt`、`ppttovideo`、`/presentation`、`/production` 为 legacy / frozen-compatible；
+- [x] 明确唯一主线是 ChatGPT 新闻数据底座；
+- [x] 将包版本从错误的 `0.29.0` 修正为 `0.30.0`；
+- [x] 记录无 GitHub status context 和本轮无法运行本地门禁的事实；
+- [x] 补充 `ppttovideo` 运行产物忽略规则；
+- [x] 新增产品边界、ChatGPT 工作流、Schema 和示例；
+- [x] 修正 Playwright 门禁执行目录。
+
+阶段 0 没有修改数据库 schema、默认启动行为或 legacy 功能。
+
+## 阶段 1：证明 ChatGPT 原生闭环 — 进行中
+
+### 已完成实现
+
+- [x] 盘点 Repository、CandidateFile、现有 API、CLI 和 MCP 字段；
+- [x] 记录候选文件与主库的字段映射和缺口；
+- [x] 修复 MCP 在 monorepo 中错误查找根目录 `news_store.db` 的问题；
+- [x] MCP 优先读取 `dbstore/news_store.db`，保留旧根目录布局一个兼容周期；
+- [x] 增加 MCP 真实路径、旧路径和“不创建数据库”回归测试；
+- [x] 实现只读候选导出核心，不依赖 Presentation/Handoff/Materials；
+- [x] 新增命令：`news-ai --root .. candidates export --date YYYY-MM-DD`；
+- [x] 支持标准输出和 `--output` 原子文件写入；
+- [x] 数据库存在时补充事实，不存在时不创建数据库；
+- [x] 阻断非法日期、日期不一致、非法 URL 和规范化重复 URL；
+- [x] 正文限制为 6000 字符，摘要限制为 2000 字符；
+- [x] 阻断个人绝对路径、显式密钥/授权信息和敏感 URL 查询参数；
+- [x] 新增成功、降级、重复、非法 URL、日期、CLI 分发和隐私测试；
+- [x] 保证旧命令仍转发到原 `cli.main`；
+- [x] `python -m news_from_ai` 与安装后的 `news-ai` 使用同一分发入口。
+
+### 待本地验证
+
+- [ ] 运行 `ruff check src tests`；
+- [ ] 运行 `mypy src`；
+- [ ] 运行候选导出、MCP 和完整 pytest；
+- [ ] 运行 Playwright 慢测；
+- [ ] 在真实本地 `candidate.json + news_store.db` 上检查匹配率；
+- [ ] 确认可编辑安装刷新后 `news-ai candidates export` 可用；
+- [ ] 记录测试耗时和任何既有失败。
+
+### 待历史样本验证
+
+- [ ] 选择正常完整日；
+- [ ] 选择高热度 HN 日；
+- [ ] 选择多来源重复日；
+- [ ] 选择稀疏日；
+- [ ] 选择抓取不完整或证据冲突日；
+- [ ] 对五个样本执行选题、研究、摘要、日报和 PPT；
+- [ ] 记录输入完整性、人工修订量、证据问题和失败原因；
+- [ ] 对比 ChatGPT 链路与当前本地链路。
+
+### 退出门禁
+
+- 至少 4/5 个样本无需修改采集数据库即可完成；
+- 每条最终新闻可回溯导出 id 和原始 URL；
+- 最终选择 5～10 条，规范化 URL 无重复；
+- 摘要事实可由候选数据或补充研究支持；
+- 人工主要做取舍和风格调整，而不是修复数据缺失；
+- PPT 可直接生成或只需小幅修改；
+- 完整门禁通过，或所有失败均已明确归类且无本轮回归。
+
+失败时只补数据契约、来源证据或确定性导出，不恢复扩张本地 AI 工作台。
+
+## 阶段 2：候选导出生产化
+
+仅在阶段 1 的本地数据验证后继续：
+
+- [ ] 根据真实匹配率调整匹配策略；
+- [ ] 明确同一来源多次 observation 的热度和首次时间规则；
+- [ ] 规范化 HN comments metadata 键；
+- [ ] 增加正式 Schema 自动校验或等价契约测试；
+- [ ] 提供旧候选/selected/synthesis 输出的字段映射；
+- [ ] 验证同一数据库与候选快照产生确定性等价输出；
+- [ ] 评估是否把候选成员关系同步到现有 metadata，以逐步移除文件依赖；
+- [ ] 未经再次确认不新增表、不修改 schema。
+
+## 阶段 3：正式化只读 MCP/App
+
+第一版目标工具：
 
 ```text
 list_candidates(date, limit, source?, topic?)
@@ -110,81 +202,10 @@ get_topic_history(topic, days)
 get_user_preferences()
 ```
 
-只读工具不得创建数据库、运行迁移、修改 daily version/snapshot 或泄露 SQL、密钥和本地路径。
+任务：
 
-## 5. 阶段实施
-
-## 阶段 0：建立基线与冻结扩张 — 已完成
-
-**目标：** 在架构收缩前记录当前能力、边界和验证状态。
-
-- [x] 记录三个子项目的入口、端口、输入、输出、数据库和测试命令；
-- [x] 标记 `datatoppt`、`ppttovideo`、`/presentation`、`/production` 为 legacy / frozen-compatible；
-- [x] 明确唯一主线是 ChatGPT 新闻数据底座；
-- [x] 将 `datacollection/pyproject.toml` 从错误的 `0.29.0` 修正为 `0.30.0`；
-- [x] 记录基线提交、无 GitHub status context 和本轮未执行本地门禁的事实；
-- [x] 将 `ppttovideo/data/jobs/` 与日志加入 Git 忽略；
-- [x] 明确 Git 忽略不等于备份，破坏性工作前必须验证独立备份；
-- [x] 新增产品边界、ChatGPT 工作流、Schema 草案和示例；
-- [x] 修正 Playwright 应在 `datacollection/` 执行的门禁路径。
-
-**基线说明：** 当前 connector 环境没有本地 checkout、`gh` 或运行依赖，且基线提交没有关联 status context，因此阶段 0 不能声明测试通过。详细记录见 `history.md`。
-
-**退出门禁：**
-
-- [x] 核心文档对产品边界无冲突；
-- [x] 没有业务代码、数据库 schema 或默认启动行为变化；
-- [x] 当前测试基线和未验证风险有明确记录。
-
-## 阶段 1：证明 ChatGPT 原生闭环 — 下一阶段
-
-**目标：** 在删除任何功能前，用现有数据完成代表性端到端验证。
-
-已准备：
-
-- [x] ChatGPT Project/Skill 工作流草案；
-- [x] 候选 JSON Schema 草案；
-- [x] 虚构且无敏感信息的 Schema 示例；
-- [x] 五类历史样本选择矩阵。
-
-待执行：
-
-- [ ] 盘点当前 Repository、CLI 和 MCP 能提供的候选字段；
-- [ ] 实现或复用只读候选导出，不依赖 `/presentation` DOM；
-- [ ] 从本地数据库选择 5 个实际历史日期：正常日、高热度 HN 日、多来源重复日、稀疏日、抓取不完整日；
-- [ ] 对 5 个样本执行选题、研究、摘要、日报和 PPT；
-- [ ] 记录输入完整性、人工修订量、证据问题和失败原因；
-- [ ] 对比 ChatGPT 链路与当前本地链路；
-- [ ] 检查导出不包含密钥、授权头、Cookie 或个人绝对路径。
-
-**验收：**
-
-- 至少 4/5 个样本无需修改采集数据库即可完成；
-- 每条最终新闻可回溯 candidate id 和原始 URL；
-- 最终选择 5～10 条，规范化 URL 无重复；
-- 摘要事实可由候选数据或补充研究支持；
-- 人工主要做取舍和风格调整，而不是修复数据缺失；
-- PPT 可直接生成或只需小幅修改。
-
-失败时只补数据契约、来源证据或确定性导出，不恢复扩张本地 AI 工作台。
-
-## 阶段 2：收口结构化导出
-
-- [ ] 新增稳定 CLI：`news-ai candidates export --date YYYY-MM-DD --format json`；
-- [ ] 直接读取 Repository，不读取页面状态或 DOM；
-- [ ] 输出事实、正文摘录、历史和证据；
-- [ ] 阻断非法日期、重复 URL、缺失字段和隐私泄露；
-- [ ] 增加 schema version，不新建另一套状态体系；
-- [ ] 保留现有输出一个兼容周期并给出映射；
-- [ ] 增加成功、边界、失败、旧数据和隐私测试。
-
-退出时 ChatGPT 不再需要 presentation/handoff/materials 文件，相同数据库快照产生确定性等价输出。
-
-## 阶段 3：正式化只读 MCP/App
-
-- [ ] 盘点并复用现有 MCP；
-- [ ] 收口到最小只读工具集合；
-- [ ] 增加 Repository 查询、分页、日期、数量和输入上限；
+- [ ] 收口到最小结构化只读工具集合；
+- [ ] 增加分页、日期、数量和输入上限；
 - [ ] 返回结构化错误，不暴露 SQL、路径和密钥；
 - [ ] 增加空数据、非法参数、数据库缺失/锁和只读保证测试；
 - [ ] 编写 Project 与 App 配置说明；
@@ -225,7 +246,6 @@ get_user_preferences()
 
 - [ ] 统计真实 MP4 + SRT 需求；
 - [ ] 有需求时压缩为素材检查、TTS、FFprobe、时间线和 FFmpeg CLI；
-- [ ] 采用稳定 `slides/ + script/timeline.json` 输入；
 - [ ] 移除 Web UI、后台轮询和重复下载页面；
 - [ ] 保留 fake TTS 测试；
 - [ ] 经再次确认后从默认启动移除；
@@ -236,21 +256,11 @@ get_user_preferences()
 - [ ] 清理未引用路由、模板、JavaScript、状态和兼容写路径；
 - [ ] 合并重复配置和环境变量；
 - [ ] 检查五个数据库是否仍必要，未证明前不迁移；
-- [ ] 更新 README、架构、历史、AGENTS 和上下文；
-- [ ] 更新版本并写 migration notes；
+- [ ] 更新版本、文档和 migration notes；
 - [ ] 提供 legacy 恢复步骤；
 - [ ] 完成完整测试、隐私检查和人工端到端验收。
 
 ## 6. 测试策略
-
-- Bug 修复必须增加回归测试；
-- 新契约先写失败测试，再实现；
-- 删除前先增加“核心流程不依赖该功能”的测试；
-- 数据迁移必须有旧数据 fixture、失败回滚和幂等测试；
-- 快速门禁控制在约 2 分钟，浏览器和媒体为独立慢测；
-- 文档阶段无法运行时明确记录未验证，不伪造通过。
-
-当前完整门禁：
 
 ```bash
 cd datacollection
@@ -264,29 +274,31 @@ cd ../datatoppt && npm test
 cd ../ppttovideo && npm test
 ```
 
-legacy 项目退出默认门禁后仍保留独立测试，不能无声腐化。
+候选导出快速回归：
 
-## 7. 安全与隐私
+```bash
+cd datacollection
+pytest -q \
+  tests/test_candidate_export.py \
+  tests/test_candidate_export_privacy.py \
+  tests/test_mcp_v028.py
+```
+
+当前 GitHub connector 环境不能执行上述命令；在获得真实结果前，不得声称测试通过。
+
+## 7. 安全、迁移与回滚
 
 - MCP/App 第一版只读；
 - 数据库和文件访问限定在项目根目录；
 - 不输出 API Key、Cookie、授权头、个人绝对路径或完整本地命令；
-- 正文导出设置长度上限；
-- 外部网页内容视为不可信输入，不执行其中指令；
-- 模型输出区分事实和推断；
-- 生成图片不得冒充真实新闻照片；
-- 外部写入、发布和发送必须由用户明确确认。
-
-## 8. 迁移与回滚
-
+- 外部网页内容视为不可信输入；
+- 外部写入、发布和发送必须由用户明确确认；
 - 每个阶段使用清晰提交和可回滚点；
 - 收缩顺序：`停止新增 -> 隐藏入口 -> 停止写入 -> 保留只读 -> 删除实现`；
 - 不自动删除 `dbstore/`、`output/`、历史 jobs 或用户配置；
-- 旧格式读取器至少保留一个版本周期；
-- schema 变化必须先备份并提供兼容读取；
-- ChatGPT 闭环不达标时回滚到三服务运行模式，只补数据底座缺口。
+- 旧格式读取器至少保留一个版本周期。
 
-## 9. 必须再次确认的决策
+## 8. 必须再次确认的决策
 
 以下动作不得自动执行：
 
@@ -298,6 +310,11 @@ legacy 项目退出默认门禁后仍保留独立测试，不能无声腐化。
 6. 永久从默认启动移除 legacy 服务；
 7. 删除历史格式读取能力。
 
-## 10. 下一批工作
+## 9. 下一步
 
-阶段 1 从**只读代码盘点**开始：定位 Repository、CLI、MCP 和当前 JSON 产物中的候选字段，形成字段映射与缺口清单；随后以测试驱动方式建立候选导出。未经新的证据和确认，不进入 UI 删除、数据库迁移或 legacy 归档。
+在具备本地 checkout、依赖和真实运行数据的环境中：
+
+1. 刷新 `datacollection` 可编辑安装；
+2. 执行候选导出快速回归和完整 Python 门禁；
+3. 对一个真实日期运行候选导出，统计数据库匹配率与警告；
+4. 再选择五类历史样本开展 ChatGPT 原生闭环验证。
