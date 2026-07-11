@@ -14,6 +14,10 @@ from news_from_ai.storage.json_io import write_json_atomic, write_text_atomic
 from news_from_ai.storage.paths import date_paths
 
 
+class ValidationBundleError(ValueError):
+    """Raised when a validation bundle cannot be created safely."""
+
+
 @dataclass(frozen=True)
 class ValidationBundleResult:
     matrix: SampleMatrix
@@ -28,6 +32,10 @@ def prepare_validation_bundle(
     """Create a review bundle without modifying databases or existing artifacts."""
     root_path = Path(root).resolve()
     target = Path(output_dir)
+    if target.is_dir() and any(target.iterdir()):
+        raise ValidationBundleError("验收包输出目录必须不存在或为空")
+    if target.exists() and not target.is_dir():
+        raise ValidationBundleError("验收包输出路径必须是目录")
     target.mkdir(parents=True, exist_ok=True)
 
     matrix = build_sample_matrix(root_path)
