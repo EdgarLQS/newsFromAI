@@ -1,16 +1,17 @@
 # 版本历史
 
-本文只保留版本结果、关键决策和遗留风险，不重复实施过程。
+本文只保留版本结果、关键决策、验证基线和遗留风险，不重复实施过程。
 
 ## 主线演进
 
-- v0.30：双子项目合并到统一仓库。原有 newsFromAI 代码迁入 `datacollection/` 子目录（`git mv` 保留完整 Git 历史），AI News PPT Studio 作为新子项目 `datatoppt/` 纳入管理。父层 `README.md` / `CLAUDE.md` / `.gitignore` 统一管理两个子项目。
-- v0.29：SQLite 统一数据库成为新闻、观察、确认、趋势和当日整合状态的唯一事实源。选择决定实时写入 news_store.db，/presentation 成为唯一实时新闻报告页面（每 5 秒轮询 version API）。后台 synthesis worker 处理 pending 摘要任务，支持防抖和恢复。关闭日期时发布不可变快照（review_decisions.json、selected.json、synthesis_pack.json、topic_index.json、evidence_index.json）。旧 Presentation Pack、Assets、Handoff、Materials 功能和演示策划流程删除。MCP 工具改为只读数据库查询。
-- v0.28：只读 MCP 查询收口，补齐 `list_dates`、`get_topics`、`search_evidence`、`get_bundle` 和 `get_handoff`；工作台补上跨日趋势只读面板。
+- **v0.31（进行中）**：产品方向收缩为“ChatGPT 可调用的可靠新闻数据底座”。确定性采集、规范化、去重、SQLite、证据、稳定导出和只读 MCP 保留为主线；研究、判断、摘要、选题和演示迁移到 ChatGPT。`datatoppt/`、`ppttovideo/`、`/presentation`、`/production` 以及新的 Pack/Handoff/Manifest/Bundle 契约进入 legacy / frozen-compatible。当前阶段只更新边界、基线、Schema 草案和验收材料，不删除实现、不修改数据库 schema。
+- **v0.30**：代码迁入统一仓库并形成三个子项目：原 newsFromAI 位于 `datacollection/`，AI News PPT Studio 位于 `datatoppt/`，PPT 转视频工具位于 `ppttovideo/`。统一根启动器、端口配置、运行目录和 Git 忽略规则；新增正文提取、图片候选、作者、标签和 datacollection 到 datatoppt 的 enrichment 数据流。
+- **v0.29**：SQLite 统一数据库成为新闻、观察、确认、趋势和当日整合状态的唯一事实源。选择决定实时写入 `news_store.db`，`/presentation` 成为实时新闻报告页面，后台 synthesis worker 处理 pending 摘要任务；关闭日期时发布不可变快照。MCP 工具改为只读数据库查询。
+- v0.28：只读 MCP 查询收口，补齐日期、主题、证据、bundle 和 handoff 查询；工作台增加跨日趋势只读面板。
 - v0.27：研究质量字段进入 synthesis pack，覆盖证据覆盖率、来源独立性、冲突主张和待确认问题。
 - v0.26：跨日趋势索引落地，新增 `trend_index.json` 与趋势评分。
-- v0.25：Source Adapter 抽象、多源采集和兼容的 `RawItem` 扩展字段落地。
-- v0.24：Synthesis 升级为事件级新闻主线，内容密度规划和编辑质量门禁接入 Markdown Deck；采集、整理、本地化的结构化增强延后。
+- v0.25：Source Adapter 抽象、多源采集和兼容 `RawItem` 扩展字段落地。
+- v0.24：Synthesis 升级为事件级新闻主线，内容密度规划和编辑质量门禁接入 Markdown Deck。
 - v0.23：根工作台收口为筛选与生成入口，新增只读 `/synthesis` 预览页。
 - v0.22：Materials Bundle 在 Materials Manifest 之上形成可复现、可校验的完整材料包索引。
 - v0.21：Materials Manifest 成为原材料审计与移交入口。
@@ -27,20 +28,67 @@
 - v0.10：PPT 素材增强。
 - v0.9：PPT 工作台与真实链路收口。
 
-## 目前保留的决策
+## v0.31 阶段 0 基线
 
-- 主线边界是信息材料生产，不是 PPTX、文章、视频或 Newsletter 成品生产。
-- `news_store.db` 是实时业务状态权威；每日 JSON 仅是关闭日期后的不可变快照。
+基线日期：**2026-07-11**。
+
+- 基线分支：`agent/chatgpt-native-refocus-plan`
+- 分支起点：`main` 提交 `c647dece5eebe5f090e8f9e6e572eebe11fe4632`
+- 当前实现版本：文档为 v0.30；`datacollection/pyproject.toml` 在阶段 0 前仍错误标记为 `0.29.0`
+- 当前服务：datacollection 4310、datatoppt 4311、ppttovideo 4312
+- 当前根启动器：`./start.sh` 仍默认启动三个服务，本阶段不改变该行为
+- GitHub 状态检查：基线提交没有关联的 status context；这只表示“未报告状态”，不表示测试通过
+- 本轮执行环境：通过 GitHub connector 进行仓库读写，没有本地 checkout，也没有可用的 `gh` 命令，因此未运行 Python、Playwright、datatoppt 或 ppttovideo 本地门禁
+
+待在具备本地 checkout 和依赖的环境中运行：
+
+```bash
+cd datacollection
+ruff check src tests
+mypy src
+pytest -q
+npm test
+
+cd ../datatoppt && npm test
+cd ../ppttovideo && npm test
+```
+
+在获得真实结果前，仓库状态应描述为 **测试基线未验证**，不得描述为“全部通过”。阶段 0 文档改动不为消除历史测试失败而修改业务行为。
+
+## 当前保留的决策
+
+- 主线边界是新闻数据、证据和可追溯历史，不是 PPTX、文章、视频或 Newsletter 成品生产。
+- `news_store.db` 是实时业务状态主要事实源；每日 JSON 是兼容导出或关闭日期后的不可变快照。
 - `daily_integrations.version` 标识实时数据版本，`snapshot_no` 标识历史修订，两者职责分离。
-- `/production` 只保留兼容，不再扩展新功能。
+- MCP/App 第一版只读，不创建数据库、不运行迁移、不改变版本。
+- `datatoppt/`、`ppttovideo/`、`/presentation` 与 `/production` 仅保持兼容，不扩展新功能。
+- 收缩顺序固定为：停止新增、隐藏入口、停止写入、保留只读、删除实现。
+- 删除 legacy、修改数据库 schema、增加 MCP 写工具或永久移除服务必须再次获得用户确认。
+
+## 数据保护基线
+
+以下运行数据被 Git 忽略，不属于版本历史：
+
+- `dbstore/*.db`
+- `output/`
+- `datatoppt/data/jobs/`
+- `ppttovideo/data/jobs/`
+- 各子项目日志目录
+
+Git 忽略不等于备份。当前仓库没有在本阶段建立自动备份系统；任何破坏性迁移前必须先执行独立备份并验证可读取。
 
 ## 仍然存在的风险
 
-- 旧版 `handlers.py` 仍承担一部分兼容逻辑。
-- 浏览器真实验收仍依赖可用的 Playwright runtime。
-- 跨进程崩溃恢复和真实浏览器流程仍需持续执行人工故障注入验收。
+- `handlers.py` 仍承担一部分兼容逻辑。
+- `/presentation`、`/production` 和多层历史契约仍扩大维护面。
+- 浏览器真实验收依赖可用的 Playwright、Node 和 Chromium runtime。
+- 媒体链路依赖 FFmpeg、FFprobe、TTS 配置和本地工具。
+- 主线提交当前没有强制 CI 状态检查，测试结果容易只存在于本地。
+- 历史 README、计划或代码注释可能仍包含迁移前路径和旧产品定位，需要在后续阶段持续检索。
+- `dbstore/README.md` 中的数据库大小和行数是某一时点快照，不应被视为持续准确的运行指标。
 
 ## 归档约定
 
-- 被删掉的计划稿、样板和一次性报告不再作为 `docs/` 常驻入口。
-- 需要旧版本细节时，优先从 git 历史恢复。
+- 被替换的计划稿、样板和一次性报告不再作为 `docs/` 常驻入口。
+- 需要旧版本细节时，优先从 Git 历史恢复。
+- legacy 代码在归档前必须保留最后可用输入、输出、环境、测试和恢复说明。
