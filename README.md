@@ -49,6 +49,41 @@
 
 默认 `all` 行为会在后续阶段、经过再次确认后才调整；本阶段不改变运行行为。
 
+## 导出 ChatGPT 候选数据
+
+新契约从当天 `candidate.json` 读取候选成员关系，并在已有 `dbstore/news_store.db` 中补充稳定 ID、原始摘要、正文、作者、标签、热度和证据。它不读取 `/presentation`、Handoff、Manifest 或 Bundle，也不会创建或修改数据库。
+
+切换到本分支后先刷新可编辑安装，使 `news-ai` 入口指向新的分发层：
+
+```bash
+cd datacollection
+pip install -e . --no-deps --no-build-isolation
+```
+
+导出到标准输出：
+
+```bash
+news-ai --root .. candidates export --date 2026-07-11
+```
+
+原子写入文件：
+
+```bash
+news-ai --root .. candidates export \
+  --date 2026-07-11 \
+  --output ../output/datacollection/data_2026-07-11/chatgpt-candidates.json
+```
+
+也可以使用同一入口运行：
+
+```bash
+python -m news_from_ai --root .. candidates export --date 2026-07-11
+```
+
+导出会阻断非法或重复 URL、日期不一致、缺失必填字段、个人绝对路径、显式密钥/授权信息和敏感 URL 查询参数。主库缺失或单条匹配失败时不会创建数据库，而是使用候选文件中的兼容事实并向标准错误输出警告。
+
+字段说明见 [`datacollection/docs/candidate-contract.md`](datacollection/docs/candidate-contract.md)，Schema 见 [`datacollection/examples/chatgpt-candidates.schema.json`](datacollection/examples/chatgpt-candidates.schema.json)。
+
 ## 数据权威与运行目录
 
 `dbstore/news_store.db` 是新闻事实、来源观察、人工决定和每日状态的主要事实源。LLM 摘要、评分、趋势观点和演示内容属于派生结果，不得覆盖原始事实字段。
@@ -80,11 +115,16 @@ cd ../datatoppt && npm test
 cd ../ppttovideo && npm test
 ```
 
+候选导出快速回归：
+
+```bash
+cd datacollection
+pytest -q tests/test_candidate_export.py tests/test_candidate_export_privacy.py tests/test_mcp_v028.py
+```
+
 Bug 修复必须附带回归测试。冻结项目即使退出默认门禁，也必须保留独立可运行测试，不能无声腐化。
 
 ## 当前重构方向
-
-目标链路：
 
 ```text
 多源采集
@@ -97,4 +137,4 @@ Bug 修复必须附带回归测试。冻结项目即使退出默认门禁，也�
   -> 可选确定性视频渲染
 ```
 
-第一批工作只建立边界、基线、候选 Schema 和 ChatGPT 闭环验收材料，不删除业务代码、不修改数据库 schema，也不停止现有权威产物。
+阶段 0 已完成。阶段 1 已开始建立只读候选导出和 MCP 真实路径兼容；尚未删除业务代码、修改数据库 schema、停止现有权威产物或归档 legacy 子项目。
