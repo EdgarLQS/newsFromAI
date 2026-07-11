@@ -4,7 +4,7 @@
 
 ## 主线演进
 
-- **v0.31（进行中）**：产品方向收缩为“ChatGPT 可调用的可靠新闻数据底座”。确定性采集、规范化、去重、SQLite、证据、稳定导出和只读 MCP 保留为主线；研究、判断、摘要、选题和演示迁移到 ChatGPT。`datatoppt/`、`ppttovideo/`、`/presentation`、`/production` 以及新的 Pack/Handoff/Manifest/Bundle 契约进入 legacy / frozen-compatible。当前阶段只更新边界、基线、Schema 草案和验收材料，不删除实现、不修改数据库 schema。
+- **v0.31（进行中）**：产品方向收缩为“ChatGPT 可调用的可靠新闻数据底座”。确定性采集、规范化、去重、SQLite、证据、稳定导出和只读 MCP 保留为主线；研究、判断、摘要、选题和演示迁移到 ChatGPT。新增候选导出、隐私门禁、历史样本推荐、验收包、验证结果契约和根级 CI。`datatoppt/`、`ppttovideo/`、`/presentation`、`/production` 进入 legacy / frozen-compatible；当前仍不删除实现、不修改数据库 schema、不调整默认启动。
 - **v0.30**：代码迁入统一仓库并形成三个子项目：原 newsFromAI 位于 `datacollection/`，AI News PPT Studio 位于 `datatoppt/`，PPT 转视频工具位于 `ppttovideo/`。统一根启动器、端口配置、运行目录和 Git 忽略规则；新增正文提取、图片候选、作者、标签和 datacollection 到 datatoppt 的 enrichment 数据流。
 - **v0.29**：SQLite 统一数据库成为新闻、观察、确认、趋势和当日整合状态的唯一事实源。选择决定实时写入 `news_store.db`，`/presentation` 成为实时新闻报告页面，后台 synthesis worker 处理 pending 摘要任务；关闭日期时发布不可变快照。MCP 工具改为只读数据库查询。
 - v0.28：只读 MCP 查询收口，补齐日期、主题、证据、bundle 和 handoff 查询；工作台增加跨日趋势只读面板。
@@ -34,26 +34,39 @@
 
 - 基线分支：`agent/chatgpt-native-refocus-plan`
 - 分支起点：`main` 提交 `c647dece5eebe5f090e8f9e6e572eebe11fe4632`
-- 当前实现版本：文档为 v0.30；`datacollection/pyproject.toml` 在阶段 0 前仍错误标记为 `0.29.0`
+- 阶段 0 前版本漂移：文档为 v0.30，`pyproject.toml` 仍错误标记为 `0.29.0`
 - 当前服务：datacollection 4310、datatoppt 4311、ppttovideo 4312
-- 当前根启动器：`./start.sh` 仍默认启动三个服务，本阶段不改变该行为
-- GitHub 状态检查：基线提交没有关联的 status context；这只表示“未报告状态”，不表示测试通过
-- 本轮执行环境：通过 GitHub connector 进行仓库读写，没有本地 checkout，也没有可用的 `gh` 命令，因此未运行 Python、Playwright、datatoppt 或 ppttovideo 本地门禁
+- 根启动器：`./start.sh` 仍默认启动三个服务，本阶段不改变该行为
+- 基线提交没有关联 status context；这表示未报告状态，不表示测试通过
+- 阶段 0 通过 GitHub connector 完成，因此当时不能运行本地门禁
 
-待在具备本地 checkout 和依赖的环境中运行：
+## v0.31 阶段 1 CI 基线
 
-```bash
-cd datacollection
-ruff check src tests
-mypy src
-pytest -q
-npm test
+Draft PR：`#2 refactor: establish ChatGPT-native news data workflow`。
 
-cd ../datatoppt && npm test
-cd ../ppttovideo && npm test
-```
+首次启用根级 workflow 后，真实门禁暴露出：
 
-在获得真实结果前，仓库状态应描述为 **测试基线未验证**，不得描述为“全部通过”。阶段 0 文档改动不为消除历史测试失败而修改业务行为。
+- Ruff：8 个新文件格式和 import 排序问题；
+- mypy：通过，137 个源文件无错误；
+- pytest：1033 通过、32 失败、4 跳过；
+- Playwright：通过。
+
+32 个 Python 失败经分类后主要来自：
+
+1. `SQLiteNewsRepository` 写模式未创建数据库父目录，临时根目录下无法打开 `dbstore/news_store.db`；
+2. 合仓后运行目录已迁移至 `output/datacollection/...`，部分测试仍断言旧路径；
+3. `datacollection/README.md` 缺失；
+4. 写锁清理存在重复释放竞争，成功请求可能在 `finally` 中变成 500。
+
+已实施：
+
+- 写模式连接前创建数据库父目录，并增加嵌套路径回归测试；
+- 更新候选、选择、音频、趋势、设置、合成和快照测试的权威路径；
+- 新增 `datacollection/README.md`；
+- 将写锁释放改为幂等清理并增加重复释放测试；
+- Ruff、mypy、pytest 与 Playwright 分为可独立诊断的根级 CI job，失败日志作为短期 artifact 保存。
+
+修复中间验证达到：Ruff 通过、mypy 通过、1065 个 pytest 通过，仅剩写锁重复释放失败；随后已加入最后回归修复。最终完整 CI 结果以当前分支最新 run 为准，在完成前不得声明阶段 1 已通过。
 
 ## 当前保留的决策
 
@@ -81,10 +94,10 @@ Git 忽略不等于备份。当前仓库没有在本阶段建立自动备份系�
 
 - `handlers.py` 仍承担一部分兼容逻辑。
 - `/presentation`、`/production` 和多层历史契约仍扩大维护面。
-- 浏览器真实验收依赖可用的 Playwright、Node 和 Chromium runtime。
+- 浏览器真实验收依赖 Playwright、Node 和 Chromium runtime。
 - 媒体链路依赖 FFmpeg、FFprobe、TTS 配置和本地工具。
-- 主线提交当前没有强制 CI 状态检查，测试结果容易只存在于本地。
-- 历史 README、计划或代码注释可能仍包含迁移前路径和旧产品定位，需要在后续阶段持续检索。
+- 根级 CI 已建立，但尚未配置为受保护分支的强制 required check。
+- 历史 README、计划或代码注释可能仍包含迁移前路径和旧产品定位，需要持续检索。
 - `dbstore/README.md` 中的数据库大小和行数是某一时点快照，不应被视为持续准确的运行指标。
 
 ## 归档约定
