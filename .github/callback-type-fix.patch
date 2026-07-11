@@ -30,3 +30,4 @@ index 52e0b9e..ff9653b 100644
              )
          except Exception:
              task_state_manager.release_write_lock()
+
