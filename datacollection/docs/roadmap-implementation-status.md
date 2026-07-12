@@ -1,6 +1,6 @@
 # 路线图实施状态
 
-> 更新日期：2026-07-11
+> 更新日期：2026-07-12
 > 实施分支：`agent/complete-post-phase1-roadmap`
 > Draft PR：#3
 
@@ -12,13 +12,23 @@
 
 - 候选 v1 正式 Schema、运行时校验和兼容测试；
 - 稳定批次引用、ID 作用域、匹配方式和匹配率；
-- observation 首次时间与最新热度规则；
+- observation 首次时间、时间精度与最新热度规则；
+- 来源族归一和保守跨媒体事件聚类；
+- 验证场景日期复用及事件级重复样本判定；
 - HN comments metadata 规范化；
 - 确定性重放与公开 Schema 同源检查；
 - legacy 字段映射；
 - 固定 ChatGPT Project 指令与 Skill；
 - 最小结构化只读 MCP/App 工具集；
 - 参数上限、安全错误、数据库缺失/只读和 hash 不变测试。
+
+2026-07-12 对 v5 本地验收包的复核确认：
+
+- HN 采集适配器别名不再产生假多来源信号；
+- Apple/OpenAI 两篇跨媒体报道已进入同一稳定 `event-*` 事件组；
+- 文件结构、统计、矩阵与 manifest 一致；
+- 仍发现日期级 `first_seen` 覆盖同日精确 observation，以及重复场景错误接受单条多来源候选；
+- 本轮代码修正这两个剩余问题，并允许 2026-07-11 同时承担正常、高热和重复验收场景。
 
 以下事项没有被越权执行：
 
@@ -33,8 +43,8 @@
 
 | 里程碑 | 工程状态 | 产品/真实数据状态 | 当前结论 |
 |---|---|---|---|
-| A 阶段 1 内容验收 | 验收包、Schema 和执行手册已存在 | 需要用户本机 Git 忽略数据和 ChatGPT 内容验收 | **未通过，继续阻断破坏性阶段** |
-| B 候选导出生产化 | 本分支已实现主要工作包 | 仍需真实样本检查匹配率、字段解释和重放结果 | **工程完成，真实门禁待验收** |
+| A 阶段 1 内容验收 | 验收包、Schema 和执行手册已存在 | 需要重新生成 v6 验收包并完成 ChatGPT 内容验收 | **未通过，继续阻断破坏性阶段** |
+| B 候选导出生产化 | 本分支已实现主要工作包 | v6 需复核时间精度、事件重复和重放结果 | **工程完成，真实门禁待验收** |
 | C ChatGPT Project/Skill | 固定指令、五步 Skill、输出和降级规则已提交 | 仍需同一验收包重复执行并比较稳定性 | **规范完成，稳定性待验收** |
 | D 只读 MCP/App | 六个结构化工具、安全错误和测试已提交 | 仍需真实 ChatGPT 对话验收 | **工程完成，对话门禁待验收** |
 | E 新主线运行观察 | 指标和流程已有路线图 | 需要连续真实运行周期 | **未开始** |
@@ -50,6 +60,7 @@
 - 实现与公开 `chatgpt-candidates.schema.json` 使用同一结构并有一致性测试；
 - `schemaVersion=1.0`；未来版本拒绝；
 - 未知字段、类型、URL、日期、长度和必填字段由 Schema 阻断；
+- 新导出增加可选兼容字段 `firstSeenPrecision`；
 - 早期 v1 fixture 可在兼容窗口内继续读取。
 
 ### 3.2 ID 与匹配可观测性
@@ -61,15 +72,29 @@
 - 批次输出候选数、主库匹配数、fallback 数和匹配率；
 - 同来源多个规范化 URL 匹配时阻断，不静默选择。
 
-### 3.3 observation 规则
+### 3.3 observation 与时间精度规则
 
-- `firstSeenAt`：所有有效 observation 中最早的 UTC 时间；
-- `sourceHeat`：时间最新且非负有效的 observation 热度；
-- 时间相同时按 `run_id` 稳定排序；
-- 无有效 observation 时回退到 `NewsItem` 和候选事实；
-- 无 schema 变化，查询只读。
+- 精确 observation、`NewsItem.observed_at`、创建和抓取时间标记为 `datetime`；
+- 仅有业务日期的候选历史事实标记为 `date`；
+- 同一自然日存在精确事实时，不再由日期级 UTC 零点覆盖；
+- 日期级事实只有在其日期早于所有精确事实时才优先；
+- `firstSeenPrecision=date` 时强制使用 UTC 零点；
+- 晚于历史批次的事实截断到 `generatedAt` 并输出 warning；
+- `sourceHeat` 使用时间最新且非负有效的 observation；
+- observation 时间相同时按 `run_id` 稳定排序；
+- 无 schema 迁移，所有查询只读。
 
-### 3.4 确定性和兼容
+### 3.4 来源族、事件组与验证样本
+
+- HN API、HN 抓取器及相关别名统一为 `hacker-news`；
+- TechCrunch 相关别名统一为 `techcrunch`；
+- 跨媒体标题只有满足保守词项重合阈值时才生成 `event-{date}-{hash}`；
+- 多来源重复样本必须是同一 `event-*` 组中至少两条候选且覆盖两个来源族；
+- 单条候选仅有多个采集来源不再算重复日；
+- 正常、高热和重复场景可以复用同一个历史日期；
+- 稀疏和不完整场景仍由各自指标独立选择。
+
+### 3.5 确定性和兼容
 
 - 相同数据库和候选输入产生相同 payload；
 - 无效 `generated_at` 使用业务日期 UTC 零点，不使用当前时间；
@@ -126,16 +151,18 @@ dbstore/news_store.db
 cd datacollection
 python -m pip install -e ".[dev]"
 news-ai --root .. validation prepare \
-  --output-dir ../output/chatgpt-validation/run-2026-07-11-v4
+  --output-dir ../output/chatgpt-validation/run-2026-07-12-v6
 ```
+
+这里的 `2026-07-12` 是验收包执行日期。候选文件中的 `2026-07-11` 等日期是历史业务样本日期，不应改写。
 
 然后完成：
 
-1. 高热 HN 正向闭环；
-2. 多来源重复合并；
-3. 稀疏日降级；
-4. 不完整日拒绝编造和补证；
-5. 正常完整日可用时补测；
+1. 正常完整日、高热 HN 日和多来源重复日允许复用同一高质量日期；
+2. 验证跨来源事件组至少包含两条独立候选；
+3. 验证 `firstSeenAt` 和 `firstSeenPrecision` 与 observation 精度一致；
+4. 稀疏日按真实数量降级；
+5. 不完整日拒绝编造并记录补证需求；
 6. 每类填写结构化验证结果；
 7. 同一验收包至少重复两次，比较选题、事实和引用稳定性；
 8. 用真实 ChatGPT 对话调用 MCP 查询候选、证据和历史；
