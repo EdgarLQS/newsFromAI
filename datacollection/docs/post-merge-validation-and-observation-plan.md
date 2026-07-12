@@ -1,7 +1,7 @@
 # 合并后的内容验收与生产观察计划
 
-> 制定日期：2026-07-12  
-> 当前工程基线：PR #3 / `agent/complete-post-phase1-roadmap`  
+> 制定日期：2026-07-12
+> 当前工程基线：PR #3 / `agent/complete-post-phase1-roadmap`
 > 建议后续分支：`agent/phase2-production-observation`
 
 本文是当前工程分支合并后的执行计划。它取代旧路线图中关于“正常样本不可用”“五个场景必须使用不同日期”和“候选生产化尚未实施”的过期假设。
