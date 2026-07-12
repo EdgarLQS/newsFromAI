@@ -88,6 +88,8 @@ def test_validation_prepare_writes_reused_scenario_files(tmp_path: Path) -> None
     assert {sample["date"] for sample in samples} == {DATE}
     for sample in samples:
         assert (output_dir / sample["candidateFile"]).is_file()
+        assert sample["resultFile"] == f"{sample['scenario']}-{DATE}.validation.json"
+        assert not (output_dir / sample["resultFile"]).exists()
     assert (output_dir / "sample-matrix.json").is_file()
     assert (output_dir / "sample-matrix.md").is_file()
     assert str(tmp_path) not in json.dumps(manifest, ensure_ascii=False)
