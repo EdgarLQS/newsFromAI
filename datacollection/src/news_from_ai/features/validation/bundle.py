@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from news_from_ai.features.candidates import build_candidate_export
-from news_from_ai.features.validation.samples import (
+from news_from_ai.features.validation.recommendations import (
     SampleMatrix,
     build_sample_matrix,
     render_sample_matrix_markdown,
