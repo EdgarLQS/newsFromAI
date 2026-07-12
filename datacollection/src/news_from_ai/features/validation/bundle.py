@@ -62,12 +62,14 @@ def prepare_validation_bundle(
         business_date = recommendation.metrics.date
         export_result = build_candidate_export(date_paths(business_date, root_path))
         filename = f"{recommendation.scenario}-{business_date}.candidates.json"
+        result_filename = f"{recommendation.scenario}-{business_date}.validation.json"
         write_json_atomic(target / filename, export_result.payload)
         written.append(filename)
         samples.append({
             "scenario": recommendation.scenario,
             "date": business_date,
             "candidateFile": filename,
+            "resultFile": result_filename,
             "candidateCount": len(export_result.payload.get("candidates", [])),
             "warnings": list(export_result.warnings),
             "reviewStatus": "pending",
