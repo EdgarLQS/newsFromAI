@@ -10,7 +10,7 @@ candidate.json
 
 news_store.db
   -> NewsItem 稳定 id、标题、URL、来源、正文、作者、标签、证据
-  -> news_observations 首次出现和最新热度
+  -> news_observations 精确观察时间和最新热度
 ```
 
 优先级：主库事实优先，候选文件只补成员关系和缺失兼容字段。`display_title`、`display_summary`、本地评分、PPT 内容和 synthesis 均为派生结果，不得覆盖候选事实。
@@ -24,7 +24,7 @@ news_store.db
 - 测试保证运行时与公开 Schema 完全一致；
 - 未来版本拒绝读取，不静默降级；
 - 早期 v1 可缺少新增的可观测字段，兼容至少一个版本周期；
-- 新导出始终生成 `stats`、`candidateRef`、`idScope` 和 `match`；
+- 新导出始终生成 `stats`、`candidateRef`、`idScope`、`match` 和 `firstSeenPrecision`；
 - 运行时额外验证 `firstSeenAt <= generatedAt`，防止历史重放出现未来观察时间。
 
 ## 3. 批次字段
@@ -53,7 +53,8 @@ news_store.db
 | `url` | 带主机名的 http/https 原始 URL |
 | `source` | 主库来源名优先 |
 | `publishedAt` | UTC ISO 8601，可选 |
-| `firstSeenAt` | 必填，取不晚于批次生成时间的最早观察事实 |
+| `firstSeenAt` | 必填，取不晚于批次生成时间的最早有效观察事实 |
+| `firstSeenPrecision` | `datetime` 表示精确时间；`date` 表示历史数据只保存到日期 |
 | `sourceHeat` | 非负数，见 observation 规则 |
 | `comments` | 非负整数；兼容旧 `comment_count` / `num_comments`，统一输出此键 |
 | `summaryOriginal` | 原始摘要，最多 2000 字符 |
@@ -74,19 +75,24 @@ news_store.db
 
 数据库匹配不会改变候选成员关系，也不会写入数据库。
 
-## 6. observation 与历史重放规则
+## 6. observation、时间精度与历史重放
 
-同一新闻可能在多个 collection run 中被反复观察：
+同一新闻可能在多个 collection run 中被反复观察。候选历史库中的 `first_seen` 目前可能只有业务日期，而主库 observation 通常具有完整时分秒，因此不能简单把所有时间归一化后直接取最小值。
 
-- `firstSeenAt` 在有效的 observation、候选 `first_seen`、`NewsItem.observed_at`、创建时间和抓取时间中取最早 UTC 时间；
-- 如果没有任何有效观察时间，则回退到批次 `generatedAt`；
-- 如果数据库只包含晚于历史批次生成时间的观察，则将 `firstSeenAt` 截断到 `generatedAt` 并输出 warning；
-- 因此正式导出始终满足 `firstSeenAt <= generatedAt`；
-- `sourceHeat` 取时间最新且数值有效、非负的 observation；
-- observation 时间相同时按 `run_id` 排序，结果稳定；
-- 无有效 observation 热度时回退到 `NewsItem.source_heat`。
+正式规则：
 
-该规则只查询现有 `news_observations`，不增加表或迁移。
+1. 精确 observation、`NewsItem.observed_at`、创建时间和抓取时间属于 `datetime` 精度；
+2. 仅含 `YYYY-MM-DD` 的候选 `first_seen` 属于 `date` 精度；
+3. 同一自然日同时存在日期级事实和精确事实时，优先使用最早的精确事实；
+4. 日期级事实只有在其自然日早于所有精确事实时才优先；
+5. 没有精确事实时，使用最早日期并输出 UTC 零点，同时标记 `firstSeenPrecision=date`；
+6. 如果最终时间晚于历史批次 `generatedAt`，截断到 `generatedAt`、标记为 `datetime` 并输出 warning；
+7. 因此正式导出始终满足 `firstSeenAt <= generatedAt`；
+8. `sourceHeat` 取时间最新且数值有效、非负的 observation；
+9. observation 时间相同时按 `run_id` 排序，结果稳定；
+10. 无有效 observation 热度时回退到 `NewsItem.source_heat`。
+
+`firstSeenPrecision=date` 时，`firstSeenAt` 必须是对应日期的 UTC 零点。该规则只查询现有数据，不增加表或迁移。
 
 ## 7. 重复、来源族与证据
 
@@ -109,9 +115,17 @@ news_store.db
 
 `repeat_count` 只表示重复观察信号，不能单独证明跨来源同事件。ChatGPT 仍需结合标题、时间、原始 URL、证据和在线研究判断是否合并。误聚类时保留人工拆分记录。
 
-## 8. 验证矩阵重复指标
+## 8. 验证矩阵重复指标与日期复用
 
-历史样本矩阵只统计导出结果中至少包含两个独立来源族的候选。它不再直接以原始 `candidate.multi_sources` 的元素数量判断重复，因此 HN API 与 HN 抓取器别名不会产生假阳性。
+“多来源重复日”只有在导出结果中存在满足以下条件的事件组时才可推荐：
+
+- `duplicateGroupId` 以 `event-` 开头；
+- 同一事件组至少包含 2 条候选；
+- 事件组至少覆盖 2 个独立来源族。
+
+单条候选即使 `multiSources` 包含多个来源，也只能说明它被多个采集渠道观察过，不能单独作为跨媒体合并验收样本。
+
+同一个高质量日期可以同时承担“正常完整日”“高热 HN 日”和“多来源重复日”。场景标签是验收视角，不是互斥的数据分区；强制日期互斥会隐藏真实可用样本。
 
 ## 9. 确定性与安全
 
@@ -132,7 +146,7 @@ news-ai --root .. candidates export \
   --output ../output/chatgpt-candidates-2026-07-11.json
 ```
 
-CLI 在写文件或标准输出前执行隐私和正式 Schema 校验。历史日期可用同一命令重放。
+这里的 `2026-07-11` 是历史样本日期，不随当前执行日期改变。CLI 在写文件或标准输出前执行隐私和正式 Schema 校验，历史日期可用同一命令重放。
 
 ## 11. Legacy 兼容
 
