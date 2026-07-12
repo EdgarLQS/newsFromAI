@@ -137,6 +137,14 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                     "items": {"type": "string", "minLength": 1, "maxLength": 200},
                 },
                 "firstSeenAt": {"type": "string", "format": "date-time"},
+                "firstSeenPrecision": {
+                    "description": (
+                        "Whether firstSeenAt came from an exact timestamp or "
+                        "a date-only historical fact."
+                    ),
+                    "type": "string",
+                    "enum": ["date", "datetime"],
+                },
                 "evidence": {
                     "type": "array",
                     "maxItems": MAX_EVIDENCE,
@@ -193,6 +201,20 @@ def validate_candidate_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 issues.append({
                     "field": f"candidates.{index}.firstSeenAt",
                     "message": "firstSeenAt must not be later than generatedAt",
+                })
+            if (
+                first_seen_at is not None
+                and candidate.get("firstSeenPrecision") == "date"
+                and (
+                    first_seen_at.hour != 0
+                    or first_seen_at.minute != 0
+                    or first_seen_at.second != 0
+                    or first_seen_at.microsecond != 0
+                )
+            ):
+                issues.append({
+                    "field": f"candidates.{index}.firstSeenPrecision",
+                    "message": "date precision requires firstSeenAt at UTC midnight",
                 })
 
     return sorted(
