@@ -67,7 +67,7 @@ v6 包含五个场景、三个唯一业务日期：
 
 ## 4. 自动门禁
 
-最新 GitHub Actions run 186 已通过：
+最新 PR head 的自动门禁已通过：
 
 - changed-file whitespace validation；
 - Ruff；
@@ -75,7 +75,7 @@ v6 包含五个场景、三个唯一业务日期：
 - pytest；
 - Playwright browser acceptance tests。
 
-合并时应继续以 PR 最新 head 的检查结果为准。
+具体 run 编号以 GitHub PR Checks 中显示的最新成功运行记录为准。
 
 ## 5. 已知内容缺口
 
