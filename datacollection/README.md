@@ -14,6 +14,7 @@
 - 合并后计划：[`docs/post-merge-validation-and-observation-plan.md`](docs/post-merge-validation-and-observation-plan.md)
 - 候选契约：[`docs/candidate-contract.md`](docs/candidate-contract.md)
 - ChatGPT 验收方法：[`docs/chatgpt-validation.md`](docs/chatgpt-validation.md)
+- 版本历史：[`docs/history.md`](docs/history.md)
 
 ## 常用命令
 
