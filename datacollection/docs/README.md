@@ -19,7 +19,8 @@
 - [chatgpt-workflow.md](chatgpt-workflow.md)：ChatGPT Project/Skill 的研究、筛选和内容工作流。
 - [chatgpt-project-instructions.md](chatgpt-project-instructions.md)：可直接放入 ChatGPT Project 的固定指令。
 - [mcp-app.md](mcp-app.md)：只读 MCP/App 的配置、安全边界、工具和错误契约。
-- [chatgpt-validation.md](chatgpt-validation.md)：五类历史样本、验收包和结构化结果记录方法。
+- [chatgpt-validation.md](chatgpt-validation.md)：五类历史样本、验收包、结构化结果和重复执行记录方法。
+- [production-observation.md](production-observation.md)：生产日指标、确定性重放、观察周期和 MCP 对话验收方法。
 - [history.md](history.md)：版本结果、测试基线、关键决策和遗留风险。
 
 ## 历史计划
@@ -42,6 +43,8 @@ roadmap-implementation-status.md
 - `../examples/chatgpt-candidates.example.json`
 - `../examples/chatgpt-validation-result.schema.json`
 - `../examples/chatgpt-validation-result.example.json`
+- `../examples/production-observation.schema.json`
+- `../examples/mcp-dialogue-acceptance.schema.json`
 
 ChatGPT Skill 位于：
 
