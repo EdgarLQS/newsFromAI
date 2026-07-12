@@ -386,7 +386,11 @@ def validate_result_against_candidates(
     candidate_refs = selection.get("candidateRefs")
     source_urls = selection.get("sourceUrls")
     selected_refs: set[str] = set()
-    if all(isinstance(value, list) for value in (candidate_ids, candidate_refs, source_urls)):
+    if (
+        isinstance(candidate_ids, list)
+        and isinstance(candidate_refs, list)
+        and isinstance(source_urls, list)
+    ):
         for index, (candidate_id, candidate_ref, source_url) in enumerate(
             zip(candidate_ids, candidate_refs, source_urls, strict=False)
         ):
@@ -655,13 +659,13 @@ def summarize_validation_bundle(bundle_dir: str | Path) -> ValidationResultSumma
     for scenario in missing_scenarios:
         reasons.append(f"{scenario}: scenario is missing from manifest")
 
-    payload = {
+    summary_payload: dict[str, Any] = {
         "schemaVersion": "1.0",
         "bundle": bundle.name,
         "scenarios": scenario_rows,
         "gate": {"ready": not reasons, "reasons": reasons},
     }
-    return ValidationResultSummary(payload=payload, ready=not reasons)
+    return ValidationResultSummary(payload=summary_payload, ready=not reasons)
 
 
 def _schema_issues(payload: dict[str, Any]) -> list[dict[str, Any]]:
