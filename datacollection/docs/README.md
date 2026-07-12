@@ -4,6 +4,7 @@
 
 ## 当前入口
 
+- [README.md](README.md)：本目录说明和文档维护约定。
 - [product-boundary.md](product-boundary.md)：产品定位、冻结区域、重新开发和删除门禁。
 - [architecture.md](architecture.md)：当前系统结构、稳定契约、数据流和安全边界。
 - [roadmap-implementation-status.md](roadmap-implementation-status.md)：PR #3 的最终工程状态、v6 数据层结论和受阻阶段。
