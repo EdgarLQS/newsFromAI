@@ -8,6 +8,14 @@ from typing import Any
 
 from news_from_ai.cli import main as legacy_main
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
+from news_from_ai.features.observation import (
+    build_production_observation,
+    compare_candidate_replays,
+    read_source_run_metrics,
+    summarize_production_observations,
+    validate_mcp_acceptance,
+    validate_production_observation,
+)
 from news_from_ai.features.validation import (
     ValidationBundleError,
     build_sample_matrix,
@@ -20,7 +28,7 @@ from news_from_ai.features.validation import (
 from news_from_ai.storage.json_io import read_json, write_json_atomic, write_text_atomic
 from news_from_ai.storage.paths import date_paths
 
-_NEW_COMMANDS = {"candidates", "validation"}
+_NEW_COMMANDS = {"candidates", "validation", "observation"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,7 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     root = _parse_global_root(global_args, command=command)
     if command == "candidates":
         return _run_candidates(command_args, root=root)
-    return _run_validation(command_args, root=root)
+    if command == "validation":
+        return _run_validation(command_args, root=root)
+    return _run_observation(command_args, root=root)
 
 
 def _command_index(args: list[str]) -> int | None:
@@ -210,11 +220,7 @@ def _run_validation(args: list[str], *, root: str) -> int:
         comparison = compare_validation_results(first, second)
         _write_or_print_json(comparison, parsed.output)
         input_issues = comparison["inputIssues"]
-        valid_inputs = (
-            bool(comparison["sameInput"])
-            and not input_issues["first"]
-            and not input_issues["second"]
-        )
+        valid_inputs = bool(comparison["sameInput"]) and not input_issues["first"] and not input_issues["second"]
         return 0 if valid_inputs else 1
 
     matrix = build_sample_matrix(root)
@@ -236,6 +242,177 @@ def _run_validation(args: list[str], *, root: str) -> int:
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
+
+
+def _run_observation(args: list[str], *, root: str) -> int:
+    parser = argparse.ArgumentParser(prog="news-ai observation")
+    subparsers = parser.add_subparsers(dest="observation_command", required=True)
+
+    collect_parser = subparsers.add_parser(
+        "collect",
+        help="从候选、内容验收和运行状态生成只读生产观察记录",
+    )
+    collect_parser.add_argument("--date", required=True, help="业务日期，格式 YYYY-MM-DD")
+    collect_parser.add_argument("--candidate-file", default=None, help="候选导出 JSON")
+    collect_parser.add_argument("--validation-result", default=None, help="内容验收结果 JSON")
+    collect_parser.add_argument("--runtime-db", default=None, help="runtime_status.db；默认使用项目路径")
+    collect_parser.add_argument(
+        "--outcome",
+        choices=["success", "degraded", "external_failure", "product_failure"],
+        default="success",
+    )
+    collect_parser.add_argument("--external-reason", default=None, help="外部失败的安全说明")
+    collect_parser.add_argument("--warning", action="append", default=[], help="追加导出 warning")
+    collect_parser.add_argument("--output", required=True, help="观察记录输出 JSON")
+
+    replay_parser = subparsers.add_parser(
+        "replay",
+        help="比较两个候选导出的语义与字节稳定性",
+    )
+    replay_parser.add_argument("--first", required=True, help="第一次候选导出 JSON")
+    replay_parser.add_argument("--second", required=True, help="第二次候选导出 JSON")
+    replay_parser.add_argument("--output", default=None, help="重放比较报告")
+
+    summary_parser = subparsers.add_parser(
+        "summarize",
+        help="汇总生产观察记录并计算阶段 2 观察窗口门禁",
+    )
+    summary_parser.add_argument(
+        "--record",
+        action="append",
+        required=True,
+        help="观察记录 JSON，可重复传入",
+    )
+    summary_parser.add_argument("--output", default=None, help="观察汇总报告")
+
+    mcp_parser = subparsers.add_parser(
+        "check-mcp",
+        help="校验真实 ChatGPT MCP 对话验收记录",
+    )
+    mcp_parser.add_argument("--record", required=True, help="MCP 对话验收 JSON")
+    mcp_parser.add_argument("--output", default=None, help="验收检查报告")
+
+    parsed = parser.parse_args(args)
+
+    if parsed.observation_command == "collect":
+        candidate_payload: dict[str, Any] | None = None
+        if parsed.candidate_file:
+            candidate_payload, issue = _load_json_object(
+                Path(parsed.candidate_file),
+                label="candidate file",
+            )
+            if issue is not None:
+                _write_or_print_json({"valid": False, "issues": [issue]}, None)
+                return 1
+        elif parsed.outcome != "external_failure":
+            _write_or_print_json({
+                "valid": False,
+                "issues": [{
+                    "field": "candidateFile",
+                    "message": "candidate file is required unless outcome is external_failure",
+                }],
+            }, None)
+            return 1
+
+        validation_result: dict[str, Any] | None = None
+        if parsed.validation_result:
+            validation_result, issue = _load_json_object(
+                Path(parsed.validation_result),
+                label="validation result",
+            )
+            if issue is not None:
+                _write_or_print_json({"valid": False, "issues": [issue]}, None)
+                return 1
+            if candidate_payload is None:
+                _write_or_print_json({
+                    "valid": False,
+                    "issues": [{
+                        "field": "candidateFile",
+                        "message": "candidate file is required with validation result",
+                    }],
+                }, None)
+                return 1
+            result_issues = validate_result_against_candidates(
+                validation_result,
+                candidate_payload,
+            )
+            if result_issues:
+                _write_or_print_json({"valid": False, "issues": result_issues}, None)
+                return 1
+
+        runtime_db = Path(parsed.runtime_db) if parsed.runtime_db else date_paths(
+            parsed.date, root
+        ).runtime_db
+        sources, source_warnings = read_source_run_metrics(runtime_db, parsed.date)
+        warnings = [*parsed.warning, *source_warnings]
+        record = build_production_observation(
+            parsed.date,
+            candidate_payload=candidate_payload,
+            validation_result=validation_result,
+            sources=sources,
+            warnings=warnings,
+            outcome=parsed.outcome,
+            external_reason=parsed.external_reason,
+        )
+        issues = validate_production_observation(record)
+        if issues:
+            _write_or_print_json({"valid": False, "issues": issues}, None)
+            return 1
+        write_json_atomic(Path(parsed.output), record)
+        print(str(Path(parsed.output)))
+        return 0
+
+    if parsed.observation_command == "replay":
+        first_path = Path(parsed.first)
+        second_path = Path(parsed.second)
+        first, first_issue = _load_json_object(first_path, label="first candidate export")
+        second, second_issue = _load_json_object(second_path, label="second candidate export")
+        if first_issue is not None or second_issue is not None:
+            issues = [issue for issue in (first_issue, second_issue) if issue is not None]
+            _write_or_print_json({"validInputs": False, "issues": issues}, parsed.output)
+            return 1
+        try:
+            first_bytes = first_path.read_bytes()
+            second_bytes = second_path.read_bytes()
+        except OSError as exc:
+            _write_or_print_json({
+                "validInputs": False,
+                "issues": [{
+                    "field": "$",
+                    "message": f"candidate bytes cannot be read: {type(exc).__name__}",
+                }],
+            }, parsed.output)
+            return 1
+        comparison = compare_candidate_replays(
+            first,
+            second,
+            first_bytes=first_bytes,
+            second_bytes=second_bytes,
+        )
+        _write_or_print_json(comparison, parsed.output)
+        return 0 if comparison["passed"] else 1
+
+    if parsed.observation_command == "summarize":
+        records: list[dict[str, Any]] = []
+        load_issues: list[dict[str, str]] = []
+        for raw_path in parsed.record:
+            record, issue = _load_json_object(Path(raw_path), label="observation record")
+            if issue is not None:
+                load_issues.append(issue)
+            else:
+                records.append(record)
+        if load_issues:
+            _write_or_print_json({"validInputs": False, "issues": load_issues}, parsed.output)
+            return 1
+        summary = summarize_production_observations(records)
+        _write_or_print_json(summary, parsed.output)
+        return 0 if summary["ready"] else 1
+
+    record, issue = _load_json_object(Path(parsed.record), label="MCP acceptance record")
+    issues = [issue] if issue is not None else validate_mcp_acceptance(record)
+    report = {"valid": not issues, "issues": issues}
+    _write_or_print_json(report, parsed.output)
+    return 0 if not issues else 1
 
 
 def _candidate_path_for_result(
