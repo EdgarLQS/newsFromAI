@@ -4,16 +4,20 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from news_from_ai.cli import main as legacy_main
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.features.validation import (
     ValidationBundleError,
     build_sample_matrix,
+    compare_validation_results,
     prepare_validation_bundle,
     render_sample_matrix_markdown,
+    summarize_validation_bundle,
+    validate_result_against_candidates,
 )
-from news_from_ai.storage.json_io import write_json_atomic, write_text_atomic
+from news_from_ai.storage.json_io import read_json, write_json_atomic, write_text_atomic
 from news_from_ai.storage.paths import date_paths
 
 _NEW_COMMANDS = {"candidates", "validation"}
@@ -115,6 +119,34 @@ def _run_validation(args: list[str], *, root: str) -> int:
         help="生成五类历史样本的候选 JSON、矩阵和验收清单",
     )
     prepare_parser.add_argument("--output-dir", required=True, help="新的验收包输出目录")
+
+    check_parser = subparsers.add_parser(
+        "check-result",
+        help="校验单个结构化内容验收结果及候选引用",
+    )
+    check_parser.add_argument("--result", required=True, help="结构化验收结果 JSON")
+    check_parser.add_argument(
+        "--candidate-file",
+        default=None,
+        help="候选 JSON；不传时从结果 input.candidateFile 推断同目录文件",
+    )
+    check_parser.add_argument("--output", default=None, help="校验报告输出文件")
+
+    summary_parser = subparsers.add_parser(
+        "summarize",
+        help="汇总五场景内容验收并计算阶段 1 门禁",
+    )
+    summary_parser.add_argument("--bundle-dir", required=True, help="验收包目录")
+    summary_parser.add_argument("--output", default=None, help="汇总报告输出文件")
+
+    compare_parser = subparsers.add_parser(
+        "compare",
+        help="比较同一场景的两次内容验收结果",
+    )
+    compare_parser.add_argument("--first", required=True, help="第一次验收结果 JSON")
+    compare_parser.add_argument("--second", required=True, help="第二次验收结果 JSON")
+    compare_parser.add_argument("--output", default=None, help="差异报告输出文件")
+
     parsed = parser.parse_args(args)
 
     if parsed.validation_command == "prepare":
@@ -133,6 +165,57 @@ def _run_validation(args: list[str], *, root: str) -> int:
         }
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
+
+    if parsed.validation_command == "check-result":
+        result_path = Path(parsed.result)
+        result_payload, load_issue = _load_json_object(result_path, label="validation result")
+        if load_issue is not None:
+            report = {"valid": False, "issues": [load_issue]}
+            _write_or_print_json(report, parsed.output)
+            return 1
+        candidate_path = _candidate_path_for_result(
+            result_path,
+            result_payload,
+            explicit=parsed.candidate_file,
+        )
+        candidate_payload, candidate_issue = _load_json_object(
+            candidate_path,
+            label="candidate file",
+        )
+        issues = [candidate_issue] if candidate_issue is not None else validate_result_against_candidates(
+            result_payload,
+            candidate_payload,
+        )
+        report = {
+            "valid": not issues,
+            "resultFile": result_path.name,
+            "candidateFile": candidate_path.name,
+            "issues": issues,
+        }
+        _write_or_print_json(report, parsed.output)
+        return 0 if not issues else 1
+
+    if parsed.validation_command == "summarize":
+        summary = summarize_validation_bundle(parsed.bundle_dir)
+        _write_or_print_json(summary.payload, parsed.output)
+        return 0 if summary.ready else 1
+
+    if parsed.validation_command == "compare":
+        first, first_issue = _load_json_object(Path(parsed.first), label="first result")
+        second, second_issue = _load_json_object(Path(parsed.second), label="second result")
+        if first_issue is not None or second_issue is not None:
+            issues = [issue for issue in (first_issue, second_issue) if issue is not None]
+            _write_or_print_json({"validInputs": False, "issues": issues}, parsed.output)
+            return 1
+        comparison = compare_validation_results(first, second)
+        _write_or_print_json(comparison, parsed.output)
+        input_issues = comparison["inputIssues"]
+        valid_inputs = (
+            bool(comparison["sameInput"])
+            and not input_issues["first"]
+            and not input_issues["second"]
+        )
+        return 0 if valid_inputs else 1
 
     matrix = build_sample_matrix(root)
     if parsed.format == "markdown":
@@ -153,6 +236,45 @@ def _run_validation(args: list[str], *, root: str) -> int:
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
+
+
+def _candidate_path_for_result(
+    result_path: Path,
+    payload: dict[str, Any],
+    *,
+    explicit: str | None,
+) -> Path:
+    if explicit:
+        return Path(explicit)
+    input_data = payload.get("input")
+    filename = input_data.get("candidateFile") if isinstance(input_data, dict) else ""
+    return result_path.parent / str(filename or "missing-candidate-file.json")
+
+
+def _load_json_object(
+    path: Path,
+    *,
+    label: str,
+) -> tuple[dict[str, Any], dict[str, str] | None]:
+    try:
+        payload = read_json(path)
+    except (OSError, ValueError) as exc:
+        return {}, {
+            "field": "$",
+            "message": f"{label} cannot be read: {type(exc).__name__}",
+        }
+    if not isinstance(payload, dict):
+        return {}, {"field": "$", "message": f"{label} must be an object"}
+    return payload, None
+
+
+def _write_or_print_json(payload: dict[str, Any], output: str | None) -> None:
+    if output:
+        output_path = Path(output)
+        write_json_atomic(output_path, payload)
+        print(str(output_path))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
 def _print_candidate_error(exc: CandidateExportError) -> None:
