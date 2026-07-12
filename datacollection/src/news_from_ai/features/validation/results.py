@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -282,6 +282,15 @@ class ValidationResultSummary:
 def validate_validation_result(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Validate one result without reading its candidate batch."""
     issues = _schema_issues(payload)
+    input_data = payload.get("input")
+    if isinstance(input_data, dict):
+        candidate_file = input_data.get("candidateFile")
+        if isinstance(candidate_file, str) and not _is_safe_relative_file(candidate_file):
+            issues.append({
+                "field": "input.candidateFile",
+                "message": "must be a safe relative path",
+            })
+
     selection = payload.get("selection")
     if isinstance(selection, dict):
         final_count = selection.get("finalCount")
@@ -304,6 +313,15 @@ def validate_validation_result(payload: dict[str, Any]) -> list[dict[str, Any]]:
     scenario = payload.get("scenario")
     quality = payload.get("quality")
     outputs = payload.get("outputs")
+    if isinstance(outputs, dict):
+        for field in ("dailyBrief", "presentation"):
+            artifact = outputs.get(field)
+            if isinstance(artifact, str) and not _is_safe_relative_file(artifact):
+                issues.append({
+                    "field": f"outputs.{field}",
+                    "message": "must be a safe relative path",
+                })
+
     if status == "passed":
         if scenario in {"normal", "high_hn", "duplicate"}:
             final_count = selection.get("finalCount") if isinstance(selection, dict) else None
@@ -575,7 +593,19 @@ def summarize_validation_bundle(bundle_dir: str | Path) -> ValidationResultSumma
         }
         return ValidationResultSummary(payload=payload, ready=False)
 
-    manifest = read_json(manifest_path)
+    try:
+        manifest = read_json(manifest_path)
+    except (OSError, ValueError) as exc:
+        payload = {
+            "schemaVersion": "1.0",
+            "bundle": bundle.name,
+            "scenarios": [],
+            "gate": {
+                "ready": False,
+                "reasons": [f"validation manifest cannot be read: {type(exc).__name__}"],
+            },
+        }
+        return ValidationResultSummary(payload=payload, ready=False)
     samples = manifest.get("samples") if isinstance(manifest, dict) else None
     if not isinstance(samples, list):
         payload = {
@@ -598,8 +628,6 @@ def summarize_validation_bundle(bundle_dir: str | Path) -> ValidationResultSumma
         candidate_name = str(sample.get("candidateFile") or "")
         result_name = str(sample.get("resultFile") or f"{scenario}-{date}{RESULT_SUFFIX}")
         seen_scenarios.add(scenario)
-        result_path = bundle / result_name
-        candidate_path = bundle / candidate_name
         row: dict[str, Any] = {
             "scenario": scenario,
             "date": date,
@@ -609,6 +637,17 @@ def summarize_validation_bundle(bundle_dir: str | Path) -> ValidationResultSumma
             "valid": False,
             "issueCount": 0,
         }
+        if not _is_safe_relative_file(candidate_name) or not _is_safe_relative_file(result_name):
+            row["issues"] = [{
+                "field": "$",
+                "message": "manifest file names must be safe relative paths",
+            }]
+            row["issueCount"] = 1
+            reasons.append(f"{scenario}: manifest file name is unsafe")
+            scenario_rows.append(row)
+            continue
+        result_path = bundle / result_name
+        candidate_path = bundle / candidate_name
         if not result_path.is_file():
             row["issues"] = [{"field": "$", "message": "validation result is missing"}]
             row["issueCount"] = 1
@@ -631,11 +670,18 @@ def summarize_validation_bundle(bundle_dir: str | Path) -> ValidationResultSumma
         elif not candidate_path.is_file():
             result_issues = [{"field": "input.candidateFile", "message": "candidate file is missing"}]
         else:
-            candidate_payload = read_json(candidate_path)
-            if not isinstance(candidate_payload, dict):
-                result_issues = [{"field": "candidatePayload", "message": "must be an object"}]
+            try:
+                candidate_payload = read_json(candidate_path)
+            except (OSError, ValueError) as exc:
+                result_issues = [{
+                    "field": "candidatePayload",
+                    "message": f"cannot be read: {type(exc).__name__}",
+                }]
             else:
-                result_issues = validate_result_against_candidates(result, candidate_payload)
+                if not isinstance(candidate_payload, dict):
+                    result_issues = [{"field": "candidatePayload", "message": "must be an object"}]
+                else:
+                    result_issues = validate_result_against_candidates(result, candidate_payload)
         row["status"] = result.get("status") if isinstance(result, dict) else "invalid"
         row["valid"] = not result_issues
         row["issueCount"] = len(result_issues)
@@ -712,6 +758,20 @@ def _string_set(payload: dict[str, Any], first: str, second: str) -> set[str]:
     if not isinstance(value, list):
         return set()
     return {str(item) for item in value}
+
+
+def _is_safe_relative_file(value: str) -> bool:
+    text = value.strip()
+    if not text:
+        return False
+    normalized = text.replace("\\", "/")
+    posix_path = PurePosixPath(normalized)
+    windows_path = PureWindowsPath(text)
+    return (
+        not posix_path.is_absolute()
+        and not windows_path.is_absolute()
+        and ".." not in posix_path.parts
+    )
 
 
 def _sorted_issues(issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
