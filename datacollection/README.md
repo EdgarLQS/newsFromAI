@@ -23,8 +23,11 @@ python -m pip install -e ".[dev]"
 news-ai --root .. serve --date 2026-07-11
 news-ai --root .. candidates export --date 2026-07-11
 news-ai --root .. validation samples
-news-ai --root .. validation prepare --output-dir ../output/chatgpt-validation/run-2026-07-11
+news-ai --root .. validation prepare \
+  --output-dir ../output/chatgpt-validation/run-2026-07-12-v6
 ```
+
+`--date 2026-07-11` 表示可重放的历史业务样本；`run-2026-07-12-v6` 中的日期表示本轮验收包生成日期。
 
 旧 JSON 迁移入口仍为 `news-ai storage migrate-json`；在 monorepo 中应显式指定父层根目录：
 
