@@ -86,3 +86,21 @@ transport=stdio
 ## 6. 验收矩阵
 
 必须覆盖：正常查询、空数据、非法日期、超大 limit、数据库不存在、数据库锁定、损坏数据库、不完整字段、旧数据库位置、SQL 注入样式输入、秘密与绝对路径泄露、查询前后数据库 hash 不变。
+
+真实 ChatGPT 对话验收使用：
+
+```text
+../examples/mcp-dialogue-acceptance.schema.json
+```
+
+每份记录至少包含 10 次代表性调用，六个结构化工具必须全部出现；正常查询、空数据、非法日期、非法 ID、数据库锁和数据库缺失属于强制场景。只记录工具名、场景、结构稳定性、参数上限和安全错误检查结果，不保存完整响应或本地配置。
+
+查询前后分别计算 `dbstore/news_store.db` 的 SHA-256，并将结果写入 `databaseHashBefore` 和 `databaseHashAfter`。校验命令：
+
+```bash
+news-ai observation check-mcp \
+  --record ../output/mcp-acceptance/session-1.json \
+  --output ../output/mcp-acceptance/session-1-check.json
+```
+
+数据库 hash 变化、结构化工具覆盖不足、代表场景缺失、参数上限未验证或错误泄露检查未通过时，命令返回非零退出码。完整执行方法见 [`production-observation.md`](production-observation.md)。
