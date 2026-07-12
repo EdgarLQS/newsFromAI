@@ -1,7 +1,7 @@
 # 路线图实施状态
 
-> 更新日期：2026-07-12  
-> 实施分支：`agent/complete-post-phase1-roadmap`  
+> 更新日期：2026-07-12
+> 实施分支：`agent/complete-post-phase1-roadmap`
 > Draft PR：#3
 
 本文记录当前分支的最终工程状态。它区分“工程和数据层已通过”与“ChatGPT 内容和产品门禁已通过”，避免在真实内容验收完成前启动 UI、legacy 或数据库收缩。
