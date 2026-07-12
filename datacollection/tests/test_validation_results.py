@@ -123,6 +123,21 @@ def test_public_schema_matches_runtime_schema() -> None:
     assert public_schema == VALIDATION_RESULT_SCHEMA
 
 
+def test_result_rejects_absolute_and_parent_artifact_paths() -> None:
+    result = _result_payload()
+    input_data = result["input"]
+    outputs = result["outputs"]
+    assert isinstance(input_data, dict)
+    assert isinstance(outputs, dict)
+    input_data["candidateFile"] = "../outside.candidates.json"
+    outputs["presentation"] = "C:\\private\\report.pptx"
+
+    issues = validate_validation_result(result)
+
+    assert any(issue["field"] == "input.candidateFile" for issue in issues)
+    assert any(issue["field"] == "outputs.presentation" for issue in issues)
+
+
 def test_result_schema_and_candidate_references_pass() -> None:
     result = _result_payload()
 
