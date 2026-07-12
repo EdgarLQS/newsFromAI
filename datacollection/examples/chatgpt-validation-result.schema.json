@@ -2,24 +2,38 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://news-from-ai.local/schemas/chatgpt-validation-result.v1.json",
   "title": "News From AI ChatGPT Validation Result",
+  "description": "Structured content-acceptance record for one scenario and one run.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
+    "runId",
     "scenario",
     "date",
     "status",
     "input",
     "selection",
-    "quality"
+    "quality",
+    "outputs"
   ],
   "properties": {
     "schemaVersion": {
       "const": "1.0"
     },
+    "runId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
     "scenario": {
       "type": "string",
-      "enum": ["normal", "high_hn", "duplicate", "sparse", "incomplete"]
+      "enum": [
+        "normal",
+        "high_hn",
+        "duplicate",
+        "sparse",
+        "incomplete"
+      ]
     },
     "date": {
       "type": "string",
@@ -27,12 +41,68 @@
     },
     "status": {
       "type": "string",
-      "enum": ["passed", "failed", "blocked"]
+      "enum": [
+        "passed",
+        "failed",
+        "blocked"
+      ]
+    },
+    "input": {
+      "$ref": "#/$defs/input"
+    },
+    "selection": {
+      "$ref": "#/$defs/selection"
+    },
+    "quality": {
+      "$ref": "#/$defs/quality"
+    },
+    "outputs": {
+      "$ref": "#/$defs/outputs"
+    }
+  },
+  "$defs": {
+    "httpUrl": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 2048,
+      "pattern": "^https?://"
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "candidateRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 420
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
     },
     "input": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["candidateFile", "candidateCount", "warnings"],
+      "required": [
+        "candidateFile",
+        "candidateCount",
+        "warnings"
+      ],
       "properties": {
         "candidateFile": {
           "type": "string",
@@ -54,10 +124,148 @@
         }
       }
     },
+    "supplementalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidateRef",
+        "type",
+        "url"
+      ],
+      "properties": {
+        "candidateRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 420
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "official",
+            "paper",
+            "repository",
+            "secondary"
+          ]
+        },
+        "url": {
+          "$ref": "#/$defs/httpUrl"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "excludedCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidateId",
+        "candidateRef",
+        "reasonCode",
+        "reason"
+      ],
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "candidateRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 420
+        },
+        "reasonCode": {
+          "type": "string",
+          "enum": [
+            "low_relevance",
+            "insufficient_evidence",
+            "duplicate_event",
+            "incomplete_content",
+            "unverifiable",
+            "other"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "mergedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventGroupId",
+        "primaryCandidateRef",
+        "candidateRefs",
+        "sourceFamilies",
+        "rationale"
+      ],
+      "properties": {
+        "eventGroupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "primaryCandidateRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 420
+        },
+        "candidateRefs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 420
+          }
+        },
+        "sourceFamilies": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
     "selection": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["finalCount", "candidateIds", "sourceUrls"],
+      "required": [
+        "finalCount",
+        "candidateIds",
+        "candidateRefs",
+        "sourceUrls",
+        "mergedEvents",
+        "excludedCandidates",
+        "supplementalEvidence"
+      ],
       "properties": {
         "finalCount": {
           "type": "integer",
@@ -74,14 +282,43 @@
             "maxLength": 200
           }
         },
-        "sourceUrls": {
+        "candidateRefs": {
           "type": "array",
           "maxItems": 10,
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^https?://",
-            "maxLength": 2048
+            "minLength": 3,
+            "maxLength": 420
+          }
+        },
+        "sourceUrls": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/httpUrl"
+          }
+        },
+        "mergedEvents": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/mergedEvent"
+          }
+        },
+        "excludedCandidates": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/excludedCandidate"
+          }
+        },
+        "supplementalEvidence": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/supplementalEvidence"
           }
         }
       }
@@ -93,28 +330,47 @@
         "manualRevision",
         "factIssues",
         "evidenceIssues",
+        "duplicateIssues",
+        "presentationIssues",
         "missingData",
         "localComparison"
       ],
       "properties": {
         "manualRevision": {
           "type": "string",
-          "enum": ["none", "minor", "major", "not_completed"]
+          "enum": [
+            "none",
+            "minor",
+            "major",
+            "not_completed"
+          ]
         },
         "factIssues": {
           "type": "array",
           "maxItems": 100,
           "items": {
-            "type": "string",
-            "maxLength": 1000
+            "$ref": "#/$defs/issue"
           }
         },
         "evidenceIssues": {
           "type": "array",
           "maxItems": 100,
           "items": {
-            "type": "string",
-            "maxLength": 1000
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "duplicateIssues": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "presentationIssues": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/issue"
           }
         },
         "missingData": {
@@ -127,21 +383,47 @@
         },
         "localComparison": {
           "type": "string",
-          "enum": ["better", "equivalent", "worse", "not_compared"]
+          "enum": [
+            "better",
+            "equivalent",
+            "worse",
+            "not_compared"
+          ]
         }
       }
     },
     "outputs": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "dailyBrief",
+        "presentation",
+        "notes"
+      ],
       "properties": {
         "dailyBrief": {
-          "type": "string",
-          "maxLength": 255
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "presentation": {
-          "type": "string",
-          "maxLength": 255
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "notes": {
           "type": "string",
