@@ -1,24 +1,16 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
+from news_from_ai.features.validation import samples as sample_rules
 from news_from_ai.features.validation.samples import (
     DateMetrics,
     SampleMatrix,
     SampleRecommendation,
-    _SCENARIO_ORDER,
-    _discover_candidate_dates,
-    _finite_number,
-    _flatten_candidates,
-    _is_hn_candidate,
-    _is_normal_candidate,
-    _issue_summary,
-    _normal_score,
-    _ratio,
-    _source_family,
     render_sample_matrix_markdown,
 )
 from news_from_ai.models.candidate import CandidateFile
@@ -30,7 +22,7 @@ def build_sample_matrix(root: str | Path) -> SampleMatrix:
     """Recommend validation scenarios with reusable dates and event-level duplicates."""
     root_path = Path(root).resolve()
     data_root = root_path / "output" / "datacollection"
-    discovered = _discover_candidate_dates(data_root)
+    discovered = sample_rules._discover_candidate_dates(data_root)
     metrics: list[DateMetrics] = []
     skipped: list[dict[str, str]] = []
 
@@ -50,7 +42,7 @@ def build_sample_matrix(root: str | Path) -> SampleMatrix:
             skipped.append({
                 "date": business_date,
                 "reason": "candidate_export_invalid",
-                "detail": _issue_summary(exc.issues),
+                "detail": sample_rules._issue_summary(exc.issues),
             })
         except (OSError, KeyError, TypeError, ValueError):
             skipped.append({
@@ -60,7 +52,9 @@ def build_sample_matrix(root: str | Path) -> SampleMatrix:
             })
 
     recommendation_map = _recommend(metrics)
-    recommendations = tuple(recommendation_map[name] for name in _SCENARIO_ORDER)
+    recommendations = tuple(
+        recommendation_map[name] for name in sample_rules._SCENARIO_ORDER
+    )
     return SampleMatrix(
         generated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         dates_scanned=len(discovered),
@@ -75,7 +69,7 @@ def _measure_date(
     payload: dict[str, Any],
     warnings: tuple[str, ...],
 ) -> DateMetrics:
-    candidates = _flatten_candidates(candidate_file)
+    candidates = sample_rules._flatten_candidates(candidate_file)
     exported = payload.get("candidates", [])
     if not isinstance(exported, list) or len(exported) != len(candidates):
         raise ValueError("candidate/export count mismatch")
@@ -107,9 +101,12 @@ def _measure_date(
         external_evidence_count += int(has_external_evidence)
         incomplete_count += int(not has_summary or not has_content or not matched)
 
-        if _is_hn_candidate(candidate):
+        if sample_rules._is_hn_candidate(candidate):
             hn_count += 1
-            max_hn_heat = max(max_hn_heat, _finite_number(item.get("sourceHeat")))
+            max_hn_heat = max(
+                max_hn_heat,
+                sample_rules._finite_number(item.get("sourceHeat")),
+            )
 
     duplicate_indexes = _event_duplicate_indexes(exported)
     duplicate_count = len(duplicate_indexes)
@@ -118,16 +115,19 @@ def _measure_date(
         date=candidate_file.date,
         candidate_count=count,
         database_available=database_available,
-        database_match_rate=_ratio(matched_count, count),
-        summary_coverage=_ratio(summary_count, count),
-        content_coverage=_ratio(content_count, count),
-        external_evidence_coverage=_ratio(external_evidence_count, count),
+        database_match_rate=sample_rules._ratio(matched_count, count),
+        summary_coverage=sample_rules._ratio(summary_count, count),
+        content_coverage=sample_rules._ratio(content_count, count),
+        external_evidence_coverage=sample_rules._ratio(
+            external_evidence_count,
+            count,
+        ),
         hn_count=hn_count,
         max_hn_heat=max_hn_heat,
         duplicate_count=duplicate_count,
-        duplicate_ratio=_ratio(duplicate_count, count),
+        duplicate_ratio=sample_rules._ratio(duplicate_count, count),
         incomplete_count=incomplete_count,
-        incomplete_ratio=_ratio(incomplete_count, count),
+        incomplete_ratio=sample_rules._ratio(incomplete_count, count),
         warning_count=len(warnings),
     )
 
@@ -163,7 +163,7 @@ def _source_families(value: Any) -> set[str]:
         return set()
     return {
         family
-        for family in (_source_family(item) for item in value)
+        for family in (sample_rules._source_family(item) for item in value)
         if family
     }
 
@@ -249,8 +249,8 @@ def _recommend(metrics: list[DateMetrics]) -> dict[str, SampleRecommendation]:
     selected["normal"] = _pick(
         "normal",
         metrics,
-        predicate=_is_normal_candidate,
-        key=lambda item: (_normal_score(item), item.date),
+        predicate=sample_rules._is_normal_candidate,
+        key=lambda item: (sample_rules._normal_score(item), item.date),
         reason=lambda item: (
             f"候选 {item.candidate_count} 条，数据库匹配率 "
             f"{item.database_match_rate:.0%}，正文覆盖率 "
