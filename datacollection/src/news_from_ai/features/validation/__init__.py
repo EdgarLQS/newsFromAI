@@ -3,6 +3,11 @@ from news_from_ai.features.validation.bundle import (
     ValidationBundleResult,
     prepare_validation_bundle,
 )
+from news_from_ai.features.validation.recommendations import (
+    SampleMatrix,
+    build_sample_matrix,
+    render_sample_matrix_markdown,
+)
 from news_from_ai.features.validation.results import (
     RESULT_SUFFIX,
     VALIDATION_RESULT_SCHEMA,
@@ -11,11 +16,6 @@ from news_from_ai.features.validation.results import (
     summarize_validation_bundle,
     validate_result_against_candidates,
     validate_validation_result,
-)
-from news_from_ai.features.validation.samples import (
-    SampleMatrix,
-    build_sample_matrix,
-    render_sample_matrix_markdown,
 )
 
 __all__ = [
