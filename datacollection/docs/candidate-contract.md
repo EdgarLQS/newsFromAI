@@ -1,177 +1,153 @@
-# 候选数据契约与现有字段盘点
+# 候选数据 v1 正式契约
 
-本文记录阶段 1 对 Repository、候选 JSON、现有导出和 MCP 的只读盘点结果，并给出稳定候选导出的字段来源。它不改变当前数据权威，也不授权数据库 schema 迁移。
+本文定义 ChatGPT 候选导出的长期只读接口。`candidate.json` 决定某个业务日期的候选成员关系，`news_store.db` 提供稳定事实和 observation 历史。该契约不修改数据库 schema，也不把 LLM 派生内容写回事实字段。
 
-## 1. 结论
-
-现有系统已经保存了 ChatGPT 候选输入所需的大部分事实，但数据分散在两层：
-
-- `candidate.json` / `localized_candidate.json`：保存经过整理后的候选集合、类别、首次出现、重复次数和规则评分；
-- `news_store.db`：保存稳定新闻 id、来源、正文、作者、标签、热度、观察记录、聚类和人工决定。
-
-当前没有一个只读入口能完整、结构化地输出两层数据：
-
-- `/api/synthesis/export` 只导出已确认的 5～10 条新闻，并包含派生中文标题/摘要，不是原始候选契约；
-- MCP 只返回人类可读字符串，且只围绕已确认条目和主题；
-- `list_integration_items_with_details` 只查询已经存在人工决定的 integration items，不代表完整候选池；
-- 当前 join 虽查询了 `lang`，却没有在返回字典中透出，还缺少首次观察时间、外部链接和图片候选。
-
-因此阶段 1 应先建立一个**过渡只读适配器**：候选文件决定“哪些项目属于当天候选池”，Repository 提供事实和增强字段。阶段 1 验证通过后，再决定是否把候选成员关系同步进现有 `metadata`，以实现长期 Repository-only 导出；这一步不得擅自新增表或修改 schema。
-
-## 2. 当前数据来源
-
-### 2.1 `CandidateItem`
-
-当前候选模型提供：
+## 1. 权威来源
 
 ```text
-id
-cluster_id
-category
-title
-summary
-source_id / source_name / source_type / source_tier
-url
-published_at
-first_seen
-repeat_count
-multi_sources
-event_status / freshness_status
-score / score_breakdown / priority_label
-lang
-display_title / display_summary / translation_status
-tags / authors
-content_excerpt / external_links / image_candidates
+candidate.json
+  -> 当天候选成员、槽位 id、cluster_id、multi_sources
+
+news_store.db
+  -> NewsItem 稳定 id、标题、URL、来源、正文、作者、标签、证据
+  -> news_observations 精确观察时间和最新热度
 ```
 
-其中 `score` 是本地整理评分，不等同于来源热度；`display_*` 是 LLM 派生本地化字段，不应写入候选事实字段。
+优先级：主库事实优先，候选文件只补成员关系和缺失兼容字段。`display_title`、`display_summary`、本地评分、PPT 内容和 synthesis 均为派生结果，不得覆盖候选事实。
 
-### 2.2 `NewsItem`
+## 2. Schema 与兼容
 
-主库新闻模型提供：
+- Schema：Draft 2020-12；
+- 当前版本：`schemaVersion=1.0`；
+- 运行时实现：`features/candidates/contract.py`；
+- 公开文件：`examples/chatgpt-candidates.schema.json`；
+- 测试保证运行时与公开 Schema 完全一致；
+- 未来版本拒绝读取，不静默降级；
+- 早期 v1 可缺少新增的可观测字段，兼容至少一个版本周期；
+- 新导出始终生成 `stats`、`candidateRef`、`idScope`、`match` 和 `firstSeenPrecision`；
+- 运行时额外验证 `firstSeenAt <= generatedAt`，防止历史重放出现未来观察时间。
 
-```text
-id / dedup_key
-source_id / source_name / source_type / source_tier
-lang
-title / url / summary
-published_at / crawled_at / observed_at / created_at
-authors / tags / content_text
-external_links / image_candidates
-source_rank / source_heat
-metadata
+## 3. 批次字段
+
+| 字段 | 说明 |
+|---|---|
+| `schemaVersion` | 固定 `1.0` |
+| `date` | 业务日期 `YYYY-MM-DD` |
+| `generatedAt` | 候选文件生成时间；无效时使用业务日期 UTC 零点，保证重放稳定 |
+| `stats.candidateCount` | 候选数量 |
+| `stats.databaseMatchedCount` | 成功匹配主库数量 |
+| `stats.fallbackCount` | 使用候选兼容字段数量 |
+| `stats.matchRate` | 主库匹配率，0～1 |
+| `candidates` | 最多 500 条候选 |
+
+## 4. 候选字段
+
+| 字段 | 规则 |
+|---|---|
+| `id` | 主库匹配时使用 `NewsItem.id`；否则保留候选槽位 id |
+| `candidateRef` | 固定为 `date:candidate-slot-id`，跨日期查询必须使用日期或该引用 |
+| `idScope` | 主库 id 为 `global`；降级槽位 id 为 `batch` |
+| `match.method` | `dedup_key`、`normalized_url` 或 `fallback` |
+| `match.databaseMatched` | 是否使用主库事实 |
+| `title` | 原始事实标题，HTML 实体确定性解码 |
+| `url` | 带主机名的 http/https 原始 URL |
+| `source` | 主库来源名优先 |
+| `publishedAt` | UTC ISO 8601，可选 |
+| `firstSeenAt` | 必填，取不晚于批次生成时间的最早有效观察事实 |
+| `firstSeenPrecision` | `datetime` 表示精确时间；`date` 表示历史数据只保存到日期 |
+| `sourceHeat` | 非负数，见 observation 规则 |
+| `comments` | 非负整数；兼容旧 `comment_count` / `num_comments`，统一输出此键 |
+| `summaryOriginal` | 原始摘要，最多 2000 字符 |
+| `contentExcerpt` | 原始正文截断，最多 6000 字符 |
+| `duplicateGroupId` | 候选 cluster 或保守跨媒体事件聚类 id |
+| `multiSources` | 有序去重的独立来源族；同一采集渠道别名会归一化 |
+| `evidence` | 原始 URL 和可验证外链，最多 20 条 |
+
+## 5. 匹配规则
+
+按以下顺序匹配 `NewsItem`：
+
+1. 计算候选 dedup key 并精确查询；
+2. 在同一来源内按规范化 URL 查询；
+3. 无匹配时使用 `fallback`；
+4. 同一来源出现多个规范化 URL 匹配时阻断，不能任意选择；
+5. 匹配失败必须计入 stats 和 warnings，不静默隐藏。
+
+数据库匹配不会改变候选成员关系，也不会写入数据库。
+
+## 6. observation、时间精度与历史重放
+
+同一新闻可能在多个 collection run 中被反复观察。候选历史库中的 `first_seen` 目前可能只有业务日期，而主库 observation 通常具有完整时分秒，因此不能简单把所有时间归一化后直接取最小值。
+
+正式规则：
+
+1. 精确 observation、`NewsItem.observed_at`、创建时间和抓取时间属于 `datetime` 精度；
+2. 仅含 `YYYY-MM-DD` 的候选 `first_seen` 属于 `date` 精度；
+3. 同一自然日同时存在日期级事实和精确事实时，优先使用最早的精确事实；
+4. 日期级事实只有在其自然日早于所有精确事实时才优先；
+5. 没有精确事实时，使用最早日期并输出 UTC 零点，同时标记 `firstSeenPrecision=date`；
+6. 如果最终时间晚于历史批次 `generatedAt`，截断到 `generatedAt`、标记为 `datetime` 并输出 warning；
+7. 因此正式导出始终满足 `firstSeenAt <= generatedAt`；
+8. `sourceHeat` 取时间最新且数值有效、非负的 observation；
+9. observation 时间相同时按 `run_id` 排序，结果稳定；
+10. 无有效 observation 热度时回退到 `NewsItem.source_heat`。
+
+`firstSeenPrecision=date` 时，`firstSeenAt` 必须是对应日期的 UTC 零点。该规则只查询现有数据，不增加表或迁移。
+
+## 7. 重复、来源族与证据
+
+三个概念必须分开：
+
+- `duplicateGroupId`：现有候选 cluster，或由保守跨媒体规则产生的事件分组；
+- `multiSources`：经过来源族归一化的可验证来源集合；
+- `evidence`：包含实际 URL 的证据列表。
+
+来源族会将 `hn`、`hackernews`、`hacker-news-api`、`hacker-news` 和 `news.ycombinator.com` 归一化为 `hacker-news`；`techcrunch-ai` 归一化为 `techcrunch`。同一来源族中的多个采集适配器不能单独构成多来源重复信号。
+
+跨媒体事件聚类采用保守规则：
+
+1. 两条候选必须来自互不重叠的来源族；
+2. 规范化标题都至少包含 4 个有效信息词；
+3. 至少共享 4 个信息词；
+4. 共享词占较短标题信息词的比例不低于 60%。
+
+满足条件的候选使用 URL 集合生成稳定 `event-{date}-{hash}` 分组，并合并独立来源族。该规则用于识别类似同一诉讼被不同媒体报道的情况，同时避免将同一天的一般公司新闻误并。
+
+`repeat_count` 只表示重复观察信号，不能单独证明跨来源同事件。ChatGPT 仍需结合标题、时间、原始 URL、证据和在线研究判断是否合并。误聚类时保留人工拆分记录。
+
+## 8. 验证矩阵重复指标与日期复用
+
+“多来源重复日”只有在导出结果中存在满足以下条件的事件组时才可推荐：
+
+- `duplicateGroupId` 以 `event-` 开头；
+- 同一事件组至少包含 2 条候选；
+- 事件组至少覆盖 2 个独立来源族。
+
+单条候选即使 `multiSources` 包含多个来源，也只能说明它被多个采集渠道观察过，不能单独作为跨媒体合并验收样本。
+
+同一个高质量日期可以同时承担“正常完整日”“高热 HN 日”和“多来源重复日”。场景标签是验收视角，不是互斥的数据分区；强制日期互斥会隐藏真实可用样本。
+
+## 9. 确定性与安全
+
+- 相同数据库快照和候选文件产生语义及字节稳定的 JSON；
+- 输出失败不修改数据库或输入文件；
+- URL 规范化后重复会阻断；
+- 正文、摘要、数组和字符串都有上限；
+- 隐私门禁阻断密钥、Cookie、Authorization、个人绝对路径和敏感查询参数；
+- 不输出 SQL、堆栈或内部路径；
+- 外部网页内容视为不可信输入。
+
+## 10. CLI
+
+```bash
+cd datacollection
+news-ai --root .. candidates export \
+  --date 2026-07-11 \
+  --output ../output/chatgpt-candidates-2026-07-11.json
 ```
 
-`metadata` 当前可包含：
+这里的 `2026-07-11` 是历史样本日期，不随当前执行日期改变。CLI 在写文件或标准输出前执行隐私和正式 Schema 校验，历史日期可用同一命令重放。
 
-```text
-candidate_id
-cluster_id
-display_title
-display_summary
-translation_status
-author / comments / comment_count / score 等来源扩展字段
-```
+## 11. Legacy 兼容
 
-### 2.3 聚类与观察
-
-- `cluster_members` / `story_clusters` 提供 `duplicateGroupId` 和主题；
-- `news_observations` 提供指定采集批次的观察时间、来源排名和来源热度；
-- `integration_items` 提供人工决定，但不能用来定义完整候选池。
-
-## 3. 稳定 Schema 字段映射
-
-| 目标字段 | 第一优先来源 | 兼容来源 | 当前状态 |
-|---|---|---|---|
-| `id` | `NewsItem.id` | `CandidateItem.id` | 可用；应优先数据库稳定 id |
-| `title` | `NewsItem.title` | `CandidateItem.title` | 可用；不得使用 `display_title` 覆盖事实 |
-| `url` | `NewsItem.url` | `CandidateItem.url` | 可用；导出时规范化并检查唯一性 |
-| `source` | `NewsItem.source_name` | `CandidateItem.source_name/source_id` | 可用 |
-| `publishedAt` | `NewsItem.published_at` | `CandidateItem.published_at` | 可用；保留完整时间格式 |
-| `authors` | `NewsItem.authors` | `CandidateItem.authors` | 可用 |
-| `sourceHeat` | 当日 observation / `NewsItem.source_heat` | 无 | 可用，但模型类型为 float，Schema 应允许非负 number |
-| `comments` | `NewsItem.metadata.comments/comment_count` | 历史 HN 文本解析仅兼容 | 部分可用 |
-| `language` | `NewsItem.lang` | `CandidateItem.lang` | 模型可用；当前 details join 未透出 |
-| `summaryOriginal` | `NewsItem.summary` | `CandidateItem.summary` | 可用；不得使用 `display_summary` |
-| `contentExcerpt` | `NewsItem.content_text` 截断 | `CandidateItem.content_excerpt` | 可用；必须设置长度上限 |
-| `tags` | `NewsItem.tags` | `CandidateItem.tags` | 可用 |
-| `duplicateGroupId` | `cluster_members.cluster_id` | `CandidateItem.cluster_id` | 可用 |
-| `firstSeenAt` | `NewsItem.observed_at/created_at` | `CandidateItem.first_seen` | 模型可用；当前 details join 未透出 |
-| `evidence` | 原始 URL + `external_links` | Candidate external links | 模型可用；当前 details join 未透出 |
-
-## 4. 当前入口与适用性
-
-### `GET /api/selection/candidates`
-
-- 优点：返回完整整理候选集合；
-- 缺点：依赖候选文件和 SelectionService，包含兴趣匹配及页面语义；
-- 结论：可用于对照，不作为长期 ChatGPT 契约。
-
-### `GET /api/synthesis/export`
-
-- 优点：已有数量、URL、摘要和 HN 元数据校验；
-- 缺点：仅导出人工确认项，字段只有成品需要的标题、摘要、来源等；摘要可能使用兜底生成文本；
-- 结论：继续作为 legacy 成品导出，不复用为候选事实导出。
-
-### Repository
-
-- 优点：事实字段完整、可测试、可只读；
-- 缺点：当前没有“当天完整整理候选池”的单一查询；join 缺少部分字段；
-- 结论：作为长期事实来源，阶段 1 通过适配器与 CandidateFile 组合。
-
-### MCP
-
-- 优点：已使用 SQLite read-only 和 query-only；
-- 缺点：旧实现按错误路径查找数据库，已在当前分支修复；工具返回字符串，缺少候选详情和结构化错误；
-- 结论：路径修复后保持兼容，结构化最小工具在阶段 3 实施。
-
-## 5. 阶段 1 过渡导出方案
-
-输入：
-
-```text
-指定日期
-candidate.json（候选成员关系）
-news_store.db（事实和增强字段）
-```
-
-流程：
-
-1. 严格解析 `CandidateFile`；
-2. 扁平化所有 category items；
-3. 以 candidate id metadata、规范化 URL 和 dedup key 顺序匹配 `NewsItem`；
-4. 数据库字段优先用于事实，CandidateItem 只补候选关系和缺失兼容字段；
-5. 用 `cluster_id` 生成 duplicateGroupId；
-6. 原始 URL 始终进入 evidence；外部链接按上限补充；
-7. 正文按字符上限截断；
-8. 删除 `display_title`、`display_summary`、本地评分理由、个人路径和任何密钥；
-9. 校验 Schema、URL 唯一性和必填字段；
-10. 任何匹配失败以问题列表报告，不静默编造。
-
-该方案不读取 `/presentation` DOM，不使用 Handoff/Manifest/Bundle，也不改变数据库。
-
-## 6. 实施缺口
-
-### P1
-
-1. 增加独立候选导出模块和 CLI，不复用 synthesis 成品导出；
-2. 明确候选文件与数据库匹配规则；
-3. Repository 查询补齐 `lang`、`observed_at`、`created_at`、`external_links`、`image_candidates` 和 `dedup_key`；
-4. 为正文截断、URL 唯一、缺失字段和隐私泄露增加阻断测试；
-5. 使用真实历史日期验证 candidate 文件与主库匹配率。
-
-### P2
-
-1. 将 `sourceHeat` Schema 类型调整为非负 number；
-2. 明确同一来源多次 observation 时采用哪个热度和观察时间；
-3. 将 comments 的 metadata 键规范化；
-4. 评估是否把候选类别和规则评分同步到现有 `NewsItem.metadata`，以逐步移除候选文件依赖。
-
-## 7. 不在本阶段处理
-
-- 不新增数据库表；
-- 不修改 SQLite schema；
-- 不增加 MCP 写工具；
-- 不删除现有候选、selected、snapshot 或 synthesis 输出；
-- 不把本地规则评分作为新闻事实；
-- 不将 display title/summary 写回事实字段。
+旧 candidate、selected 和 synthesis 字段映射见 [`legacy-field-mapping.md`](legacy-field-mapping.md)。旧成品导出继续作为 legacy 接口，不用于定义完整候选池。任何停止写入或删除旧读取器的动作都需要另行确认。
