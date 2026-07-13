@@ -117,6 +117,29 @@ def _persist_items(
         repo.close()
 
 
+def _cross_publisher_event(
+    business_date: str,
+    first: dict[str, object],
+    second: dict[str, object],
+) -> None:
+    first.update({
+        "title": "Apple sues OpenAI, accuses ex-employees of stealing trade secrets",
+        "source_id": "hacker-news-api",
+        "source_name": "Hacker News API",
+        "source_type": "hn",
+        "url": f"https://9to5mac.com/{business_date}/apple-sues-openai",
+        "multi_sources": ["hacker-news-api"],
+    })
+    second.update({
+        "title": "Apple sues OpenAI over alleged trade secret theft",
+        "source_id": "techcrunch-ai",
+        "source_name": "TechCrunch AI",
+        "source_type": "rss",
+        "url": f"https://techcrunch.com/{business_date}/apple-sues-openai",
+        "multi_sources": ["techcrunch-ai"],
+    })
+
+
 def _prepare_five_scenarios(root: Path) -> dict[str, str]:
     dates = {
         "normal": "2026-07-01",
@@ -140,17 +163,10 @@ def _prepare_five_scenarios(root: Path) -> dict[str, str]:
         for index in range(6)
     ]
     _write_candidate_file(root, dates["high_hn"], high_hn)
-    _persist_items(root, high_hn, source_heat=500)
+    _persist_items(root, high_hn[:-1], source_heat=500)
 
-    duplicate = [
-        _candidate(
-            dates["duplicate"],
-            index,
-            repeat_count=3 if index < 4 else 1,
-            multi_sources=["source-a", "source-b"] if index < 4 else None,
-        )
-        for index in range(6)
-    ]
+    duplicate = [_candidate(dates["duplicate"], index) for index in range(6)]
+    _cross_publisher_event(dates["duplicate"], duplicate[0], duplicate[1])
     _write_candidate_file(root, dates["duplicate"], duplicate)
     _persist_items(root, duplicate)
 
@@ -166,7 +182,7 @@ def _prepare_five_scenarios(root: Path) -> dict[str, str]:
     return dates
 
 
-def test_build_sample_matrix_recommends_five_distinct_scenarios(tmp_path: Path) -> None:
+def test_build_sample_matrix_recommends_five_scenarios(tmp_path: Path) -> None:
     expected = _prepare_five_scenarios(tmp_path)
 
     matrix = build_sample_matrix(tmp_path)
@@ -181,6 +197,7 @@ def test_build_sample_matrix_recommends_five_distinct_scenarios(tmp_path: Path) 
     assert recommendations["high_hn"].metrics.date == expected["high_hn"]
     assert recommendations["duplicate"].metrics is not None
     assert recommendations["duplicate"].metrics.date == expected["duplicate"]
+    assert recommendations["duplicate"].metrics.duplicate_count == 2
     assert recommendations["sparse"].metrics is not None
     assert recommendations["sparse"].metrics.date == expected["sparse"]
     assert recommendations["incomplete"].metrics is not None
@@ -194,12 +211,53 @@ def test_build_sample_matrix_recommends_five_distinct_scenarios(tmp_path: Path) 
     assert len(chosen_dates) == 5
 
 
+def test_same_date_can_cover_normal_high_hn_and_duplicate(tmp_path: Path) -> None:
+    business_date = "2026-07-11"
+    items = [
+        _candidate(
+            business_date,
+            index,
+            source_type="hn" if index == 0 else "rss",
+            source_id="hacker-news-api" if index == 0 else None,
+        )
+        for index in range(6)
+    ]
+    _cross_publisher_event(business_date, items[0], items[1])
+    _write_candidate_file(tmp_path, business_date, items)
+    _persist_items(tmp_path, items, source_heat=900)
+
+    matrix = build_sample_matrix(tmp_path)
+    recommendations = {item.scenario: item for item in matrix.recommendations}
+
+    assert recommendations["normal"].metrics is not None
+    assert recommendations["high_hn"].metrics is not None
+    assert recommendations["duplicate"].metrics is not None
+    assert recommendations["normal"].metrics.date == business_date
+    assert recommendations["high_hn"].metrics.date == business_date
+    assert recommendations["duplicate"].metrics.date == business_date
+
+
+def test_single_multi_source_candidate_is_not_a_duplicate_day(tmp_path: Path) -> None:
+    business_date = "2026-06-25"
+    items = [_candidate(business_date, index) for index in range(6)]
+    items[0]["multi_sources"] = ["hacker-news-api", "techcrunch-ai"]
+    _write_candidate_file(tmp_path, business_date, items)
+    _persist_items(tmp_path, items)
+
+    matrix = build_sample_matrix(tmp_path)
+    recommendations = {item.scenario: item for item in matrix.recommendations}
+
+    assert recommendations["duplicate"].status == "unavailable"
+    assert recommendations["duplicate"].metrics is None
+
+
 def test_empty_history_returns_unavailable_recommendations(tmp_path: Path) -> None:
     matrix = build_sample_matrix(tmp_path)
 
     assert matrix.dates_scanned == 0
     assert matrix.usable_dates == 0
     assert all(item.status == "unavailable" for item in matrix.recommendations)
+    assert all("占用" not in item.reason for item in matrix.recommendations)
 
 
 def test_invalid_candidate_file_is_skipped_without_exposing_path(tmp_path: Path) -> None:

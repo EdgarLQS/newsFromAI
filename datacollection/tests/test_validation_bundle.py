@@ -62,7 +62,7 @@ def _write_hn_candidate(root: Path) -> None:
     paths.candidate_json.write_text(json.dumps(payload), encoding="utf-8")
 
 
-def test_validation_prepare_writes_manifest_and_candidate_file(tmp_path: Path) -> None:
+def test_validation_prepare_writes_reused_scenario_files(tmp_path: Path) -> None:
     _write_hn_candidate(tmp_path)
     output_dir = tmp_path / "validation-output"
 
@@ -79,9 +79,17 @@ def test_validation_prepare_writes_manifest_and_candidate_file(tmp_path: Path) -
     manifest_path = output_dir / "validation-manifest.json"
     assert manifest_path.is_file()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert len(manifest["samples"]) == 1
-    candidate_name = manifest["samples"][0]["candidateFile"]
-    assert (output_dir / candidate_name).is_file()
+    samples = manifest["samples"]
+    assert {sample["scenario"] for sample in samples} == {
+        "high_hn",
+        "sparse",
+        "incomplete",
+    }
+    assert {sample["date"] for sample in samples} == {DATE}
+    for sample in samples:
+        assert (output_dir / sample["candidateFile"]).is_file()
+        assert sample["resultFile"] == f"{sample['scenario']}-{DATE}.validation.json"
+        assert not (output_dir / sample["resultFile"]).exists()
     assert (output_dir / "sample-matrix.json").is_file()
     assert (output_dir / "sample-matrix.md").is_file()
     assert str(tmp_path) not in json.dumps(manifest, ensure_ascii=False)

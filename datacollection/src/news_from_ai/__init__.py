@@ -1,9 +1,8 @@
-"""AI news daily workflow package (v0.29).
+"""News From AI deterministic data foundation.
 
-v0.29: SQLite unified database (news_store.db) as single source of truth for
-live report. Selection decisions bridge to DB in real-time. Background synthesis
-worker. Snapshot publishing on daily close. /presentation is the live report page.
+v0.30 keeps collection, normalization, SQLite history, evidence, candidate
+exports, and read-only tools in code while ChatGPT handles research, selection,
+summaries, reports, and presentation content.
 """
 
-__version__ = "0.29.0"
-
+__version__ = "0.30.0"
