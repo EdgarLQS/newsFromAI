@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import re
+import warnings
 from datetime import UTC, datetime
 from typing import Any
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning
 
 from news_from_ai.models.raw import RawItem
 
@@ -231,7 +232,9 @@ def _published_at(entry: dict[str, Any]) -> str | None:
 def _text(value: str) -> str:
     if not value:
         return ""
-    text = BeautifulSoup(str(value), "html.parser").get_text(" ", strip=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", MarkupResemblesLocatorWarning)
+        text = BeautifulSoup(str(value), "html.parser").get_text(" ", strip=True)
     return " ".join(text.split())
 
 

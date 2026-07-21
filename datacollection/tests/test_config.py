@@ -7,8 +7,20 @@ from news_from_ai.config.loader import ConfigError, load_config, validate_config
 
 def test_load_config_accepts_project_config() -> None:
     config = load_config("config.yaml")
-    assert config["acquisition"]["rss"]["feeds"][0]["id"] == "techcrunch-ai"
-    assert config["schedule"]["daily_time"] == "12:00"
+    assert config["acquisition"]["rss"]["feeds"][0]["id"] == "openai-news"
+
+
+def test_project_config_separates_automatic_and_manual_official_sources() -> None:
+    config = load_config("config.yaml")
+    feeds = config["acquisition"]["rss"]["feeds"]
+    official = [feed for feed in feeds if feed["tier"] == "core" and feed["enabled"]]
+    watchlist = config["acquisition"]["manual_watchlist"]
+    assert len(official) == 7
+    assert [source["id"] for source in watchlist] == [
+        "anthropic-news",
+        "mistral-news",
+        "microsoft-ai-updates",
+    ]
 
 
 def test_validate_config_rejects_invalid_tier() -> None:
@@ -26,50 +38,6 @@ def test_validate_config_rejects_invalid_tier() -> None:
                 ]
             }
         },
-        "curation": {"categories": [{"id": "llm", "name": "LLM", "keywords": []}]},
-    }
-    with pytest.raises(ConfigError):
-        validate_config(config)
-
-
-def test_validate_config_rejects_missing_category_keywords() -> None:
-    config = {
-        "acquisition": {
-            "rss": {
-                "feeds": [
-                    {
-                        "id": "ok",
-                        "name": "OK",
-                        "type": "rss",
-                        "tier": "core",
-                        "url": "https://example.com/rss",
-                    }
-                ]
-            }
-        },
-        "curation": {"categories": [{"id": "llm", "name": "LLM"}]},
-    }
-    with pytest.raises(ConfigError):
-        validate_config(config)
-
-
-def test_validate_config_rejects_invalid_schedule_time() -> None:
-    config = {
-        "acquisition": {
-            "rss": {
-                "feeds": [
-                    {
-                        "id": "ok",
-                        "name": "OK",
-                        "type": "rss",
-                        "tier": "core",
-                        "url": "https://example.com/rss",
-                    }
-                ]
-            }
-        },
-        "curation": {"categories": [{"id": "llm", "name": "LLM", "keywords": []}]},
-        "schedule": {"daily_time": "25:00"},
     }
     with pytest.raises(ConfigError):
         validate_config(config)

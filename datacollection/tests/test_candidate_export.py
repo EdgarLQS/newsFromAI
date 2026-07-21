@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from news_from_ai import dispatch
 from news_from_ai.features.candidates.export import (
     CandidateExportError,
     build_candidate_export,
@@ -197,37 +196,3 @@ def test_export_rejects_candidate_date_mismatch(tmp_path: Path) -> None:
         build_candidate_export(paths)
 
     assert any(issue["field"] == "date" for issue in exc_info.value.issues)
-
-
-def test_candidate_command_writes_json_file(tmp_path: Path) -> None:
-    _write_candidate_file(tmp_path, [_candidate_item()])
-    output = tmp_path / "exports" / "candidates.json"
-
-    exit_code = dispatch.main([
-        "--root",
-        str(tmp_path),
-        "candidates",
-        "export",
-        "--date",
-        DATE,
-        "--output",
-        str(output),
-    ])
-
-    assert exit_code == 0
-    payload = json.loads(output.read_text(encoding="utf-8"))
-    assert payload["schemaVersion"] == "1.0"
-    assert payload["candidates"][0]["id"] == "candidate-1"
-
-
-def test_dispatch_forwards_existing_commands_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
-    received: list[str] = []
-
-    def fake_legacy_main(args: list[str]) -> int:
-        received.extend(args)
-        return 7
-
-    monkeypatch.setattr(dispatch, "legacy_main", fake_legacy_main)
-
-    assert dispatch.main(["doctor"]) == 7
-    assert received == ["doctor"]

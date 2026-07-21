@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import warnings
+
+from bs4 import MarkupResemblesLocatorWarning
+
 from news_from_ai.acquisition.cleaner import clean_entry, clean_summary_text
 
 SOURCE = {
@@ -24,6 +28,19 @@ def test_clean_entry_handles_html_and_missing_published() -> None:
     assert item.title == "GPT-5 launches"
     assert item.summary == "Hello world"
     assert item.published_at == "2026-06-23T10:00:00Z"
+
+
+def test_clean_entry_suppresses_locator_warning_for_plain_text() -> None:
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        item = clean_entry(
+            {"title": "/news/releases/model.html", "link": "https://example.com"},
+            SOURCE,
+            crawled_at="2026-06-23T10:00:00Z",
+        )
+
+    assert item.title == "/news/releases/model.html"
+    assert not any(isinstance(entry.message, MarkupResemblesLocatorWarning) for entry in caught)
 
 
 def test_clean_entry_marks_missing_title() -> None:

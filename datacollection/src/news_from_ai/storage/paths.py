@@ -14,8 +14,12 @@ class DatePaths:
         return self.root / "output" / "datacollection" / f"data_{self.date}"
 
     @property
-    def output_dir(self) -> Path:
-        return self.root / "output" / "datacollection" / f"artifacts_{self.date}"
+    def editorial_dir(self) -> Path:
+        return self.editorial_root / self.date
+
+    @property
+    def editorial_root(self) -> Path:
+        return self.root / "output" / "editorial"
 
     @property
     def raw_json(self) -> Path:
@@ -24,97 +28,6 @@ class DatePaths:
     @property
     def candidate_json(self) -> Path:
         return self.data_dir / "candidate.json"
-
-    @property
-    def localized_candidate_json(self) -> Path:
-        return self.data_dir / "localized_candidate.json"
-
-    @property
-    def selection_html(self) -> Path:
-        return self.output_dir / "selection.html"
-
-    @property
-    def selected_json(self) -> Path:
-        return self.output_dir / "selected.json"
-
-    @property
-    def ppt_html(self) -> Path:
-        return self.output_dir / "ppt.html"
-
-    @property
-    def script_md(self) -> Path:
-        return self.output_dir / "script.md"
-
-    @property
-    def script_parts_json(self) -> Path:
-        return self.output_dir / "script_parts.json"
-
-    @property
-    def audio_dir(self) -> Path:
-        return self.output_dir / "audio"
-
-    @property
-    def audio_manifest_json(self) -> Path:
-        return self.output_dir / "audio_manifest.json"
-
-    @property
-    def audio_mp3(self) -> Path:
-        return self.output_dir / "audio.mp3"
-
-    @property
-    def ppt_project_dir(self) -> Path:
-        return self.output_dir / "ppt-project"
-
-    @property
-    def production_state_json(self) -> Path:
-        return self.output_dir / "production_state.json"
-
-    @property
-    def event_translations_json(self) -> Path:
-        return self.output_dir / "event_translations.json"
-
-    @property
-    def event_scripts_json(self) -> Path:
-        return self.output_dir / "event_scripts.json"
-
-    @property
-    def ppt_outline_json(self) -> Path:
-        return self.output_dir / "ppt_outline.json"
-
-    @property
-    def image_prompts_json(self) -> Path:
-        return self.output_dir / "image_prompts.json"
-
-    @property
-    def ppt_style_json(self) -> Path:
-        return self.output_dir / "ppt_style.json"
-
-    @property
-    def review_decisions_json(self) -> Path:
-        return self.output_dir / "review_decisions.json"
-
-    @property
-    def synthesis_pack_json(self) -> Path:
-        return self.output_dir / "synthesis_pack.json"
-
-    @property
-    def topic_index_json(self) -> Path:
-        return self.output_dir / "topic_index.json"
-
-    @property
-    def evidence_index_json(self) -> Path:
-        return self.output_dir / "evidence_index.json"
-
-    @property
-    def synthesis_state_json(self) -> Path:
-        return self.output_dir / "synthesis_state.json"
-
-    def audio_part_path(self, slide: int) -> Path:
-        return self.audio_dir / f"part_{slide:03d}.mp3"
-
-    @property
-    def trend_index_json(self) -> Path:
-        return self.output_dir / "trend_index.json"
 
     @property
     def runtime_db(self) -> Path:
@@ -129,26 +42,11 @@ class DatePaths:
         return self.root / "dbstore" / "story_clusters.db"
 
     @property
-    def translation_cache_db(self) -> Path:
-        return self.root / "dbstore" / "translation_cache.db"
-
-    @property
     def news_store_db(self) -> Path:
         return self.root / "dbstore" / "news_store.db"
 
-    @property
-    def logs_dir(self) -> Path:
-        return self.root / "output" / "datacollection" / "logs"
-
     def ensure_data_dir(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
-
-    def ensure_output_dir(self) -> None:
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-
-    def ensure_audio_dir(self) -> None:
-        self.audio_dir.mkdir(parents=True, exist_ok=True)
-
 
 def date_paths(date: str, root: str | Path = ".") -> DatePaths:
     return DatePaths(root=Path(root), date=date)

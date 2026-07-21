@@ -10,6 +10,7 @@ MAX_CANDIDATES = 500
 MAX_CONTENT_CHARS = 6000
 MAX_SUMMARY_CHARS = 2000
 MAX_EVIDENCE = 20
+MAX_PUBLICATION_HISTORY = 50
 
 _HTTP_URL_SCHEMA: dict[str, Any] = {
     "type": "string",
@@ -79,6 +80,17 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                 "databaseMatched": {"type": "boolean"},
             },
         },
+        "publication": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["date", "platform", "url", "publishedAt"],
+            "properties": {
+                "date": {"type": "string", "format": "date"},
+                "platform": {"type": "string", "minLength": 1, "maxLength": 100},
+                "url": {"$ref": "#/$defs/httpUrl"},
+                "publishedAt": {"type": "string", "format": "date-time"},
+            },
+        },
         "candidate": {
             "type": "object",
             "additionalProperties": False,
@@ -124,6 +136,12 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
+                },
+                "publicationHistory": {
+                    "description": "Prior manual publications for this event.",
+                    "type": "array",
+                    "maxItems": MAX_PUBLICATION_HISTORY,
+                    "items": {"$ref": "#/$defs/publication"},
                 },
                 "multiSources": {
                     "description": (

@@ -3,186 +3,94 @@ acquisition:
     enabled: true
     freshness_filter:
       enabled: true
-      max_age_days: 1
+      max_age_days: 2
     feeds:
-      - id: "techcrunch-ai"
-        name: "TechCrunch AI"
-        type: "rss"
-        tier: "core"
+      # 官方来源：正式内容必须回到这些原始发布核查。
+      - id: openai-news
+        name: OpenAI News
+        type: rss
+        tier: core
         enabled: true
-        url: "https://techcrunch.com/category/artificial-intelligence/feed/"
-        max_age_days: 1
-        lang: "en"
-      - id: "theverge-ai"
-        name: "The Verge AI"
-        type: "rss"
-        tier: "core"
+        url: https://openai.com/news/rss.xml
+        max_age_days: 2
+        lang: en
+      - id: google-blog
+        name: Google Blog
+        type: rss
+        tier: core
         enabled: true
-        url: "https://www.theverge.com/ai-artificial-intelligence/rss"
-        max_age_days: 1
-        lang: "en"
-      - id: "hacker-news"
-        name: "Hacker News"
-        type: "rss"
-        tier: "supplementary"
+        url: https://blog.google/rss/
+        max_age_days: 2
+        lang: en
+      - id: github-changelog
+        name: GitHub Changelog
+        type: rss
+        tier: core
         enabled: true
-        url: "https://hnrss.org/frontpage"
-        max_age_days: 1
-        lang: "en"
-      - id: "ruanyifeng"
-        name: "阮一峰的网络日志"
-        type: "rss"
-        tier: "supplementary"
+        url: https://github.blog/changelog/feed/
+        max_age_days: 2
+        lang: en
+      - id: hugging-face-blog
+        name: Hugging Face Blog
+        type: rss
+        tier: core
         enabled: true
-        url: "http://www.ruanyifeng.com/blog/atom.xml"
-        max_age_days: 3
-        lang: "zh"
-      # --- v0.5.1 后备 RSS 源（手动启用） ---
-      - id: "venturebeat-ai"
-        name: "VentureBeat AI"
-        type: "rss"
-        tier: "supplementary"
-        enabled: false
-        url: "https://venturebeat.com/category/ai/feed/"
+        url: https://huggingface.co/blog/feed.xml
+        max_age_days: 2
+        lang: en
+
+      - id: google-deepmind
+        name: Google DeepMind Blog
+        type: rss
+        tier: core
+        enabled: true
+        url: https://deepmind.google/blog/rss.xml
+        max_age_days: 2
+        lang: en
+      - id: nvidia-ai
+        name: NVIDIA AI Blog
+        type: rss
+        tier: core
+        enabled: true
+        url: https://blogs.nvidia.com/blog/category/deep-learning/feed/
+        max_age_days: 2
+        lang: en
+      - id: aws-machine-learning
+        name: AWS Machine Learning Blog
+        type: rss
+        tier: core
+        enabled: true
+        url: https://aws.amazon.com/blogs/machine-learning/feed/
+        max_age_days: 2
+        lang: en
+
+      # 社区来源只负责发现线索，不能单独作为正式内容依据。
+      - id: hacker-news
+        name: Hacker News
+        type: rss
+        tier: supplementary
+        enabled: true
+        url: https://hnrss.org/frontpage
         max_age_days: 1
-        lang: "en"
-      - id: "mit-tech-review-ai"
-        name: "MIT Technology Review AI"
-        type: "rss"
-        tier: "supplementary"
-        enabled: false
-        url: "https://www.technologyreview.com/topic/artificial-intelligence/feed"
-        max_age_days: 1
-        lang: "en"
-      - id: "ars-technica-ai"
-        name: "Ars Technica AI"
-        type: "rss"
-        tier: "supplementary"
-        enabled: false
-        url: "https://arstechnica.com/ai/feed/"
-        max_age_days: 1
-        lang: "en"
-      - id: "jiqizhixin"
-        name: "机器之心"
-        type: "web"
-        tier: "temporary"
-        enabled: false
-        url: "https://www.jiqizhixin.com/"
-        parse_method: "article_list"
-        lang: "zh"
-      - id: "liangziwei"
-        name: "量子位"
-        type: "web"
-        tier: "temporary"
-        enabled: false
-        url: "https://www.qbitai.com/"
-        parse_method: "article_list"
-        lang: "zh"
+        lang: en
   api:
-    enabled: true
-    sources:
-      - id: "hacker-news-api"
-        name: "Hacker News API"
-        type: "api"
-        tier: "core"
-        enabled: true
-        lang: "en"
-        max_items: 30
+    enabled: false
+    sources: []
 
-curation:
-  cluster_exclusions:
-    - pair: ["谷歌", "广告"]
-    - pair: ["OpenAI", "融资"]
-  categories:
-    - id: "llm"
-      name: "大模型新发布"
-      description: "LLM 发布、升级、开源"
-      keywords: ["GPT", "Gemini", "Llama", "Claude", "大模型", "LLM", "模型", "benchmark", "inference", "OpenAI", "Anthropic", "DeepMind", "xAI", "Mistral", "Perplexity", "reasoning", "multimodal", "voice model", "image model"]
-      order: 1
-    - id: "application"
-      name: "AI 应用落地"
-      description: "AI 产品发布、功能更新"
-      keywords: ["Copilot", "Agent", "应用", "工具", "产品", "上线", "agent", "assistant", "workflow", "AI coding", "AI search", "AI agent", "RAG", "fine-tuning", "微调"]
-      order: 2
-    - id: "industry"
-      name: "行业动态"
-      description: "融资、政策、市场趋势"
-      keywords: ["融资", "政策", "监管", "收购", "投资", "市场份额", "市场规模", "商业化", "收入", "regulation", "funding", "acquisition", "chip", "robotics", "IPO", "valuation", "AI safety", "alignment", "开源模型"]
-      order: 3
-    - id: "standalone"
-      name: "[特别推荐]"
-      description: "精选独立话题，独立展示"
-      keywords: ["特别推荐"]
-      order: 99
-  scoring:
-    tier:
-      core: 1
-      supplementary: 0
-      temporary: -2
-    event:
-      new_event: 3
-      ongoing_update: 1
-      repeated: -1
-      stale: -3
-    multi_source:
-      two: 2
-      three_or_more: 3
-    freshness:
-      fresh: 1
-      today: 0
-      yesterday: -1
-      older: -2
-  limits:
-    max_items_per_category: 8
-    max_total_items: 30
-  # v0.3: 语言平衡配置
-  language_balance:
-    enabled: true
-    target_en_ratio: 0.5  # 英文目标比例
-    tolerance: 0.1        # 允许偏差范围
+  # 没有稳定 RSS 的官方页面。prepare 不抓取这些页面，而是在编辑包中提醒人工核查。
+  manual_watchlist:
+    - id: anthropic-news
+      name: Anthropic Newsroom
+      url: https://www.anthropic.com/news
+      note: 检查模型、Claude 产品和重要政策更新
+    - id: mistral-news
+      name: Mistral Latest News
+      url: https://mistral.ai/news/
+      note: 检查模型、开发工具和产品更新
+    - id: microsoft-ai-updates
+      name: Microsoft Foundry What's New
+      url: https://learn.microsoft.com/en-us/azure/ai-foundry/whats-new-ai-foundry
+      note: 检查 Microsoft Foundry、模型和智能体能力更新
 
-display:
-  region_order:
-    - llm
-    - application
-    - industry
-    - standalone
-  display_mode: "category"
-  max_items_per_category: 8
-  render_style: "slide"
-
-schedule:
-  daily_time: "12:00"
-
-# v0.3: LLM 中文化配置
-llm:
-  base_url: "https://api.siliconflow.cn/v1"  # OpenAI-compatible API 端点
-  model: "deepseek-ai/DeepSeek-V3.2"          # 模型名称
-  api_key_env: "NEWS_FROM_AI_LLM_API_KEY"     # 环境变量名（非 key 本身）
-  timeout: 30                                  # 请求超时（秒）
-  max_retries: 2                               # 失败重试次数
-  cache_ttl_days: 7                            # 翻译缓存过期（天）
-  daily_limit: 100                             # 每日翻译上限（真实 API 调用数）
-
-# v0.8: ppt-master 集成配置
-ppt_master:
-  root: "/Users/edgarlqs/Documents/GitHub/ppt-master"
-
-# v0.9: Agent Runner 配置（Claude Code CLI）
-agent_runner:
-  enabled: true
-  provider: "claude"
-  command: "/Users/edgarlqs/.nvm/versions/node/v24.14.1/bin/claude"
-  permission_mode: "acceptEdits"
-  model: null
-  max_runtime_minutes: 45
-
-# v0.6: TTS 语音合成配置
-tts:
-  enabled: true
-  base_url: "https://api.siliconflow.cn/v1"    # 复用 LLM base_url
-  model: "FunAudioLLM/CosyVoice2-0.5B"
-  voice: "FunAudioLLM/CosyVoice2-0.5B:alex"           # SiliconFlow CosyVoice2 声音 ID
-  api_key_env: "NEWS_FROM_AI_TTS_API_KEY"      # 环境变量名（可选，默认复用 LLM key）
-  timeout: 60                                   # 请求超时（秒）
-  max_retries: 2                                # 失败重试次数
+enrichment:
+  timeout: 20

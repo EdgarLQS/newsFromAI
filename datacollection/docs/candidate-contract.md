@@ -60,6 +60,7 @@ news_store.db
 | `summaryOriginal` | 原始摘要，最多 2000 字符 |
 | `contentExcerpt` | 原始正文截断，最多 6000 字符 |
 | `duplicateGroupId` | 候选 cluster 或保守跨媒体事件聚类 id |
+| `publicationHistory` | 可选；发布台账中同一 `duplicateGroupId`（无分组时为 `id`）的既往发布日期、平台、链接和发布时间；按台账录入顺序保留最后 50 条，只提示，不过滤候选 |
 | `multiSources` | 有序去重的独立来源族；同一采集渠道别名会归一化 |
 | `evidence` | 原始 URL 和可验证外链，最多 20 条 |
 

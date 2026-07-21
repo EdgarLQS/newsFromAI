@@ -617,7 +617,7 @@ def _comments_from_metadata(metadata: dict[str, Any]) -> tuple[int | None, str |
         if value in (None, "") or isinstance(value, bool):
             continue
         try:
-            number = int(value)
+            number = int(str(value))
         except (TypeError, ValueError):
             continue
         if number >= 0:

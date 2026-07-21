@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-import pytest
-
 from news_from_ai.enrichment.extractor import (
     _extract_meta,
     _merge_into_item,
@@ -380,21 +378,6 @@ class TestExtractMeta:
         meta = _extract_meta(soup)
         assert "tech" in meta["tags"]
         assert "startup" in meta["tags"]
-
-
-# ── CLI integration ──────────────────────────────────────────────────────────
-
-
-class TestEnrichCLI:
-    """Integration-ish tests for the enrich CLI command."""
-
-    def test_enrich_command_registered(self) -> None:
-        """The 'enrich' subcommand should be registered and not error."""
-        from news_from_ai.cli import main
-        # Just check that --help prints usage (argparse raises SystemExit(0))
-        with pytest.raises(SystemExit) as exc:
-            main(["--root", "/tmp", "enrich", "--help"])
-        assert exc.value.code == 0
 
 
 class TestEnrichConfig:

@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from news_from_ai import dispatch
 from news_from_ai.features.candidates import CandidateExportError, build_candidate_export
 from news_from_ai.storage.paths import date_paths
 
@@ -90,38 +89,3 @@ def test_safe_export_blocks_sensitive_url_query(tmp_path: Path) -> None:
         build_candidate_export(date_paths(DATE, tmp_path))
 
     assert any(issue["field"] == "privacy" for issue in exc_info.value.issues)
-
-
-def test_cli_does_not_write_output_when_privacy_gate_fails(tmp_path: Path) -> None:
-    _write_candidate(tmp_path, excerpt="Cookie=session-secret-value")
-    output = tmp_path / "candidate-export.json"
-
-    exit_code = dispatch.main([
-        "--root",
-        str(tmp_path),
-        "candidates",
-        "export",
-        "--date",
-        DATE,
-        "--output",
-        str(output),
-    ])
-
-    assert exit_code == 1
-    assert not output.exists()
-
-
-def test_dispatch_does_not_treat_global_option_value_as_command(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    received: list[str] = []
-
-    def fake_legacy_main(args: list[str]) -> int:
-        received.extend(args)
-        return 0
-
-    monkeypatch.setattr(dispatch, "legacy_main", fake_legacy_main)
-
-    args = ["--config", "candidates", "doctor"]
-    assert dispatch.main(args) == 0
-    assert received == args
