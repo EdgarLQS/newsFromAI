@@ -1,9 +1,0 @@
-[
-  {"slide": 1, "title": "开场", "text": "大家好，欢迎收听今日 AI 资讯速览。今天是 2026-06-24。今日精选 5 条 AI 资讯带给大家。", "est_s": 10},
-  {"slide": 2, "title": "OpenAI 发布 GPT-5", "text": "最新消息：OpenAI 发布 GPT-5。OpenAI 宣布推出具有前所未有推理能力的多模态模型。来自 TechCrunch AI。", "est_s": 15},
-  {"slide": 3, "title": "谷歌发布 Gemini Ultra", "text": "最新消息：谷歌发布 Gemini Ultra。Google DeepMind 发布 Gemini Ultra，称其在多项基准测试中超越 GPT-4。来自 The Verge AI。", "est_s": 16},
-  {"slide": 4, "title": "Meta 发布 LLaMA 4", "text": "最新消息：Meta 发布 LLaMA 4。Meta 开源了 LLaMA 4，一个 405B 参数模型，可供研究使用。来自 TechCrunch AI。", "est_s": 15},
-  {"slide": 5, "title": "苹果扩展设备端 AI 能力", "text": "最新消息：苹果扩展设备端 AI 能力。苹果宣布 iOS 20 将带来新的设备端 AI 功能，重点保护用户隐私。来自 MacRumors。", "est_s": 16},
-  {"slide": 6, "title": "Microsoft Copilot 获得实时视觉能力", "text": "事件进展：Microsoft Copilot 获得实时视觉能力。Microsoft 更新了 Copilot，增加了实时计算机视觉分析能力。来自 The Verge AI。", "est_s": 16},
-  {"slide": 7, "title": "结束语", "text": "以上就是今日 AI 资讯速览的全部内容，感谢收听，我们明天见。", "est_s": 8}
-]

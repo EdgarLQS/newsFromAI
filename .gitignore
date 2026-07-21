@@ -9,9 +9,6 @@ output/
 dbstore/*.db
 *.db
 
-# Windows 调度运行时生成的批处理文件
-run_daily.bat
-
 # Python 缓存
 __pycache__/
 *.pyc
@@ -20,9 +17,20 @@ __pycache__/
 .venv/
 venv/
 
-# Node / Playwright 本地运行产物
+# 本地依赖与测试产物
 node_modules/
 test-results/
+
+# 历史服务运行数据仍保留在本机，但不进入收缩后的 Git 主线
+logs/
+datacollection/logs/
+datatoppt/data/
+datatoppt/logs/
+ppttovideo/logs/
+
+# SQLite 临时日志
+dbstore/*.db-wal
+dbstore/*.db-shm
 
 # 编辑器
 .vscode/
@@ -41,20 +49,3 @@ workbuddy/
 
 # 本地配置覆盖（个人机器路径等）
 config.local.yaml
-
-# datatoppt 子项目运行时产物
-datatoppt/node_modules/
-datatoppt/data/jobs/
-datatoppt/work/
-datatoppt/outputs/
-datatoppt/*.log
-datatoppt/logs/
-
-# ppttovideo 子项目运行时产物
-ppttovideo/node_modules/
-ppttovideo/data/jobs/
-ppttovideo/*.log
-ppttovideo/logs/
-
-# 根目录运行时日志
-logs/

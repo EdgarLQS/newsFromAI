@@ -1,1 +1,0 @@
-"""MCP server module (v0.28 read-only MCP tools)."""
