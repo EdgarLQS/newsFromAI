@@ -18,14 +18,25 @@ def main(argv: list[str] | None = None) -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     prepare = subparsers.add_parser("prepare", help="生成今日 AI 资讯编辑包")
     prepare.add_argument("--date", required=True, help="日期，格式 YYYY-MM-DD")
+    prepare.add_argument(
+        "--refresh",
+        action="store_true",
+        help="忽略当日候选缓存并重新采集",
+    )
     args = parser.parse_args(argv)
 
     if args.command != "prepare":
         parser.error("未知命令")
-    return _prepare(args.root, args.config, args.date)
+    return _prepare(args.root, args.config, args.date, refresh=args.refresh)
 
 
-def _prepare(root: str, config_path: str, business_date: str) -> int:
+def _prepare(
+    root: str,
+    config_path: str,
+    business_date: str,
+    *,
+    refresh: bool = False,
+) -> int:
     paths = date_paths(business_date, root)
     resolved_config = _resolve_config(root, config_path)
     try:
@@ -36,7 +47,7 @@ def _prepare(root: str, config_path: str, business_date: str) -> int:
         print(json.dumps({"error": error}, ensure_ascii=False), file=sys.stderr)
         return 1
     try:
-        result = prepare_editorial_pack(paths, config)
+        result = prepare_editorial_pack(paths, config, refresh=refresh)
     except (CandidateExportError, ValueError) as exc:
         issues = getattr(exc, "issues", None)
         payload = {"error": str(exc)}

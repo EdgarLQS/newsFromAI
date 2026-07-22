@@ -20,6 +20,18 @@ uv run news-ai \
   prepare --date 2026-07-19
 ```
 
+同一天需要再次采集新内容时使用：
+
+```bash
+uv run news-ai \
+  --root .. \
+  --config config.yaml \
+  prepare --date 2026-07-19 --refresh
+```
+
+`--refresh` 会重新采集并更新当日编辑包，供外部的 Codex 自动任务在上午、
+下午和收盘前执行增量分析；未传该参数时仍稳定重放已有候选。
+
 输出：
 
 ```text

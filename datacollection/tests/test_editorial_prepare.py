@@ -171,6 +171,41 @@ def test_prepare_collects_when_daily_candidate_does_not_exist(
     }
 
 
+def test_prepare_refresh_recollects_an_existing_daily_candidate(
+    tmp_path: Path,
+    monkeypatch: Any,
+) -> None:
+    business_date = "2026-07-19"
+    _write_candidate_fixture(tmp_path, business_date)
+    feed = """<rss version="1.0"><channel><item>
+      <title>New afternoon model update</title>
+      <link>https://example.com/new-afternoon-update</link>
+      <description>A newly published official update.</description>
+      <pubDate>Sun, 19 Jul 2026 10:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+    article = "<html><article>A newly published official model update.</article></html>"
+
+    def fake_get(url: str, **_: Any) -> _Response:
+        if url == "https://example.com/new-afternoon-update":
+            return _Response(article, "text/html")
+        return _Response(feed, "application/rss+xml")
+
+    monkeypatch.setattr("requests.get", fake_get)
+    config = Path(__file__).parents[1] / "config.yaml"
+
+    result = main([
+        "--root", str(tmp_path), "--config", str(config),
+        "prepare", "--date", business_date, "--refresh",
+    ])
+
+    output = tmp_path / "output" / "editorial" / business_date / "candidates.json"
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert result == 0
+    assert {item["title"] for item in payload["candidates"]} == {
+        "New afternoon model update",
+    }
+
+
 def test_prepare_does_not_enrich_or_export_feed_history(
     tmp_path: Path,
     monkeypatch: Any,
