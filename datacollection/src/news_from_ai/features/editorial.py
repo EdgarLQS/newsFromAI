@@ -25,9 +25,11 @@ class EditorialPackResult:
 def prepare_editorial_pack(
     paths: DatePaths,
     config: dict[str, Any] | None = None,
+    *,
+    refresh: bool = False,
 ) -> EditorialPackResult:
     """Create the deterministic handoff files for an editorial session."""
-    if not paths.candidate_json.is_file():
+    if refresh or not paths.candidate_json.is_file():
         if config is None:
             raise ValueError("候选数据不存在，并且没有提供采集配置")
         build_candidate_pool(config, paths)
