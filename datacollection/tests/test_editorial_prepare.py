@@ -124,6 +124,34 @@ def test_prepare_writes_json_and_markdown_editorial_pack(
     assert feedback.read_text(encoding="utf-8").startswith("# 每周反馈")
 
 
+def test_prepare_exports_environment_variable_reference(
+    tmp_path: Path,
+) -> None:
+    business_date = "2026-07-19"
+    _write_candidate_fixture(tmp_path, business_date)
+    paths = date_paths(business_date, tmp_path)
+    candidate = json.loads(paths.candidate_json.read_text(encoding="utf-8"))
+    candidate["categories"]["llm"]["items"][0]["content_excerpt"] = (
+        'client = OpenAI(api_key=os.environ["AWS_BEARER_TOKEN_BEDROCK"])'
+    )
+    paths.candidate_json.write_text(json.dumps(candidate), encoding="utf-8")
+
+    result = main([
+        "--root",
+        str(tmp_path),
+        "--config",
+        str(Path(__file__).parents[1] / "config.yaml"),
+        "prepare",
+        "--date",
+        business_date,
+    ])
+
+    output = tmp_path / "output" / "editorial" / business_date / "candidates.json"
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert result == 0
+    assert payload["candidates"][0]["contentExcerpt"].startswith("client = OpenAI")
+
+
 def test_prepare_collects_when_daily_candidate_does_not_exist(
     tmp_path: Path,
     monkeypatch: Any,

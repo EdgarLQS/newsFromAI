@@ -9,9 +9,14 @@ _PERSONAL_PATH_PATTERNS = (
     re.compile(r"/home/[^/\s]+/"),
     re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+\\", re.IGNORECASE),
 )
+_SECRET_KEY_PATTERN = r"(?:api[_-]?key|access[_-]?token|authorization|cookie)"
 _SECRET_ASSIGNMENT_RE = re.compile(
-    r"(?i)\b(api[_-]?key|access[_-]?token|authorization|cookie)\b"
-    r"\s*[:=]\s*['\"]?[^\s'\"]{6,}"
+    rf"(?i)\b{_SECRET_KEY_PATTERN}\b\s*[:=]\s*['\"]?[^\s'\"]{{6,}}"
+)
+_SAFE_ENV_ASSIGNMENT_RE = re.compile(
+    rf"(?i)\b{_SECRET_KEY_PATTERN}\b\s*[:=]\s*"
+    r"os\.environ\[['\"][A-Za-z_][A-Za-z0-9_]*['\"]\]"
+    r"(?=[ \t]*(?:[,;)\]}#]|$)|\r?\n)"
 )
 _SENSITIVE_QUERY_KEYS = {
     "api_key",
@@ -36,7 +41,7 @@ def find_candidate_privacy_issues(payload: dict[str, Any]) -> list[dict[str, Any
                 "message": "导出内容包含个人绝对路径",
             })
             continue
-        if _SECRET_ASSIGNMENT_RE.search(value):
+        if _contains_secret_assignment(value):
             issues.append({
                 "field": "privacy",
                 "path": field_path,
@@ -70,6 +75,11 @@ def _walk_strings(value: Any, path: str = "$") -> list[tuple[str, str]]:
 
 def _contains_personal_path(value: str) -> bool:
     return any(pattern.search(value) for pattern in _PERSONAL_PATH_PATTERNS)
+
+
+def _contains_secret_assignment(value: str) -> bool:
+    without_safe_env_references = _SAFE_ENV_ASSIGNMENT_RE.sub("", value)
+    return _SECRET_ASSIGNMENT_RE.search(without_safe_env_references) is not None
 
 
 def _url_contains_sensitive_query(value: str) -> bool:
