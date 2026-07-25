@@ -65,6 +65,9 @@ def _write_candidate(root: Path, *, excerpt: str, url: str = "https://example.co
     [
         "Local file: /Users/edgar/private/.env",
         "API_KEY=super-secret-value",
+        "API_KEY=os.environ[actual-secret-value",
+        'API_KEY=os.environ["TOKEN"]-actual-secret-value',
+        'API_KEY=os.environ["TOKEN"] actual-secret-value',
         "Windows file: C:\\Users\\edgar\\private\\settings.json",
     ],
 )
@@ -89,3 +92,14 @@ def test_safe_export_blocks_sensitive_url_query(tmp_path: Path) -> None:
         build_candidate_export(date_paths(DATE, tmp_path))
 
     assert any(issue["field"] == "privacy" for issue in exc_info.value.issues)
+
+
+def test_safe_export_allows_environment_variable_reference(tmp_path: Path) -> None:
+    _write_candidate(
+        tmp_path,
+        excerpt='client = OpenAI(api_key=os.environ["AWS_BEARER_TOKEN_BEDROCK"])',
+    )
+
+    exported = build_candidate_export(date_paths(DATE, tmp_path))
+
+    assert exported.payload["candidates"][0]["contentExcerpt"].startswith("client = OpenAI")
