@@ -32,6 +32,14 @@ uv run news-ai \
 `--refresh` 会重新采集并更新当日编辑包，供外部的 Codex 自动任务在上午、
 下午和收盘前执行增量分析；未传该参数时仍稳定重放已有候选。
 
+也可以直接执行一键采集脚本：
+
+```bash
+./scripts/collect_ai_news.sh
+```
+
+脚本会按 Asia/Shanghai 自动选择 10:00、14:00 或 17:00 档位，设置本机代理并刷新当天候选；它不会生成分析文件、发布内容或修改 `publication-ledger.csv`。
+
 输出：
 
 ```text
