@@ -63,7 +63,10 @@ output/editorial/
 
 - Anthropic Newsroom；
 - Mistral Latest News；
-- Microsoft Foundry What's New。
+- Microsoft Foundry What's New；
+- Google Gemini API Changelog、Microsoft AI Blog、Meta AI Blog；
+- Cohere、Replicate、Ollama、Cursor、Vercel AI SDK、LangChain、LlamaIndex；
+- NVIDIA NIM 文档和 Hugging Face Models。
 
 Hacker News 只用于发现社区线索，不能单独作为正式内容依据。人工检查页不会被
 程序抓取，会作为链接和检查说明出现在每天的 `candidates.md` 中。
@@ -74,10 +77,12 @@ Hacker News 只用于发现社区线索，不能单独作为正式内容依据�
 
 1. 回到官方公告、产品文档或原始发布核查事实；
 2. 结合 `duplicateGroupId`、规范化官方 URL 和实际事件进行增量去重；
-3. 只选择会影响职场人或技术从业者近期工作方式、工具、成本或效率的变化；
-4. 每条说明发生了什么、影响谁、为什么重要、是否需要行动；
-5. 先生成分时分析和日终总结，没有重要内容时少选或不选；
-6. 只有作者明确要求后，才生成统一内容稿和 PPT、小红书双版面。
+3. 纳入新模型、新工具、API/平台、IDE 集成、开源项目和会影响职场人或技术从业者近期工作方式、工具、成本或效率的变化；
+4. 将结果分为主推、备选、观察三层，每天目标保留 8–12 条供人工终审，内容不足时少选；
+5. 每条说明发生了什么、影响谁、为什么重要、是否需要行动；观察项可明确写“暂时无需行动”，但必须有一手来源和跟踪价值；
+6. 平台更新可以进入三层，研究、开源项目、模型卡和重要安全事件可进入观察层，服务事故单列警告；媒体、Hacker News 和聚合站只作线索，正式事实必须回到官方来源；
+7. 先生成分时分析和日终总结，没有足够可靠内容时少选或不选；
+8. 只有作者明确要求后，才生成统一内容稿和 PPT、小红书双版面。
 
 默认同时制作 `16:9` PPT 和 6 页、`1242 × 1660` 的小红书图文。两套版面共用
 统一内容稿，在同一网页中分别适配宽屏和竖屏布局；最终导出可编辑 `.pptx` 和
