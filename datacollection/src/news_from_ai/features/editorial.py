@@ -116,11 +116,14 @@ def _render_candidate_markdown(
         lines.extend([
             "## 官方人工检查",
             "",
-            "以下官方页面没有稳定 RSS，请在定稿前人工检查近期更新：",
+            "以下官方页面或官方 X 账号不作为自动采集来源，请在定稿前人工检查近期更新：",
             "",
         ])
         for source in manual_watchlist:
-            lines.append(f"- [{source['name']}]({source['url']})：{source['note']}")
+            platform = source.get("platform", "web")
+            lines.append(
+                f"- [{source['name']}]({source['url']})（{platform}）：{source['note']}"
+            )
         lines.append("")
     for index, item in enumerate(payload["candidates"], start=1):
         lines.extend(_render_candidate(index, item))
@@ -139,6 +142,7 @@ def _manual_watchlist(config: dict[str, Any] | None) -> list[dict[str, str]]:
         {
             "name": str(source["name"]),
             "url": str(source["url"]),
+            "platform": str(source.get("platform") or "web"),
             "note": str(source.get("note") or "检查近期官方更新"),
         }
         for source in sources

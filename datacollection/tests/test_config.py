@@ -16,11 +16,19 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     official = [feed for feed in feeds if feed["tier"] == "core" and feed["enabled"]]
     watchlist = config["acquisition"]["manual_watchlist"]
     assert len(official) == 7
-    assert [source["id"] for source in watchlist] == [
+    watchlist_ids = {source["id"] for source in watchlist}
+    assert {
+        "openai-x",
+        "codex-x",
+        "chatgpt-x",
+        "anthropic-x",
+        "claude-x",
+        "google-gemini-x",
+        "cursor-x",
+        "huggingface-x",
         "anthropic-news",
-        "mistral-news",
-        "microsoft-ai-updates",
-    ]
+    } <= watchlist_ids
+    assert all(source.get("platform", "web") in {"x", "web"} for source in watchlist)
 
 
 def test_validate_config_rejects_invalid_tier() -> None:

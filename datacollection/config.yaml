@@ -79,16 +79,94 @@ acquisition:
 
   # 没有稳定 RSS 的官方页面。prepare 不抓取这些页面，而是在编辑包中提醒人工核查。
   manual_watchlist:
+    - id: openai-x
+      name: OpenAI on X
+      platform: x
+      url: https://x.com/OpenAI
+      note: 检查模型、API、产品、价格、服务事故和官方说明；X 仅作线索，事实回到官方页面
+    - id: codex-x
+      name: OpenAI Codex on X
+      platform: x
+      url: https://x.com/OpenAICodex
+      note: 检查 Codex、编程代理和可用范围变化；正式事实回到产品文档或公告
+    - id: chatgpt-x
+      name: ChatGPT on X
+      platform: x
+      url: https://x.com/ChatGPTapp
+      note: 检查 ChatGPT 功能、套餐、额度和事故说明；正式事实回到帮助中心或公告
+    - id: anthropic-x
+      name: Anthropic on X
+      platform: x
+      url: https://x.com/AnthropicAI
+      note: 检查 Claude、API、政策和安全说明；正式事实回到 Anthropic 官方页面
+    - id: claude-x
+      name: Claude on X
+      platform: x
+      url: https://x.com/claudeai
+      note: 检查 Claude 产品、模型、额度和服务状态；正式事实回到产品文档
+    - id: google-gemini-x
+      name: Google Gemini on X
+      platform: x
+      url: https://x.com/GeminiApp
+      note: 检查 Gemini 产品和模型更新；正式事实回到 Google 官方公告或文档
+    - id: google-deepmind-x
+      name: Google DeepMind on X
+      platform: x
+      url: https://x.com/GoogleDeepMind
+      note: 检查模型、研究和安全发布；正式事实回到论文、模型卡或官方博客
+    - id: mistral-x
+      name: Mistral AI on X
+      platform: x
+      url: https://x.com/MistralAI
+      note: 检查模型、API 和开发工具；正式事实回到 Mistral 官方页面
+    - id: meta-ai-x
+      name: Meta AI on X
+      platform: x
+      url: https://x.com/MetaAI
+      note: 检查 Llama、Meta AI 和开源权重；正式事实回到 Meta 官方博客或模型卡
+    - id: microsoft-copilot-x
+      name: Microsoft Copilot on X
+      platform: x
+      url: https://x.com/MSFTCopilot
+      note: 检查 Copilot、企业集成和权限变化；正式事实回到 Microsoft 文档
+    - id: cursor-x
+      name: Cursor on X
+      platform: x
+      url: https://x.com/cursor_ai
+      note: 检查 AI 编程工具、代理、套餐和额度变化；正式事实回到 Cursor 更新页
+    - id: huggingface-x
+      name: Hugging Face on X
+      platform: x
+      url: https://x.com/huggingface
+      note: 检查模型、数据集和推理平台；正式事实回到官方仓库或模型卡
+    - id: ollama-x
+      name: Ollama on X
+      platform: x
+      url: https://x.com/ollama
+      note: 检查本地模型运行工具和模型支持；正式事实回到 Ollama 官方文档
+    - id: replicate-x
+      name: Replicate on X
+      platform: x
+      url: https://x.com/replicate
+      note: 检查模型部署、推理 API 和价格；正式事实回到 Replicate 官方页面
+    - id: vercel-x
+      name: Vercel on X
+      platform: x
+      url: https://x.com/vercel
+      note: 检查 AI SDK、部署和平台能力；正式事实回到 Vercel 文档或公告
     - id: anthropic-news
       name: Anthropic Newsroom
+      platform: web
       url: https://www.anthropic.com/news
       note: 检查模型、Claude 产品和重要政策更新
     - id: mistral-news
       name: Mistral Latest News
+      platform: web
       url: https://mistral.ai/news/
       note: 检查模型、开发工具和产品更新
     - id: microsoft-ai-updates
       name: Microsoft Foundry What's New
+      platform: web
       url: https://learn.microsoft.com/en-us/azure/ai-foundry/whats-new-ai-foundry
       note: 检查 Microsoft Foundry、模型和智能体能力更新
     - id: google-gemini-changelog

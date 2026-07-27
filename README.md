@@ -68,6 +68,15 @@ output/editorial/
 - Cohere、Replicate、Ollama、Cursor、Vercel AI SDK、LangChain、LlamaIndex；
 - NVIDIA NIM 文档和 Hugging Face Models。
 
+官方 X 账号观察清单：
+
+- OpenAI、Codex、ChatGPT、Anthropic、Claude、Gemini、Google DeepMind；
+- Mistral、Meta AI、Microsoft Copilot、Cursor、Hugging Face、Ollama、Replicate、Vercel。
+
+X 账号仅用于发现官方原帖线索，不自动抓取，也不能单独作为事实依据；正式内容必须回到
+官方公告、产品文档、模型卡、官方仓库或事故报告核查。个人账号、截图、转述和未经确认的
+“重置/故障”消息不直接入选。
+
 Hacker News 只用于发现社区线索，不能单独作为正式内容依据。人工检查页不会被
 程序抓取，会作为链接和检查说明出现在每天的 `candidates.md` 中。
 
