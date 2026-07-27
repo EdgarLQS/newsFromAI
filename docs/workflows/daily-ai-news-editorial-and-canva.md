@@ -75,9 +75,12 @@ prepare --date YYYY-MM-DD --refresh
 ### 5. 回到一手来源核查
 
 - 正式事实依据只能是官方公告、产品文档或原始发布。
-- 媒体、Hacker News 和聚合站只用于发现线索。
+- 媒体、Hacker News 和聚合站只用于发现线索；官方 X 账号可以补充即时线索，但不自动抓取，
+  也不能单独作为正式事实依据。
 - 人工检查 `candidates.md` 中列出的官方页面，至少覆盖 Anthropic、Mistral、Microsoft、Google Gemini、Meta AI、Cohere、Replicate、Ollama、Cursor、Vercel AI SDK、LangChain、LlamaIndex、NVIDIA NIM 和 Hugging Face 模型页。
 - 页面受限、重定向不稳定或无法追溯时，保留核查警告，不把候选摘要当成已核实事实。
+- X 原帖、截图、转述和“重置/故障”消息必须回到官方公告、产品文档、模型卡、官方仓库或事故报告；
+  无法回溯的一律不入选。
 
 ### 6. 筛选选题
 
