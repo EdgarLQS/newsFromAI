@@ -91,6 +91,54 @@ acquisition:
       name: Microsoft Foundry What's New
       url: https://learn.microsoft.com/en-us/azure/ai-foundry/whats-new-ai-foundry
       note: 检查 Microsoft Foundry、模型和智能体能力更新
+    - id: google-gemini-changelog
+      name: Google Gemini API Changelog
+      url: https://ai.google.dev/gemini-api/docs/changelog
+      note: 检查 Gemini API、模型、配额和弃用变化
+    - id: microsoft-ai-blog
+      name: Microsoft AI Blog
+      url: https://blogs.microsoft.com/ai/
+      note: 检查 Copilot、Azure AI 和企业 AI 产品更新
+    - id: meta-ai-blog
+      name: Meta AI Blog
+      url: https://ai.meta.com/blog/
+      note: 检查 Llama、开源模型和 Meta AI 产品更新
+    - id: cohere-blog
+      name: Cohere Blog
+      url: https://cohere.com/blog
+      note: 检查企业模型、检索和 API 产品更新
+    - id: replicate-blog
+      name: Replicate Blog
+      url: https://replicate.com/blog
+      note: 检查模型部署、推理 API 和开源模型工具
+    - id: ollama-blog
+      name: Ollama Blog
+      url: https://ollama.com/blog
+      note: 检查本地模型运行和开发工具更新
+    - id: cursor-changelog
+      name: Cursor Changelog
+      url: https://www.cursor.com/changelog
+      note: 检查 AI 编程工具、代理和 IDE 工作流更新
+    - id: vercel-ai-sdk
+      name: Vercel AI SDK
+      url: https://ai-sdk.dev/
+      note: 检查 AI SDK、提供商适配和应用开发能力更新
+    - id: langchain-changelog
+      name: LangChain Changelog
+      url: https://changelog.langchain.com/
+      note: 检查智能体、编排和开发框架更新
+    - id: llamaindex-blog
+      name: LlamaIndex Blog
+      url: https://www.llamaindex.ai/blog
+      note: 检查 RAG、智能体和数据连接工具更新
+    - id: nvidia-nim-docs
+      name: NVIDIA NIM Documentation
+      url: https://docs.nvidia.com/nim/
+      note: 检查推理容器、部署支持和 GPU 服务变化
+    - id: huggingface-models
+      name: Hugging Face Models
+      url: https://huggingface.co/models?sort=trending
+      note: 观察新模型和权重；正式事实仍需回到模型卡或作者发布
 
 enrichment:
   timeout: 20
