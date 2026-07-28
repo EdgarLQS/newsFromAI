@@ -46,6 +46,21 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
         "research",
         "incident",
     }
+    domestic_watchlist = {source["id"]: source for source in watchlist}
+    assert {
+        "qwen-blog",
+        "deepseek-official",
+        "deepseek-status",
+        "kimi-blog",
+        "zhipu-releases",
+        "doubao-volcengine",
+        "baidu-qianfan",
+        "tencent-hunyuan",
+        "huawei-pangu",
+        "minimax-releases",
+    } <= domestic_watchlist.keys()
+    assert domestic_watchlist["deepseek-status"]["source_role"] == "incident"
+    assert domestic_watchlist["qwen-blog"]["source_role"] == "primary"
 
 
 def test_validate_config_rejects_invalid_tier() -> None:
