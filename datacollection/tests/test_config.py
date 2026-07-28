@@ -58,6 +58,9 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
         "tencent-hunyuan",
         "huawei-pangu",
         "minimax-releases",
+        "zhipu-devday",
+        "tencent-hunyuan-api-updates",
+        "minimax-announcements",
     } <= domestic_watchlist.keys()
     assert domestic_watchlist["deepseek-status"]["source_role"] == "incident"
     assert domestic_watchlist["qwen-blog"]["source_role"] == "primary"
