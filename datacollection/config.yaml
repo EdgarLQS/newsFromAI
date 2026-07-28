@@ -198,7 +198,7 @@ acquisition:
     - id: deepseek-v4-official
       name: DeepSeek V4 Official Updates
       platform: web
-      url: https://api-docs.deepseek.com/updates/
+      url: https://api-docs.deepseek.com/zh-cn/updates/
       source_role: primary
       note: 检查 V4-Pro、V4-Flash、API、价格和兼容性更新；正式事实回到 DeepSeek 官方更新页
     - id: openai-x
@@ -325,6 +325,12 @@ acquisition:
       source_role: primary
       url: https://docs.bigmodel.cn/cn/update/new-releases
       note: 检查 GLM 模型、开放平台和 API 更新；正式事实回到智谱官方文档
+    - id: zhipu-devday
+      name: Zhipu AI Developer Day
+      platform: web
+      url: https://www.zhipuai.cn/devday
+      source_role: primary
+      note: 检查智谱旗舰模型和开发者发布；正式事实回到智谱官方发布页
     - id: doubao-volcengine
       name: Doubao / Volcengine
       source_role: primary
@@ -338,8 +344,14 @@ acquisition:
     - id: tencent-hunyuan
       name: Tencent Hunyuan
       source_role: primary
-      url: https://hunyuan.tencent.com/
-      note: 检查混元模型、应用和开放能力；正式事实回到腾讯官方页面或技术报告
+      url: https://cloud.tencent.cn/document/product/1729/97765
+      note: 检查混元模型和腾讯云产品动态；正式事实回到腾讯云官方文档
+    - id: tencent-hunyuan-api-updates
+      name: Tencent Hunyuan API Updates
+      platform: web
+      url: https://cloud.tencent.com.cn/document/product/1729/101849
+      source_role: primary
+      note: 检查混元 API 版本、接口和兼容性变化；正式事实回到腾讯云官方文档
     - id: huawei-pangu
       name: Huawei Pangu
       source_role: primary
@@ -348,8 +360,14 @@ acquisition:
     - id: minimax-releases
       name: MiniMax Model Releases
       source_role: primary
-      url: https://platform.minimaxi.com/docs/release-notes/models
+      url: https://platform.minimax.io/docs/release-notes/models
       note: 检查 MiniMax 文本、语音、视频和音乐模型发布；正式事实回到开放平台文档
+    - id: minimax-announcements
+      name: MiniMax Announcements
+      platform: web
+      url: https://platform.minimaxi.com/document/Announcement
+      source_role: primary
+      note: 检查 MiniMax 官方功能和模型公告；正式事实回到官方公告页
     - id: meta-ai-blog
       name: Meta AI Blog
       url: https://ai.meta.com/blog/
