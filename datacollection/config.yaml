@@ -257,6 +257,57 @@ acquisition:
       name: Microsoft AI Blog
       url: https://blogs.microsoft.com/ai/
       note: 检查 Copilot、Azure AI 和企业 AI 产品更新
+    # 国内官方页面：无稳定 RSS 时只进入人工核查清单，不伪装成自动采集来源。
+    - id: qwen-blog
+      name: Qwen Blog
+      source_role: primary
+      url: https://qwenlm.github.io/blog/
+      note: 检查通义千问模型、技术报告和开源权重；正式事实回到博客、模型卡或仓库
+    - id: deepseek-official
+      name: DeepSeek Official
+      source_role: primary
+      url: https://www.deepseek.com/
+      note: 检查 DeepSeek 模型、产品和 API 更新；正式事实回到官网或 API 文档
+    - id: deepseek-status
+      name: DeepSeek Status
+      source_role: incident
+      url: https://status.deepseek.com/
+      note: 检查 DeepSeek Web/API 服务异常；事故事实回到状态页和后续说明
+    - id: kimi-blog
+      name: Kimi / Moonshot AI Blog
+      source_role: primary
+      url: https://platform.kimi.ai/blog
+      note: 检查 Kimi、Moonshot 模型和 API 发布；正式事实回到官方博客或文档
+    - id: zhipu-releases
+      name: Zhipu GLM Releases
+      source_role: primary
+      url: https://docs.bigmodel.cn/cn/update/new-releases
+      note: 检查 GLM 模型、开放平台和 API 更新；正式事实回到智谱官方文档
+    - id: doubao-volcengine
+      name: Doubao / Volcengine
+      source_role: primary
+      url: https://developer.volcengine.com/
+      note: 检查豆包模型、火山方舟和 Agent 开发更新；正式事实回到火山引擎公告或文档
+    - id: baidu-qianfan
+      name: Baidu Qianfan
+      source_role: primary
+      url: https://cloud.baidu.com/news/
+      note: 检查文心模型、千帆平台和企业 AI 更新；正式事实回到百度智能云公告或文档
+    - id: tencent-hunyuan
+      name: Tencent Hunyuan
+      source_role: primary
+      url: https://hunyuan.tencent.com/
+      note: 检查混元模型、应用和开放能力；正式事实回到腾讯官方页面或技术报告
+    - id: huawei-pangu
+      name: Huawei Pangu
+      source_role: primary
+      url: https://www.huaweicloud.com/product/pangu.html
+      note: 检查盘古模型、昇腾和华为云 AI 服务；正式事实回到华为云公告或文档
+    - id: minimax-releases
+      name: MiniMax Model Releases
+      source_role: primary
+      url: https://platform.minimaxi.com/docs/release-notes/models
+      note: 检查 MiniMax 文本、语音、视频和音乐模型发布；正式事实回到开放平台文档
     - id: meta-ai-blog
       name: Meta AI Blog
       url: https://ai.meta.com/blog/
