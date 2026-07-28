@@ -61,6 +61,7 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     } <= domestic_watchlist.keys()
     assert domestic_watchlist["deepseek-status"]["source_role"] == "incident"
     assert domestic_watchlist["qwen-blog"]["source_role"] == "primary"
+    assert "qwen-blog-rss" in {feed["id"] for feed in feeds}
 
 
 def test_validate_config_rejects_invalid_tier() -> None:
