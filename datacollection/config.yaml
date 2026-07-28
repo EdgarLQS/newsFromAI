@@ -79,15 +79,6 @@ acquisition:
         url: https://qwenlm.github.io/blog/index.xml
         max_age_days: 7
         lang: zh
-      - id: deepseek-v3-releases
-        name: DeepSeek V3 Releases
-        type: rss
-        tier: supplementary
-        source_role: primary
-        enabled: true
-        url: https://github.com/deepseek-ai/DeepSeek-V3/releases.atom
-        max_age_days: 7
-        lang: en
       - id: kimi-k2-releases
         name: Kimi K2 Releases
         type: rss
@@ -204,6 +195,12 @@ acquisition:
 
   # 没有稳定 RSS 的官方页面。prepare 不抓取这些页面，而是在编辑包中提醒人工核查。
   manual_watchlist:
+    - id: deepseek-v4-official
+      name: DeepSeek V4 Official Updates
+      platform: web
+      url: https://api-docs.deepseek.com/updates/
+      source_role: primary
+      note: 检查 V4-Pro、V4-Flash、API、价格和兼容性更新；正式事实回到 DeepSeek 官方更新页
     - id: openai-x
       name: OpenAI on X
       platform: x
