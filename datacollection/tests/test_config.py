@@ -63,11 +63,11 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     assert domestic_watchlist["qwen-blog"]["source_role"] == "primary"
     assert {
         "qwen-blog-rss",
-        "deepseek-v3-releases",
         "kimi-k2-releases",
         "glm-releases",
         "deepseek-status",
     } <= {feed["id"] for feed in feeds}
+    assert "deepseek-v4-official" in domestic_watchlist
 
 
 def test_validate_config_rejects_invalid_tier() -> None:
