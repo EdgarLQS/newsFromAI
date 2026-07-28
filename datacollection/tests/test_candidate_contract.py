@@ -28,7 +28,12 @@ def _legacy_payload() -> dict[str, object]:
     }
 
 
-def _write_candidate_file(root: Path, *, generated_at: str = "invalid") -> None:
+def _write_candidate_file(
+    root: Path,
+    *,
+    generated_at: str = "invalid",
+    source_role: str | None = None,
+) -> None:
     paths = date_paths(DATE, root)
     paths.ensure_data_dir()
     payload = {
@@ -74,6 +79,8 @@ def _write_candidate_file(root: Path, *, generated_at: str = "invalid") -> None:
             }
         },
     }
+    if source_role is not None:
+        payload["categories"]["models"]["items"][0]["source_role"] = source_role
     paths.candidate_json.write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -118,6 +125,15 @@ def test_export_marks_fallback_ids_as_batch_scoped_and_reports_match_rate(
     assert candidate["match"] == {"method": "fallback", "databaseMatched": False}
     assert candidate["title"] == "Model & tooling announcement"
     assert candidate["summaryOriginal"] == "Summary & evidence"
+    assert candidate["sourceRole"] == "primary"
+
+
+def test_export_preserves_source_role_in_public_payload(tmp_path: Path) -> None:
+    _write_candidate_file(tmp_path, source_role="research")
+
+    result = build_candidate_export(date_paths(DATE, tmp_path))
+
+    assert result.payload["candidates"][0]["sourceRole"] == "research"
 
 
 def test_invalid_generated_at_has_deterministic_replay_value(tmp_path: Path) -> None:

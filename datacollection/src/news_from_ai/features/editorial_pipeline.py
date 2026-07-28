@@ -223,6 +223,7 @@ def _candidate_from_group(group: Any, paths: DatePaths, index: int) -> Candidate
         source_name=item.source_name,
         source_type=item.source_type,
         source_tier=item.source_tier,
+        source_role=item.source_role,
         url=item.url,
         published_at=item.published_at or item.crawled_at,
         first_seen=first_seen,

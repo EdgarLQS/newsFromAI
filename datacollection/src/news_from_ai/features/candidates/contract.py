@@ -5,6 +5,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from news_from_ai.config.defaults import VALID_SOURCE_ROLES
+
 CANDIDATE_SCHEMA_VERSION = "1.0"
 MAX_CANDIDATES = 500
 MAX_CONTENT_CHARS = 6000
@@ -103,6 +105,10 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                 "title": {"type": "string", "minLength": 1, "maxLength": 500},
                 "url": {"$ref": "#/$defs/httpUrl"},
                 "source": {"type": "string", "minLength": 1, "maxLength": 200},
+                "sourceRole": {
+                    "type": "string",
+                    "enum": sorted(VALID_SOURCE_ROLES),
+                },
                 "publishedAt": {"type": "string", "format": "date-time"},
                 "authors": {
                     "type": "array",

@@ -10,6 +10,7 @@ acquisition:
         name: OpenAI News
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://openai.com/news/rss.xml
         max_age_days: 2
@@ -18,6 +19,7 @@ acquisition:
         name: Google Blog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://blog.google/rss/
         max_age_days: 2
@@ -26,6 +28,7 @@ acquisition:
         name: GitHub Changelog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://github.blog/changelog/feed/
         max_age_days: 2
@@ -34,6 +37,7 @@ acquisition:
         name: Hugging Face Blog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://huggingface.co/blog/feed.xml
         max_age_days: 2
@@ -43,6 +47,7 @@ acquisition:
         name: Google DeepMind Blog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://deepmind.google/blog/rss.xml
         max_age_days: 2
@@ -51,6 +56,7 @@ acquisition:
         name: NVIDIA AI Blog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://blogs.nvidia.com/blog/category/deep-learning/feed/
         max_age_days: 2
@@ -59,6 +65,7 @@ acquisition:
         name: AWS Machine Learning Blog
         type: rss
         tier: core
+        source_role: primary
         enabled: true
         url: https://aws.amazon.com/blogs/machine-learning/feed/
         max_age_days: 2
@@ -69,8 +76,81 @@ acquisition:
         name: Hacker News
         type: rss
         tier: supplementary
+        source_role: discovery
         enabled: true
         url: https://hnrss.org/frontpage
+        max_age_days: 1
+        lang: en
+      - id: arxiv-cs-ai
+        name: arXiv cs.AI
+        type: rss
+        tier: supplementary
+        source_role: research
+        enabled: true
+        url: https://export.arxiv.org/rss/cs.AI
+        max_age_days: 2
+        lang: en
+      - id: arxiv-cs-cl
+        name: arXiv cs.CL
+        type: rss
+        tier: supplementary
+        source_role: research
+        enabled: true
+        url: https://export.arxiv.org/rss/cs.CL
+        max_age_days: 2
+        lang: en
+      - id: arxiv-cs-lg
+        name: arXiv cs.LG
+        type: rss
+        tier: supplementary
+        source_role: research
+        enabled: true
+        url: https://export.arxiv.org/rss/cs.LG
+        max_age_days: 2
+        lang: en
+      - id: techcrunch-ai
+        name: TechCrunch AI
+        type: rss
+        tier: supplementary
+        source_role: discovery
+        enabled: true
+        url: https://techcrunch.com/category/artificial-intelligence/feed/
+        max_age_days: 2
+        lang: en
+      - id: paperswithcode-daily
+        name: Papers with Code Daily
+        type: rss
+        tier: supplementary
+        source_role: benchmark
+        enabled: true
+        url: https://paperswithcode.co/feeds/daily.xml
+        max_age_days: 2
+        lang: en
+      - id: openai-status
+        name: OpenAI Status
+        type: rss
+        tier: temporary
+        source_role: incident
+        enabled: true
+        url: https://status.openai.com/history.rss
+        max_age_days: 1
+        lang: en
+      - id: anthropic-status
+        name: Anthropic Status
+        type: rss
+        tier: temporary
+        source_role: incident
+        enabled: true
+        url: https://status.anthropic.com/history.rss
+        max_age_days: 1
+        lang: en
+      - id: github-status
+        name: GitHub Status
+        type: rss
+        tier: temporary
+        source_role: incident
+        enabled: true
+        url: https://www.githubstatus.com/history.atom
         max_age_days: 1
         lang: en
   api:
@@ -216,7 +296,18 @@ acquisition:
     - id: huggingface-models
       name: Hugging Face Models
       url: https://huggingface.co/models?sort=trending
+      source_role: research
       note: 观察新模型和权重；正式事实仍需回到模型卡或作者发布
+    - id: huggingface-daily-papers
+      name: Hugging Face Daily Papers
+      url: https://huggingface.co/papers
+      source_role: research
+      note: 观察研究论文和评测线索；正式事实仍需回到论文、模型卡或作者仓库
+    - id: lmarena-leaderboard
+      name: LMSYS/LMArena Leaderboard
+      url: https://lmarena.ai/leaderboard
+      source_role: benchmark
+      note: 观察人类偏好评测和排行榜变化；必须保留评测口径、样本和局限，不单独作为迁移依据
 
 enrichment:
   timeout: 20

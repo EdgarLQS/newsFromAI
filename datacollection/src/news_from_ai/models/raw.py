@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from news_from_ai.config.defaults import VALID_SOURCE_ROLES
+
 # -- Validation helpers -------------------------------------------------------
 
 
@@ -95,6 +97,8 @@ class RawItem:
     observed_at: str | None = None
     # v0.31 enrichment fields (optional, backward-compatible)
     meta_description: str | None = None
+    # v0.32 source provenance role (optional, backward-compatible)
+    source_role: str = "primary"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -111,6 +115,7 @@ class RawItem:
             "external_links": [],
             "image_candidates": [],
             "external_id": None,
+            "source_role": "primary",
         }
         for key, default_value in defaults.items():
             if key not in data:
@@ -168,6 +173,10 @@ class RawItem:
 
         # Parsed time fields
         data["published_at"] = _expect_str_or_none(data.get("published_at"), "published_at")
+
+        data["source_role"] = _expect_str(data.get("source_role", "primary"), "source_role")
+        if data["source_role"] not in VALID_SOURCE_ROLES:
+            raise ValueError(f"source_role: invalid value {data['source_role']!r}")
 
         # Optional fields
         data["error"] = _expect_str_or_none(data.get("error"), "error")

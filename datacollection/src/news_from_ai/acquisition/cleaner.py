@@ -197,6 +197,7 @@ def clean_entry(
         source_name=source["name"],
         source_type=source["type"],
         source_tier=source["tier"],
+        source_role=source.get("source_role", "primary"),
         lang=source.get("lang", ""),
         title=title,
         url=url,

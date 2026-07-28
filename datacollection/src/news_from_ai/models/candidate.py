@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from news_from_ai.config.defaults import VALID_SOURCE_ROLES
 from news_from_ai.models.raw import (
     _expect_list_of_dict,
     _expect_list_of_str,
@@ -98,6 +99,8 @@ class CandidateItem:
     content_excerpt: str | None = None
     external_links: list[str] = field(default_factory=list)
     image_candidates: list[dict[str, str]] = field(default_factory=list)
+    # v0.32 source provenance role (backward-compatible)
+    source_role: str = "primary"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -119,6 +122,7 @@ class CandidateItem:
             "content_excerpt": None,
             "external_links": [],
             "image_candidates": [],
+            "source_role": "primary",
         }
         for key, default_value in defaults.items():
             if key not in data:
@@ -145,6 +149,9 @@ class CandidateItem:
         data["priority_label"] = _expect_strict_str(
             data["priority_label"], "priority_label"
         )
+        data["source_role"] = _expect_strict_str(data["source_role"], "source_role")
+        if data["source_role"] not in VALID_SOURCE_ROLES:
+            raise ValueError(f"source_role: invalid value {data['source_role']!r}")
 
         # v0.3 localization field — lang must be str, reject None
         data["lang"] = _expect_str(data["lang"], "lang")
@@ -331,4 +338,3 @@ class CandidateFile:
             categories=categories,
             localization_stats=raw_localization_stats,
         )
-

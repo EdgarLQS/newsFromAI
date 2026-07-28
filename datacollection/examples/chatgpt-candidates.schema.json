@@ -166,6 +166,16 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "sourceRole": {
+          "type": "string",
+          "enum": [
+            "benchmark",
+            "discovery",
+            "incident",
+            "primary",
+            "research"
+          ]
+        },
         "publishedAt": {
           "type": "string",
           "format": "date-time"
