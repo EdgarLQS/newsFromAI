@@ -133,6 +133,7 @@ def test_rss_adapter_single_feed(
                         "name": "Test Feed",
                         "type": "rss",
                         "tier": "core",
+                        "source_role": "benchmark",
                         "enabled": True,
                         "url": "https://example.com/feed",
                         "lang": "en",
@@ -146,6 +147,7 @@ def test_rss_adapter_single_feed(
     assert results[0].source_id == "test-feed"
     assert results[0].title == "Test Article"
     assert results[0].source_type == "rss"
+    assert results[0].source_role == "benchmark"
 
 
 @patch("news_from_ai.acquisition.rss_fetcher.requests.get")

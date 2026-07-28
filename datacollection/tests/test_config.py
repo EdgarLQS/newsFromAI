@@ -29,6 +29,23 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
         "anthropic-news",
     } <= watchlist_ids
     assert all(source.get("platform", "web") in {"x", "web"} for source in watchlist)
+    assert {
+        "arxiv-cs-ai",
+        "arxiv-cs-cl",
+        "arxiv-cs-lg",
+        "techcrunch-ai",
+        "paperswithcode-daily",
+        "openai-status",
+        "anthropic-status",
+        "github-status",
+    } <= {feed["id"] for feed in feeds}
+    assert {feed["source_role"] for feed in feeds} >= {
+        "primary",
+        "discovery",
+        "benchmark",
+        "research",
+        "incident",
+    }
 
 
 def test_validate_config_rejects_invalid_tier() -> None:
@@ -48,4 +65,48 @@ def test_validate_config_rejects_invalid_tier() -> None:
         },
     }
     with pytest.raises(ConfigError):
+        validate_config(config)
+
+
+def test_validate_config_rejects_invalid_source_role() -> None:
+    config = {
+        "acquisition": {
+            "rss": {
+                "feeds": [
+                    {
+                        "id": "bad-role",
+                        "name": "Bad role",
+                        "type": "rss",
+                        "tier": "supplementary",
+                        "source_role": "rumor",
+                        "url": "https://example.com/rss",
+                    }
+                ]
+            }
+        },
+    }
+    with pytest.raises(ConfigError, match="source_role"):
+        validate_config(config)
+
+
+def test_validate_config_rejects_invalid_api_source_role() -> None:
+    config = {
+        "acquisition": {
+            "rss": {"feeds": [{
+                "id": "valid-rss",
+                "name": "Valid RSS",
+                "type": "rss",
+                "tier": "core",
+                "url": "https://example.com/rss",
+            }]},
+            "api": {"sources": [{
+                "id": "bad-api-role",
+                "name": "Bad API role",
+                "type": "api",
+                "tier": "supplementary",
+                "source_role": "rumor",
+            }]},
+        },
+    }
+    with pytest.raises(ConfigError, match="source_role"):
         validate_config(config)

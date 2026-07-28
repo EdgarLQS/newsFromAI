@@ -5,7 +5,11 @@ from typing import Any
 
 import yaml
 
-from news_from_ai.config.defaults import VALID_SOURCE_TIERS, VALID_SOURCE_TYPES
+from news_from_ai.config.defaults import (
+    VALID_SOURCE_ROLES,
+    VALID_SOURCE_TIERS,
+    VALID_SOURCE_TYPES,
+)
 
 
 class ConfigError(ValueError):
@@ -85,6 +89,11 @@ def validate_config(config: dict[str, Any]) -> None:
             raise ConfigError(f"{source_id}.type 非法: {source_type}")
         if source_tier not in VALID_SOURCE_TIERS:
             raise ConfigError(f"{source_id}.tier 非法: {source_tier}")
+        source_role = feed.get("source_role", "primary")
+        if not isinstance(source_role, str) or source_role not in VALID_SOURCE_ROLES:
+            raise ConfigError(f"{source_id}.source_role 非法: {source_role}")
+
+    _validate_api_sources(acquisition.get("api"))
 
     watchlist = acquisition.get("manual_watchlist", [])
     if not isinstance(watchlist, list):
@@ -96,6 +105,34 @@ def validate_config(config: dict[str, Any]) -> None:
         _required_str(source, "id", context)
         _required_str(source, "name", context)
         _required_str(source, "url", context)
+        source_role = source.get("source_role", "discovery")
+        if not isinstance(source_role, str) or source_role not in VALID_SOURCE_ROLES:
+            raise ConfigError(f"{context}.source_role 非法: {source_role}")
+
+
+def _validate_api_sources(api: Any) -> None:
+    if api is None:
+        return
+    if not isinstance(api, dict):
+        raise ConfigError("acquisition.api 必须是对象")
+    sources = api.get("sources", [])
+    if not isinstance(sources, list):
+        raise ConfigError("acquisition.api.sources 必须是列表")
+    for index, source in enumerate(sources):
+        if not isinstance(source, dict):
+            raise ConfigError(f"api.sources[{index}] 必须是对象")
+        context = f"api.sources[{index}]"
+        source_id = _required_str(source, "id", context)
+        _required_str(source, "name", context)
+        source_type = _required_str(source, "type", context)
+        source_tier = _required_str(source, "tier", context)
+        if source_type not in VALID_SOURCE_TYPES:
+            raise ConfigError(f"{source_id}.type 非法: {source_type}")
+        if source_tier not in VALID_SOURCE_TIERS:
+            raise ConfigError(f"{source_id}.tier 非法: {source_tier}")
+        source_role = source.get("source_role", "primary")
+        if not isinstance(source_role, str) or source_role not in VALID_SOURCE_ROLES:
+            raise ConfigError(f"{source_id}.source_role 非法: {source_role}")
 
 def enabled_rss_feeds(config: dict[str, Any]) -> list[dict[str, Any]]:
     rss = config["acquisition"]["rss"]

@@ -330,6 +330,7 @@ def _build_item(
             candidate.source_name,
             candidate.source_id,
         )),
+        "sourceRole": candidate.source_role,
         "firstSeenAt": first_seen_at,
     }
 

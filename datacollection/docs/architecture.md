@@ -2,8 +2,8 @@
 
 ```text
 config.yaml 中的来源
-  -> rss.feeds：官方 RSS + Hacker News 社区线索，自动采集
-  -> manual_watchlist：无稳定 RSS 的官方页面，只写入人工检查清单
+  -> rss.feeds：官方 RSS、研究论文、评测、事故和社区线索，自动采集
+  -> manual_watchlist：无稳定 RSS 的官方页面、论文和评测页，只写入人工检查清单
   -> enrichment：原始页面正文与元数据
   -> news_store：新闻事实和观察历史
   -> inbox：规范化和确定性去重，不筛选、不评分、不截断
@@ -27,5 +27,9 @@ news-ai prepare --date YYYY-MM-DD
 最小状态，不引入内容管理系统或新的写命令。发布历史只作为人工选题提示，
 不会自动过滤候选，因此同一事件的重要进展仍可进入编辑环节。
 
-人工检查清单不做网页抓取、变化检测或自动选题。它的作用只是确保 Anthropic、
-Mistral 和 Microsoft 等无稳定 RSS 的重要官方页面不会被日常流程遗忘。
+每个自动来源可以声明 `source_role`：`primary`、`discovery`、`benchmark`、
+`research` 或 `incident`。角色只描述采集用途，不代表事实已经核查；候选导出使用
+`sourceRole` 保留该边界。旧候选缺失该字段时默认 `primary`。
+
+人工检查清单不做网页抓取、变化检测或自动选题。它的作用是确保 Anthropic、Mistral、
+Microsoft、Hugging Face 和 LMArena 等无稳定 RSS 的重要页面不会被日常流程遗忘。

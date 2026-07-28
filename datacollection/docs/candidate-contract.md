@@ -52,6 +52,7 @@ news_store.db
 | `title` | 原始事实标题，HTML 实体确定性解码 |
 | `url` | 带主机名的 http/https 原始 URL |
 | `source` | 主库来源名优先 |
+| `sourceRole` | `primary`、`discovery`、`benchmark`、`research` 或 `incident`；旧候选缺失时为 `primary` |
 | `publishedAt` | UTC ISO 8601，可选 |
 | `firstSeenAt` | 必填，取不晚于批次生成时间的最早有效观察事实 |
 | `firstSeenPrecision` | `datetime` 表示精确时间；`date` 表示历史数据只保存到日期 |

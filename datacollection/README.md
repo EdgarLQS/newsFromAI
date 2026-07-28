@@ -15,10 +15,11 @@ uv run news-ai --root .. --config config.yaml prepare --date 2026-07-19
 uv run news-ai --root .. --config config.yaml prepare --date 2026-07-19 --refresh
 ```
 
-默认来源在 `config.yaml`。`acquisition.rss.feeds` 中的官方 RSS 自动采集，
-`acquisition.manual_watchlist` 中的官方页面和官方 X 账号写入编辑包供人工检查，Hacker News
-只用于发现社区线索。X 账号不自动抓取，原帖必须回到官方公告、产品文档、模型卡、官方仓库
-或事故报告核查；不要把没有稳定 RSS 的网页或社交账号伪装成 RSS 来源。
+默认来源在 `config.yaml`。`acquisition.rss.feeds` 中的官方发布、论文、评测、事故和社区
+线索都会自动采集到候选池；`acquisition.manual_watchlist` 中没有稳定 RSS 的官方页面、论文
+和评测页写入编辑包供人工检查。每条候选通过 `sourceRole` 标记采集用途：发现线索、评测、
+研究和事故都不能绕过一手来源核查。X 账号不自动抓取，原帖必须回到官方公告、产品文档、
+模型卡、官方仓库或事故报告核查；不要把没有稳定 RSS 的网页或社交账号伪装成 RSS 来源。
 
 ```bash
 uv run --extra dev ruff check src tests

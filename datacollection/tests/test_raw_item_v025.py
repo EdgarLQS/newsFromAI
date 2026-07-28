@@ -27,6 +27,7 @@ def test_raw_item_new_fields_exist_with_defaults() -> None:
     assert item.source_heat is None
     assert item.observed_at is None
     assert item.external_id is None
+    assert item.source_role == "primary"
 
 
 def test_raw_item_new_fields_roundtrip() -> None:
@@ -46,6 +47,7 @@ def test_raw_item_new_fields_roundtrip() -> None:
         source_heat=85.0,
         observed_at="2026-07-02T07:30:00Z",
         external_id="guid-123",
+        source_role="research",
     )
     data = item.to_dict()
     restored = RawItem.from_dict(data)
@@ -53,6 +55,7 @@ def test_raw_item_new_fields_roundtrip() -> None:
     assert restored.source_heat == 85.0
     assert restored.observed_at == "2026-07-02T07:30:00Z"
     assert restored.external_id == "guid-123"
+    assert restored.source_role == "research"
 
 
 def test_raw_item_new_fields_validate_accepts() -> None:
@@ -78,6 +81,11 @@ def test_raw_item_new_fields_validate_accepts() -> None:
     assert validated["source_heat"] == 92.5
     assert validated["observed_at"] == "2026-07-02T08:05:00Z"
     assert validated["external_id"] == "guid-123"
+
+
+def test_raw_item_source_role_rejects_unknown_value() -> None:
+    with pytest.raises(ValueError, match="source_role"):
+        RawItem.validate(_base_raw_dict(source_role="unknown"))
 
 
 def test_raw_item_new_fields_none_in_validate() -> None:
@@ -235,6 +243,7 @@ def _base_raw_dict(
     source_rank: Any = None,
     source_heat: Any = None,
     observed_at: Any = None,
+    source_role: Any = "primary",
 ) -> dict[str, Any]:
     return {
         "source_id": "test", "source_name": "Test", "source_type": "rss",
@@ -244,4 +253,5 @@ def _base_raw_dict(
         "source_rank": source_rank, "source_heat": source_heat,
         "observed_at": observed_at,
         "external_id": "guid-raw",
+        "source_role": source_role,
     }

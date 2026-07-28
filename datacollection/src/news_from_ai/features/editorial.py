@@ -22,6 +22,15 @@ class EditorialPackResult:
     candidate_count: int
 
 
+_SOURCE_ROLE_NOTES = {
+    "primary": "回到官方公告、产品文档或原始发布核查",
+    "discovery": "只能作为线索，必须回到一手来源后才能写成事实",
+    "benchmark": "保留评测口径、样本、任务和局限，不能单独作为迁移依据",
+    "research": "回到论文、模型卡或仓库核查；默认进入观察层",
+    "incident": "回到官方状态页或事故报告；已恢复事故不作为推荐",
+}
+
+
 def prepare_editorial_pack(
     paths: DatePaths,
     config: dict[str, Any] | None = None,
@@ -122,7 +131,8 @@ def _render_candidate_markdown(
         for source in manual_watchlist:
             platform = source.get("platform", "web")
             lines.append(
-                f"- [{source['name']}]({source['url']})（{platform}）：{source['note']}"
+                f"- [{source['name']}]({source['url']})（{platform}，用途："
+                f"{source.get('source_role', 'discovery')}）：{source['note']}"
             )
         lines.append("")
     for index, item in enumerate(payload["candidates"], start=1):
@@ -143,6 +153,7 @@ def _manual_watchlist(config: dict[str, Any] | None) -> list[dict[str, str]]:
             "name": str(source["name"]),
             "url": str(source["url"]),
             "platform": str(source.get("platform") or "web"),
+            "source_role": str(source.get("source_role") or "discovery"),
             "note": str(source.get("note") or "检查近期官方更新"),
         }
         for source in sources
@@ -151,10 +162,13 @@ def _manual_watchlist(config: dict[str, Any] | None) -> list[dict[str, str]]:
 
 
 def _render_candidate(index: int, item: dict[str, Any]) -> list[str]:
+    source_role = str(item.get("sourceRole", "primary"))
     lines = [
         f"## {index}. {item['title']}",
         "",
         f"- 来源：{item['source']}",
+        f"- 采集用途：{source_role}",
+        f"- 核查要求：{_SOURCE_ROLE_NOTES.get(source_role, _SOURCE_ROLE_NOTES['primary'])}",
         f"- 发布时间：{item.get('publishedAt', '未知')}",
         f"- 原始链接：{item['url']}",
         f"- 事件标识：{item.get('duplicateGroupId') or item['id']}",

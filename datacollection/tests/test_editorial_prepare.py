@@ -68,6 +68,48 @@ def _write_candidate_fixture(root: Path, business_date: str) -> None:
     )
 
 
+def _write_role_config(path: Path) -> None:
+    roles = ["discovery", "benchmark", "research", "incident"]
+    feeds = [
+        {
+            "id": role,
+            "name": role.title(),
+            "type": "rss",
+            "tier": "temporary" if role == "incident" else "supplementary",
+            "source_role": role,
+            "enabled": True,
+            "url": f"https://feed.example/{role}",
+            "lang": "en",
+        }
+        for role in roles
+    ]
+    config = {
+        "acquisition": {
+            "rss": {
+                "enabled": True,
+                "freshness_filter": {"enabled": True, "max_age_days": 2},
+                "feeds": feeds,
+            },
+            "api": {"enabled": False, "sources": []},
+            "manual_watchlist": [],
+        }
+    }
+    import yaml
+
+    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+
+
+def _role_feed_response(url: str) -> _Response:
+    role = url.rsplit("/", 1)[-1]
+    feed = f"""<rss version="1.0"><channel><item>
+      <title>{role} candidate</title>
+      <link>https://item.example/{role}</link>
+      <description>{role} source material.</description>
+      <pubDate>Sun, 19 Jul 2026 06:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+    return _Response(feed, "application/rss+xml")
+
+
 def test_prepare_writes_json_and_markdown_editorial_pack(
     tmp_path: Path,
     capsys: Any,
@@ -113,11 +155,15 @@ def test_prepare_writes_json_and_markdown_editorial_pack(
     assert "Example model update" in markdown
     assert "https://example.com/official-update" in markdown
     assert "事件标识：cluster-1" in markdown
+    assert "采集用途：primary" in markdown
+    assert "核查要求：回到官方公告、产品文档或原始发布核查" in markdown
     assert "已发布：2026-07-18 · 公众号" in markdown
     assert "## 官方人工检查" in markdown
     assert "https://www.anthropic.com/news" in markdown
     assert "https://mistral.ai/news/" in markdown
     assert "https://learn.microsoft.com/en-us/azure/ai-foundry/whats-new" in markdown
+    assert "https://lmarena.ai/leaderboard" in markdown
+    assert "用途：benchmark" in markdown
     ledger = tmp_path / "output" / "editorial" / "publication-ledger.csv"
     feedback = tmp_path / "output" / "editorial" / "weekly-feedback.md"
     assert ledger.read_text(encoding="utf-8").startswith("date,event_id,title,platform,url,published_at")
@@ -197,6 +243,41 @@ def test_prepare_collects_when_daily_candidate_does_not_exist(
         "OpenAI launches model workflow update",
         "A clever terminal trick",
     }
+
+
+def test_prepare_retains_all_source_roles_in_candidate_pool(
+    tmp_path: Path,
+    monkeypatch: Any,
+) -> None:
+    business_date = "2026-07-19"
+    config = tmp_path / "config.yaml"
+    _write_role_config(config)
+
+    def fake_get(url: str, **_: Any) -> _Response:
+        if url.startswith("https://item.example/"):
+            return _Response("<html><article>Source material.</article></html>", "text/html")
+        return _role_feed_response(url)
+
+    monkeypatch.setattr("requests.get", fake_get)
+    result = main([
+        "--root", str(tmp_path), "--config", str(config),
+        "prepare", "--date", business_date,
+    ])
+
+    output = tmp_path / "output" / "editorial" / business_date / "candidates.json"
+    raw = tmp_path / "output" / "datacollection" / f"data_{business_date}" / "raw.json"
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    raw_items = json.loads(raw.read_text(encoding="utf-8"))
+    assert result == 0
+    assert {item["sourceRole"] for item in payload["candidates"]} == {
+        "discovery", "benchmark", "research", "incident",
+    }
+    assert {item["source_role"] for item in raw_items} == {
+        "discovery", "benchmark", "research", "incident",
+    }
+    markdown = (output.parent / "candidates.md").read_text(encoding="utf-8")
+    assert "采集用途：benchmark" in markdown
+    assert "采集用途：incident" in markdown
 
 
 def test_prepare_refresh_recollects_an_existing_daily_candidate(
@@ -287,6 +368,10 @@ def test_prepare_reports_actionable_error_when_all_sources_fail(
     monkeypatch: Any,
     capsys: Any,
 ) -> None:
+    analysis = tmp_path / "output" / "editorial" / "2026-07-19" / "analysis-1000.md"
+    analysis.parent.mkdir(parents=True)
+    analysis.write_text("existing analysis\n", encoding="utf-8")
+
     def failed_get(url: str, **_: Any) -> _Response:
         raise OSError(f"network unavailable for {url}")
 
@@ -301,6 +386,7 @@ def test_prepare_reports_actionable_error_when_all_sources_fail(
     assert result == 1
     assert "所有启用来源均采集失败" in error
     assert "请检查网络和 config.yaml 中的来源地址后重试" in error
+    assert analysis.read_text(encoding="utf-8") == "existing analysis\n"
 
 
 def test_prepare_sanitizes_missing_absolute_config_path(
