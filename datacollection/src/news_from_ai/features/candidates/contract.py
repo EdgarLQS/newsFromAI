@@ -156,7 +156,7 @@ CANDIDATE_BATCH_SCHEMA: dict[str, Any] = {
                     ),
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 20,
+                    "maxItems": 50,
                     "uniqueItems": True,
                     "items": {"type": "string", "minLength": 1, "maxLength": 200},
                 },

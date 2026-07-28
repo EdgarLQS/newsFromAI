@@ -79,6 +79,42 @@ acquisition:
         url: https://qwenlm.github.io/blog/index.xml
         max_age_days: 7
         lang: zh
+      - id: deepseek-v3-releases
+        name: DeepSeek V3 Releases
+        type: rss
+        tier: supplementary
+        source_role: primary
+        enabled: true
+        url: https://github.com/deepseek-ai/DeepSeek-V3/releases.atom
+        max_age_days: 7
+        lang: en
+      - id: kimi-k2-releases
+        name: Kimi K2 Releases
+        type: rss
+        tier: supplementary
+        source_role: research
+        enabled: true
+        url: https://github.com/MoonshotAI/Kimi-K2/releases.atom
+        max_age_days: 7
+        lang: en
+      - id: glm-releases
+        name: GLM Releases
+        type: rss
+        tier: supplementary
+        source_role: research
+        enabled: true
+        url: https://github.com/THUDM/GLM/releases.atom
+        max_age_days: 7
+        lang: en
+      - id: deepseek-status
+        name: DeepSeek Status
+        type: rss
+        tier: temporary
+        source_role: incident
+        enabled: true
+        url: https://status.deepseek.com/history.atom
+        max_age_days: 1
+        lang: en
 
       # 社区来源只负责发现线索，不能单独作为正式内容依据。
       - id: hacker-news
