@@ -70,6 +70,15 @@ acquisition:
         url: https://aws.amazon.com/blogs/machine-learning/feed/
         max_age_days: 2
         lang: en
+      - id: qwen-blog-rss
+        name: Qwen Blog
+        type: rss
+        tier: supplementary
+        source_role: primary
+        enabled: true
+        url: https://qwenlm.github.io/blog/index.xml
+        max_age_days: 7
+        lang: zh
 
       # 社区来源只负责发现线索，不能单独作为正式内容依据。
       - id: hacker-news
