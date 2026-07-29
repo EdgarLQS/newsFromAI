@@ -12,18 +12,7 @@ export HTTPS_PROXY="${HTTPS_PROXY:-http://127.0.0.1:7897}"
 export WSS_PROXY="${WSS_PROXY:-http://127.0.0.1:7897}"
 
 date_value="$(date '+%Y-%m-%d')"
-hour_text="$(date '+%H')"
-hour=$((10#$hour_text))
-
-case "$hour" in
-  9|10|11|12) slot="1000" ;;
-  13|14|15) slot="1400" ;;
-  16|17|18|19|20|21|22|23) slot="1700" ;;
-  *)
-    printf '当前北京时间 %s，不在 10:00、14:00、17:00 采集时段。\n' "$(date '+%H:%M:%S')" >&2
-    exit 2
-    ;;
-esac
+slot="manual"
 
 output_dir="$repo_root/output/editorial/$date_value"
 printf '开始采集：%s %s（Asia/Shanghai）\n' "$date_value" "$slot"

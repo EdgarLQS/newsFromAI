@@ -38,7 +38,7 @@ uv run news-ai \
 ./scripts/collect_ai_news.sh
 ```
 
-脚本会按 Asia/Shanghai 自动选择 10:00、14:00 或 17:00 档位，设置本机代理并刷新当天候选；它不会生成分析文件、发布内容或修改 `publication-ledger.csv`。
+脚本可在任意时间手动执行，设置本机代理并刷新当天候选；它不会生成分析文件、发布内容或修改 `publication-ledger.csv`。
 
 输出：
 
