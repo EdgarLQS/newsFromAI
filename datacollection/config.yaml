@@ -419,6 +419,71 @@ acquisition:
       url: https://lmarena.ai/leaderboard
       source_role: benchmark
       note: 观察人类偏好评测和排行榜变化；必须保留评测口径、样本和局限，不单独作为迁移依据
+    - id: china-cac-ai
+      name: 国家互联网信息办公室
+      platform: web
+      url: https://www.cac.gov.cn/
+      note: 检查生成式 AI、算法备案、内容治理和数据跨境等监管原文
+    - id: china-miit-ai
+      name: 工业和信息化部
+      platform: web
+      url: https://www.miit.gov.cn/
+      note: 检查 AI 产业、算力、标准、软件和信息技术政策原文
+    - id: china-gov-ai
+      name: 中国政府网
+      platform: web
+      url: https://www.gov.cn/
+      note: 检查国务院及国家层面的人工智能政策和行动方案
+    - id: qwen-official
+      name: Qwen
+      platform: web
+      url: https://qwenlm.github.io/
+      note: 检查 Qwen 模型、开源权重、模型卡、API 和开发工具更新
+    - id: alibaba-model-studio
+      name: 阿里云百炼公告
+      platform: web
+      url: https://help.aliyun.com/zh/model-studio/model-release-notes
+      note: 检查模型发布、价格、配额、API 变化和下线通知
+    - id: modelscope
+      name: ModelScope
+      platform: web
+      url: https://modelscope.cn/
+      note: 观察中国开源模型和工具；正式事实回到模型卡、仓库或作者公告
+    - id: deepseek-official
+      name: DeepSeek
+      platform: web
+      url: https://www.deepseek.com/
+      note: 检查模型、API、价格、开源仓库和服务公告
+    - id: zhipu-bigmodel
+      name: 智谱 BigModel
+      platform: web
+      url: https://bigmodel.cn/
+      note: 检查 GLM 模型、API、价格、开源和产品更新
+    - id: moonshot-kimi
+      name: Moonshot AI / Kimi
+      platform: web
+      url: https://platform.moonshot.cn/docs/
+      note: 检查 Kimi 模型、API、价格、上下文和 coding agent 更新
+    - id: minimax-official
+      name: MiniMax
+      platform: web
+      url: https://www.minimaxi.com/
+      note: 检查 MiniMax 模型、开放平台、API 和产品更新
+    - id: baidu-qianfan
+      name: 百度智能云千帆
+      platform: web
+      url: https://cloud.baidu.com/product-s/qianfan_home
+      note: 检查文心模型、千帆平台、API、价格和企业服务变化
+    - id: tencent-hunyuan
+      name: 腾讯混元
+      platform: web
+      url: https://cloud.tencent.com/product/hunyuan
+      note: 检查混元模型、API、开源权重和腾讯产品集成
+    - id: volcengine-ark
+      name: 火山引擎方舟
+      platform: web
+      url: https://www.volcengine.com/product/ark
+      note: 检查豆包模型、方舟平台、API、价格和工具更新
 
 enrichment:
   timeout: 20
