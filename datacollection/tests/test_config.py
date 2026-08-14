@@ -53,6 +53,7 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
         "deepseek-status",
         "kimi-blog",
         "zhipu-releases",
+        "zhipu-text-models",
         "doubao-volcengine",
         "baidu-qianfan",
         "tencent-hunyuan",
@@ -64,6 +65,10 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     } <= domestic_watchlist.keys()
     assert domestic_watchlist["deepseek-status"]["source_role"] == "incident"
     assert domestic_watchlist["qwen-blog"]["source_role"] == "primary"
+    assert domestic_watchlist["zhipu-text-models"]["url"] == (
+        "https://docs.bigmodel.cn/cn/guide/models/text"
+    )
+    assert domestic_watchlist["zhipu-text-models"]["source_role"] == "primary"
     assert {
         "qwen-blog-rss",
         "kimi-k2-releases",
