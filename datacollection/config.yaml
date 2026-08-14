@@ -334,6 +334,12 @@ acquisition:
       source_role: primary
       url: https://docs.bigmodel.cn/cn/update/new-releases
       note: 检查 GLM 模型、开放平台和 API 更新；正式事实回到智谱官方文档
+    - id: zhipu-text-models
+      name: 智谱文本模型目录
+      platform: web
+      url: https://docs.bigmodel.cn/cn/guide/models/text
+      source_role: primary
+      note: 检查 GLM 新模型及其官方文档；正式事实回到具体模型页、价格页和更新记录
     - id: zhipu-devday
       name: Zhipu AI Developer Day
       platform: web
