@@ -46,6 +46,10 @@ uv run news-ai \
 output/editorial/
 ├── publication-ledger.csv
 ├── weekly-feedback.md
+├── weekly/
+│   └── YYYY-Www/
+│       ├── weekly-summary.json
+│       └── weekly-summary.md
 └── 2026-07-19/
     ├── candidates.json
     └── candidates.md
@@ -92,6 +96,8 @@ Hacker News 只用于发现社区线索，不能单独作为正式内容依据�
 6. 平台更新可以进入三层，研究、开源项目、模型卡和重要安全事件可进入观察层，服务事故单列警告；媒体、Hacker News 和聚合站只作线索，正式事实必须回到官方来源；
 7. 先生成分时分析和日终总结，没有足够可靠内容时少选或不选；
 8. 只有作者明确要求后，才生成统一内容稿和 PPT、小红书双版面。
+
+每周总结按[AI 资讯周总结工作流](docs/workflows/weekly-ai-news-summary.md)执行：读取最近完整自然周的每日候选包，按实际事件去重，回到一手来源核验后最多选择 5 件代表性事件，生成 Markdown 和 JSON；缺少日期时不得标记为完整周报。
 
 默认同时制作 `16:9` PPT 和 6 页、`1242 × 1660` 的小红书图文。两套版面共用
 统一内容稿，在同一网页中分别适配宽屏和竖屏布局；最终导出可编辑 `.pptx` 和
