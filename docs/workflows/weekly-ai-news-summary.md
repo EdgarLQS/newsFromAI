@@ -55,8 +55,11 @@ output/editorial/YYYY-MM-DD/candidates.json
 以下内容作为补充上下文读取，但不能替代候选 JSON：
 
 - 同日期的 `candidates.md`，尤其是官方人工检查清单和数据警告；
-- 同日期已有的 `daily-summary.md`、`latest-analysis.md`；
 - `output/editorial/publication-ledger.csv`，只读，用于判断是否已经发布过。
+
+`candidates.md` 只用于发现人工检查页面和数据警告，不把其中的人工摘要当作事件事实。
+`daily-summary.md`、`latest-analysis.md` 等派生分析文件不是周总结输入；如需参考，必须
+重新回到对应的每日 `candidates.json` 和一手来源核对。
 
 ### 覆盖门禁
 
@@ -173,10 +176,24 @@ JSON 使用 `weekly-summary.v1`，至少包含以下结构：
   },
   "generatedAt": "2026-08-14T00:00:00Z",
   "coverage": {
-    "expectedDates": [],
-    "availableDates": [],
-    "missingDates": [],
-    "status": "complete"
+    "expectedDates": [
+      "2026-08-03",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-06",
+      "2026-08-07",
+      "2026-08-08",
+      "2026-08-09"
+    ],
+    "availableDates": [
+      "2026-08-03",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-08",
+      "2026-08-09"
+    ],
+    "missingDates": ["2026-08-06", "2026-08-07"],
+    "status": "incomplete"
   },
   "selectedEvents": [
     {
@@ -207,6 +224,7 @@ JSON 使用 `weekly-summary.v1`，至少包含以下结构：
 约束：
 
 - `selectedEvents` 按最终排名排列，数量为 0–5；
+- 每个 `selectedEvents` 必须对应 Markdown 中一个编号事件章节；有 3 件或以上合格事件时，Markdown 目标为 3–5 个章节，少于 3 件时如实少写；
 - 正式事件的 `verificationStatus` 必须为 `verified`；
 - `sources` 至少包含一个直接支持事件事实的官方 URL；
 - `eventId`、`candidateRefs`、标题、顺序和来源 URL 必须与 Markdown 一致；
@@ -236,8 +254,13 @@ Markdown 使用以下顺序：
 ## 已发布或重复事件说明
 ```
 
-Markdown 只呈现已核验事实和明确标注的推断。没有合格事件时写明“本周暂无达到门槛的
-正式选题”，不使用弱选题填满版面。
+`selectedEvents` 中每一项必须对应一个 `### N. 事件标题` 章节，编号、顺序和标题与
+JSON 一致。`## 待核验与观察` 必须显式呈现 `watchlist` 和 `unresolvedFacts`：每条
+watchlist 标注“待核验/仅线索”、候选引用、待补证据和来源链接；每条 unresolved fact
+写成具体待确认问题。它们不能伪装成正式事实，也不能计入正式事件章节数量。
+
+Markdown 只把已核验内容写成事实；推断必须明确标注为推断。没有合格事件时写明“本周暂无
+达到门槛的正式选题”，不使用弱选题填满版面。
 
 ## 执行步骤
 

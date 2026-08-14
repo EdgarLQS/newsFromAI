@@ -42,6 +42,9 @@ uv run news-ai \
 
 输出：
 
+下面同时列出采集程序的日报输出和 Codex 工作流的周总结输出；`weekly/` 不由
+`news-ai prepare` 生成。
+
 ```text
 output/editorial/
 ├── publication-ledger.csv
