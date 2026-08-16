@@ -103,3 +103,20 @@ def test_safe_export_allows_environment_variable_reference(tmp_path: Path) -> No
     exported = build_candidate_export(date_paths(DATE, tmp_path))
 
     assert exported.payload["candidates"][0]["contentExcerpt"].startswith("client = OpenAI")
+
+
+def test_safe_export_allows_code_snippet_with_dummy_key(tmp_path: Path) -> None:
+    """api_key=\"sagemaker\" is a dummy sentinel value, not a real secret."""
+    _write_candidate(
+        tmp_path,
+        excerpt=(
+            'client = OpenAI(\n'
+            '    base_url="https://sagemaker.ai/endpoints/my-endpoint/openai/v1",\n'
+            '    api_key="sagemaker",\n'
+            '    http_client=httpx.AsyncClient(auth=SageMakerTokenAuth()),\n'
+            ')'
+        ),
+    )
+
+    exported = build_candidate_export(date_paths(DATE, tmp_path))
+    assert "sagemaker" in exported.payload["candidates"][0]["contentExcerpt"]

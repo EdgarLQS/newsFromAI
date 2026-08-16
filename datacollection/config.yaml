@@ -180,6 +180,30 @@ acquisition:
       url: https://developers.openai.com/api/docs/changelog
       source_role: primary
       note: 检查模型、API、SDK、弃用、额度和兼容性变化；正式事实回到官方文档
+    - id: eu-ai-act-transparency-guidelines
+      name: EU AI Act Transparency Guidelines
+      platform: web
+      url: https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations
+      source_role: primary
+      note: 检查 AI Act 第 50 条透明度义务、适用范围和例外；正式事实回到欧盟委员会指南
+    - id: eu-ai-act-article-50-faq
+      name: EU AI Act Article 50 FAQ
+      platform: web
+      url: https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act
+      source_role: primary
+      note: 检查 AI 交互提示、机器可读标记、深度伪造和公共利益文本标识要求；正式事实回到欧盟委员会 FAQ
+    - id: eu-ai-generated-content-code
+      name: EU Code of Practice on AI-Generated Content
+      platform: web
+      url: https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
+      source_role: primary
+      note: 检查 AI 生成内容标记与标签的实施准则；区分自愿准则与 AI Act 法定义务
+    - id: eu-ai-act-eur-lex
+      name: EU AI Act EUR-Lex
+      platform: web
+      url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj?locale=en
+      source_role: primary
+      note: 核对 AI Act 正式法律文本、Article 50 原文和适用条款；法律事实以 EUR-Lex 为准
     - id: deepseek-v4-official
       name: DeepSeek V4 Official Updates
       platform: web
