@@ -11,7 +11,7 @@ _PERSONAL_PATH_PATTERNS = (
 )
 _SECRET_KEY_PATTERN = r"(?:api[_-]?key|access[_-]?token|authorization|cookie)"
 _SECRET_ASSIGNMENT_RE = re.compile(
-    rf"(?i)\b{_SECRET_KEY_PATTERN}\b\s*[:=]\s*['\"]?[^\s'\"]{{6,}}"
+    rf"(?i)\b{_SECRET_KEY_PATTERN}\b\s*[:=]\s*['\"]?(?=[^\s'\"]*[^A-Za-z'\s\"])[^\s'\"]{{6,}}"
 )
 _SAFE_ENV_ASSIGNMENT_RE = re.compile(
     rf"(?i)\b{_SECRET_KEY_PATTERN}\b\s*[:=]\s*"
