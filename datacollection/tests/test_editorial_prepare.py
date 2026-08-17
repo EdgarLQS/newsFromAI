@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -387,6 +388,93 @@ def test_prepare_reports_actionable_error_when_all_sources_fail(
     assert "所有启用来源均采集失败" in error
     assert "请检查网络和 config.yaml 中的来源地址后重试" in error
     assert analysis.read_text(encoding="utf-8") == "existing analysis\n"
+
+
+def test_prepare_fails_when_all_core_sources_fail_with_stale_incident_data(
+    tmp_path: Path,
+    monkeypatch: Any,
+    capsys: Any,
+) -> None:
+    business_date = "2026-07-19"
+    existing_raw = tmp_path / "output" / "datacollection" / f"data_{business_date}" / "raw.json"
+    existing_candidate = tmp_path / "output" / "datacollection" / f"data_{business_date}" / "candidate.json"
+    existing_editorial = tmp_path / "output" / "editorial" / business_date
+    existing_analysis = existing_editorial / "analysis-1000.md"
+    for path in (existing_raw, existing_candidate, existing_analysis):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"existing {path.name}\n", encoding="utf-8")
+
+    old_incident_feed = """<rss version="1.0"><channel><item>
+      <title>Old incident</title>
+      <link>https://status.example/old-incident</link>
+      <description>An incident from outside the freshness window.</description>
+      <pubDate>Thu, 16 Jul 2026 06:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+
+    def fake_get(url: str, **_: Any) -> _Response:
+        if url in {"https://feed.example/core-a", "https://feed.example/core-b"}:
+            raise OSError(f"network unavailable for {url}")
+        return _Response(old_incident_feed, "application/rss+xml")
+
+    monkeypatch.setattr("requests.get", fake_get)
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """
+acquisition:
+  rss:
+    enabled: true
+    freshness_filter:
+      enabled: true
+      max_age_days: 2
+    feeds:
+      - id: core-a
+        name: Core A
+        type: rss
+        tier: core
+        enabled: true
+        url: https://feed.example/core-a
+        lang: en
+      - id: core-b
+        name: Core B
+        type: rss
+        tier: core
+        enabled: true
+        url: https://feed.example/core-b
+        lang: en
+      - id: incident
+        name: Incident
+        type: rss
+        tier: temporary
+        source_role: incident
+        enabled: true
+        url: https://feed.example/incident
+        lang: en
+  api:
+    enabled: false
+    sources: []
+  manual_watchlist: []
+""",
+        encoding="utf-8",
+    )
+
+    result = main([
+        "--root", str(tmp_path), "--config", str(config),
+        "prepare", "--date", business_date, "--refresh",
+    ])
+
+    error = capsys.readouterr().err
+    assert result == 1
+    assert "所有核心来源均采集失败" in error
+    assert "请检查网络和 config.yaml 中的来源地址后重试" in error
+    assert existing_raw.read_text(encoding="utf-8") == "existing raw.json\n"
+    assert existing_candidate.read_text(encoding="utf-8") == "existing candidate.json\n"
+    assert existing_analysis.read_text(encoding="utf-8") == "existing analysis-1000.md\n"
+
+    with sqlite3.connect(tmp_path / "dbstore" / "news_store.db") as connection:
+        status = connection.execute(
+            "SELECT status FROM collection_runs ORDER BY started_at DESC LIMIT 1"
+        ).fetchone()[0]
+    assert status == "failed"
 
 
 def test_prepare_sanitizes_missing_absolute_config_path(

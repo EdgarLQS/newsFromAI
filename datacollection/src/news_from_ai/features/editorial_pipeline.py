@@ -83,17 +83,28 @@ def _collect(config: dict[str, Any], paths: DatePaths) -> list[RawItem]:
     ))
     items: list[RawItem] = []
     errors: list[str] = []
+    failed_source_ids: set[str] = set()
     try:
         for source_type in list_adapters():
-            valid, adapter_errors = _collect_adapter(config, paths, repo, run, source_type)
+            valid, adapter_errors, adapter_failed_ids = _collect_adapter(
+                config, paths, repo, run, source_type
+            )
             items.extend(valid)
             errors.extend(adapter_errors)
+            failed_source_ids.update(adapter_failed_ids)
+        all_sources_failed = not items and bool(errors)
+        core_source_ids = _enabled_source_ids(config, tier="core")
+        all_core_sources_failed = bool(core_source_ids) and core_source_ids <= failed_source_ids
         repo.update_collection_run(CollectionRun(
             id=run.id,
             date=run.date,
             started_at=run.started_at,
             completed_at=_now(),
-            status="completed" if items else "failed",
+            status=(
+                "failed"
+                if all_sources_failed or all_core_sources_failed or not items
+                else "completed"
+            ),
         ))
     finally:
         repo.close()
@@ -101,6 +112,11 @@ def _collect(config: dict[str, Any], paths: DatePaths) -> list[RawItem]:
         detail = "; ".join(errors[:3])
         raise ValueError(
             f"所有启用来源均采集失败：{detail}。请检查网络和 config.yaml 中的来源地址后重试。"
+        )
+    if all_core_sources_failed:
+        detail = "; ".join(errors[:3]) or "未提供来源错误详情"
+        raise ValueError(
+            f"所有核心来源均采集失败：{detail}。请检查网络和 config.yaml 中的来源地址后重试。"
         )
     write_json_atomic(paths.raw_json, [item.to_dict() for item in items])
     return items
@@ -112,12 +128,14 @@ def _collect_adapter(
     repo: SQLiteNewsRepository,
     run: CollectionRun,
     source_type: str,
-) -> tuple[list[RawItem], list[str]]:
+) -> tuple[list[RawItem], list[str], set[str]]:
     try:
         items = get_adapter(source_type)().collect(config, str(paths.runtime_db))
     except Exception as exc:
         logger.warning("采集适配器失败 %s: %s", source_type, exc)
-        return [], [f"{source_type}: {exc}"]
+        return [], [f"{source_type}: {exc}"], _enabled_source_ids(
+            config, source_type=source_type
+        )
     grouped: dict[str, list[RawItem]] = {}
     for item in items:
         if item.title and item.url:
@@ -126,7 +144,41 @@ def _collect_adapter(
         _persist_source_items(repo, run, source_items)
     valid = [item for item in items if item.title and item.url and not item.error]
     errors = [f"{item.source_id}: {item.error}" for item in items if item.error]
-    return valid, errors
+    failed_source_ids = {item.source_id for item in items if item.error}
+    return valid, errors, failed_source_ids
+
+
+def _enabled_source_ids(
+    config: dict[str, Any],
+    *,
+    source_type: str | None = None,
+    tier: str | None = None,
+) -> set[str]:
+    """Return enabled, registered source IDs matching the requested filters."""
+    acquisition = config.get("acquisition", {})
+    sections = (("rss", "feeds", True), ("api", "sources", False))
+    registered_types = set(list_adapters())
+    source_ids: set[str] = set()
+    for section_name, entries_key, default_enabled in sections:
+        section = acquisition.get(section_name, {})
+        if not isinstance(section, dict) or not section.get("enabled", default_enabled):
+            continue
+        entries = section.get(entries_key, [])
+        if not isinstance(entries, list):
+            continue
+        for source in entries:
+            if not isinstance(source, dict) or not source.get("enabled", True):
+                continue
+            if source.get("type") not in registered_types:
+                continue
+            if source_type is not None and source.get("type") != source_type:
+                continue
+            if tier is not None and source.get("tier") != tier:
+                continue
+            source_id = source.get("id")
+            if isinstance(source_id, str) and source_id:
+                source_ids.add(source_id)
+    return source_ids
 
 
 def _persist_source_items(
