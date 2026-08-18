@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "lastAttemptAt": "2026-08-17T17:31:30+08:00",
-  "lastSuccessAt": "2026-08-17T17:31:30+08:00",
-  "lastCompletedSlot": "2026-08-17-1730",
-  "lastReport": "output/editorial/automation/reports/2026-08-17-1730.md",
+  "lastAttemptAt": "2026-08-18T09:29:15+08:00",
+  "lastSuccessAt": "2026-08-18T09:29:15+08:00",
+  "lastCompletedSlot": "2026-08-18-0930",
+  "lastReport": "output/editorial/automation/reports/2026-08-18-0930.md",
   "reportedEvents": {
     "openai-enterprise-assistance-to-execution": "2026-08-13",
     "github-agent-plugins-1-0": "2026-08-13",
@@ -14,6 +14,9 @@
     "github-copilot-gemini-3-7-flash": "2026-08-14",
     "anthropic-claude-tag-channel-context": "2026-08-14",
     "deepseek-v4-pro-ga": "2026-08-14",
-    "deepseek-v4-pricing-effective": "2026-08-17"
+    "deepseek-v4-pricing-effective": "2026-08-17",
+    "openai-defenders-window": "2026-08-18",
+    "openai-ports-pike-ai-compute": "2026-08-18",
+    "aws-nemotron-3-5-lightning-sagemaker": "2026-08-18"
   }
 }
