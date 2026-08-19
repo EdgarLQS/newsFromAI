@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "lastAttemptAt": "2026-08-19T09:31:02+08:00",
-  "lastSuccessAt": "2026-08-19T09:31:02+08:00",
-  "lastCompletedSlot": "2026-08-19-0930",
-  "lastReport": "output/editorial/automation/reports/2026-08-19-0930.md",
+  "lastAttemptAt": "2026-08-19T14:28:25+08:00",
+  "lastSuccessAt": "2026-08-19T14:28:25+08:00",
+  "lastCompletedSlot": "2026-08-19-1430",
+  "lastReport": "output/editorial/automation/reports/2026-08-19-1430.md",
   "reportedEvents": {
     "openai-enterprise-assistance-to-execution": "2026-08-13",
     "github-agent-plugins-1-0": "2026-08-13",
@@ -22,6 +22,7 @@
     "nvidia-ports-pike-guarantee-terms": "2026-08-18",
     "openai-astra-pacing-cyber-safeguards": "2026-08-19",
     "openai-chatgpt-for-teens": "2026-08-19",
-    "github-copilot-jetbrains-enterprise-managed-settings": "2026-08-19"
+    "github-copilot-jetbrains-enterprise-managed-settings": "2026-08-19",
+    "openai-chatgpt-ads-europe-expansion": "2026-08-19"
   }
 }
