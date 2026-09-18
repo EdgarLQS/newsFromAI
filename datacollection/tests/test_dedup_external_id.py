@@ -45,3 +45,32 @@ def test_blank_external_id_falls_back_to_title_or_url() -> None:
     )
 
     assert key_a != key_b
+
+
+def test_title_fallback_normalizes_like_group_duplicates() -> None:
+    """SQLite dedup key must normalize titles the same way group_duplicates does.
+
+    Previously make_dedup_key used a bare title.lower().strip() while
+    group_duplicates used the full normalize_title (unicode hyphen folding,
+    GPT-version collapsing, punctuation stripping). Two layers disagreed, so
+    "GPT-4.1 ships X" and "GPT 4.1 ships X" got separate news_items rows but
+    landed in one curation group.
+    """
+    from news_from_ai.curation.normalize import normalize_title
+
+    cases = [
+        ("GPT-4.1 ships X", "GPT 4.1 ships X"),
+        ("Gemini 3.8 Live – Extended Thinking", "Gemini 3.8 Live - Extended Thinking"),
+        ("Claude Opus 5: New Model", "Claude Opus 5 New Model"),
+    ]
+    for title_a, title_b in cases:
+        key_a = make_dedup_key(
+            source_id="rss-a", title=title_a, publish_date="2026-09-18"
+        )
+        key_b = make_dedup_key(
+            source_id="rss-a", title=title_b, publish_date="2026-09-18"
+        )
+        assert key_a == key_b, (
+            f"dedup key disagree for {title_a!r} vs {title_b!r}: "
+            f"{normalize_title(title_a)!r} vs {normalize_title(title_b)!r}"
+        )

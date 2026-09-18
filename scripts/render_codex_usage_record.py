@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
+
+from xhs_base import W, H, load_font as font, save_png
 
 
-W, H = 1242, 1660
 BG = "#FBF7EE"
 NAVY = "#15324A"
 BLUE = "#5D7892"
@@ -11,26 +12,26 @@ CORAL = "#F28C6D"
 GRID = "#F0E7D8"
 CARD = "#FFFDF8"
 LINE = "#E2D6C5"
-FONT_PATH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output/editorial/2026-08-08/xiaohongshu/imagegen"
-BG_IMAGE = Path(
-    "/Users/edgarlqs/.codex/generated_images/019fdef5-67d9-7cc3-83b5-5426c16b6883/"
-    "exec-afd360be-9369-4719-9a92-32c008ab5dc7.png"
-)
-WEEKLY_IMAGE = Path(
-    "/var/folders/z6/n6g4xc114rq43q7qjvz5827w0000gn/T/"
-    "codex-clipboard-f77f76fa-8067-48f2-bb15-7221581cba02.png"
-)
-CC_SWITCH_IMAGE = Path(
-    "/var/folders/z6/n6g4xc114rq43q7qjvz5827w0000gn/T/"
-    "codex-clipboard-555f5ead-f8b8-4e8b-b206-fe1f58fa1b2b.png"
-)
+# External screenshot/background assets. Previously hardcoded to ephemeral
+# /var/folders and ~/.codex session paths that no longer exist; point them at
+# stable paths under the post's imagegen/ directory and guard with _load_image
+# so a missing asset prints a clear hint instead of crashing on re-run.
+ASSETS = OUT.parent / "assets"
+BG_IMAGE = ASSETS / "cover-background.png"
+WEEKLY_IMAGE = ASSETS / "panel-weekly.png"
+CC_SWITCH_IMAGE = ASSETS / "panel-cc-switch.png"
 
 
-def font(size: int, bold: bool = False):
-    return ImageFont.truetype(FONT_PATH, size=size, index=1 if bold else 0)
+def _load_image(path: Path) -> Image.Image:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"缺少图片资产: {path}\n"
+            f"请把对应截图放到该路径后重跑。原 /var/folders 与 ~/.codex 临时路径已废弃。"
+        )
+    return Image.open(path)
 
 
 def add_grid(draw: ImageDraw.ImageDraw):
@@ -72,7 +73,7 @@ def paste_contained(canvas, source, box):
 
 
 def page_one():
-    source = Image.open(BG_IMAGE).convert("RGB")
+    source = _load_image(BG_IMAGE).convert("RGB")
     image = ImageOps.fit(source, (W, H), centering=(0.5, 0.64), method=Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((28, 28, W - 28, H - 28), radius=38, outline="#DED2C0", width=3)
@@ -96,11 +97,11 @@ def page_two():
 
     rounded(draw, (66, 274, W - 66, 620), fill=CARD, radius=26)
     text(draw, (92, 294), "面板 A · 2026 年 8 月 2 日当周", 24, NAVY, True, 6)
-    paste_contained(image, Image.open(WEEKLY_IMAGE), (78, 340, W - 78, 608))
+    paste_contained(image, _load_image(WEEKLY_IMAGE), (78, 340, W - 78, 608))
 
     rounded(draw, (66, 654, W - 66, 1372), fill=CARD, radius=26)
     text(draw, (92, 674), "面板 B · Mac / CC Switch / 7d", 24, NAVY, True, 6)
-    paste_contained(image, Image.open(CC_SWITCH_IMAGE), (78, 716, W - 78, 1358))
+    paste_contained(image, _load_image(CC_SWITCH_IMAGE), (78, 716, W - 78, 1358))
 
     rounded(draw, (66, 1412, W - 66, 1570), fill="#FFF1EA", outline="#F4B39C", radius=24)
     text(draw, (94, 1442), "6.6 亿与 3.82 亿来自不同面板，本文不直接相加。", 25, NAVY, True, 9)
@@ -156,7 +157,7 @@ def page_three():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for number, page in ((1, page_one()), (2, page_two()), (3, page_three())):
-        page.save(OUT / f"page-{number:02d}.png")
+        save_png(page, OUT, f"page-{number:02d}.png", optimize=False)
 
 
 if __name__ == "__main__":

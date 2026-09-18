@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
+
+from xhs_base import W, H, load_font, save_png
 
 
-W, H = 1242, 1660
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output/editorial/2026-08-23/xiaohongshu/imagegen"
 COVER_BG = OUT / "cover-background.png"
-FONT_PATH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 
 BG = "#F7F1E5"
 PAPER = "#FFFDF8"
@@ -20,8 +20,8 @@ CORAL_LIGHT = "#F4C7B7"
 MINT = "#DCE8DE"
 
 
-def fnt(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size=size, index=1 if bold else 0)
+def fnt(size: int, bold: bool = False):
+    return load_font(size, bold)
 
 
 def text(draw: ImageDraw.ImageDraw, xy: tuple[int, int], value: str, size: int,
@@ -104,7 +104,7 @@ def render_cover() -> Image.Image:
         draw.polygon((x + 40, y + 50, x + 25, y + 40, x + 25, y + 60), fill=CORAL)
     rounded(draw, (112, 1120, 1130, 1320), fill=MINT, radius=28)
     text(draw, (150, 1170), "重点不只是会回答，\n而是能不能把任务做完并保持可控。", 30, NAVY, True, 13)
-    footer(draw, "官方来源已核验 · 等待作者终审，未发布")
+    footer(draw, "官方来源已核验 · 以官方公告为准")
     return im
 
 
@@ -170,7 +170,7 @@ def main() -> None:
         "page-06-conclusion.png": render_conclusion(),
     }
     for name, image in pages.items():
-        image.save(OUT / name, format="PNG", optimize=True)
+        save_png(image, OUT, name)
 
 
 if __name__ == "__main__":

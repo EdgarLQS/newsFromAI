@@ -1,13 +1,14 @@
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-W, H = 1242, 1660
+from xhs_base import W, H, load_font, save_png
+
 BG, NAVY, BLUE, WHITE, GREEN, GREEN_TEXT = "#EEF7FF", "#102A43", "#177DDC", "#FFFFFF", "#D9F7BE", "#1F4D2B"
-FONT = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-OUT = Path("output/editorial/2026-08-01/xiaohongshu")
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output/editorial/2026-08-01/xiaohongshu"
 
 def font(size, bold=False):
-    return ImageFont.truetype(FONT, size=size, index=1 if bold else 0)
+    return load_font(size, bold)
 
 def text(draw, xy, value, size, fill=NAVY, bold=False, spacing=12):
     draw.multiline_text(xy, value, font=font(size, bold), fill=fill, spacing=spacing)
@@ -32,8 +33,7 @@ def card(d, y, value, height=108, size=29, bold=False):
     text(d, (92, y + 25), value, size, NAVY, bold, 10)
 
 def save(im, n):
-    OUT.mkdir(parents=True, exist_ok=True)
-    im.save(OUT / f"page-{n:02d}.png")
+    save_png(im, OUT, f"page-{n:02d}.png", optimize=False)
 
 def main():
     im, d = page("AI MODEL UPDATE · 2026.08", "AI 模型\n价格战来了", (315, "OpenAI 大幅降价\nDeepSeek V4-Flash 更新", 30), "OpenAI × DeepSeek\n工具成本与效率")

@@ -15,6 +15,33 @@ from news_from_ai.models.raw import RawItem
 
 logger = logging.getLogger(__name__)
 
+# A feed should not return an arbitrarily large body; cap it well above any
+# legitimate RSS feed (~1–2 MB) to protect against runaway/malicious sources.
+_MAX_FEED_BYTES = 8_000_000
+_DEFAULT_HEADERS = {
+    "User-Agent": "news-from-ai/1.0 (+https://github.com/EdgarLQS/newsFromAI)",
+    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+}
+
+
+def _fetch_feed(url: str, *, timeout: int = 30, max_bytes: int = _MAX_FEED_BYTES) -> bytes:
+    """Fetch an RSS/Atom feed body with a size cap and a real User-Agent."""
+    resp = requests.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
+    resp.raise_for_status()
+    headers = getattr(resp, "headers", {}) or {}
+    content_length = headers.get("content-length") or headers.get("Content-Length")
+    if content_length is not None:
+        try:
+            if int(content_length) > max_bytes:
+                raise ValueError(f"Feed response too large: {content_length} bytes")
+        except ValueError as exc:
+            if "Feed response too large" in str(exc):
+                raise
+    content = getattr(resp, "content", None)
+    if content is not None and len(content) > max_bytes:
+        raise ValueError(f"Feed response too large: {len(content)} bytes")
+    return content if content is not None else resp.text.encode("utf-8")
+
 
 class RssSourceAdapter(SourceAdapter):
     """Source adapter for RSS/Atom feeds."""
@@ -41,9 +68,8 @@ class RssSourceAdapter(SourceAdapter):
         crawled_at = utc_now_iso()
         for source in enabled_rss_feeds(config):
             try:
-                response = requests.get(source["url"], timeout=30)
-                response.raise_for_status()
-                parsed = feedparser.parse(response.content)
+                response = _fetch_feed(source["url"], timeout=30)
+                parsed = feedparser.parse(response)
                 entries = list(parsed.entries)
                 for entry in entries:
                     entry_dict = dict(entry)

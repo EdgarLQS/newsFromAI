@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+
+from xhs_base import W, H, load_font as font, save_png
 
 
-W, H = 1242, 1660
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output/editorial/2026-09-12/xiaohongshu/imagegen"
 BG = "#F7F1E5"
@@ -15,11 +16,6 @@ GRID = "#E6DCCB"
 CORAL = "#E77C62"
 CORAL_LIGHT = "#F4C7B7"
 MINT = "#DCE8DE"
-FONT = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-
-
-def font(size: int, bold: bool = False):
-    return ImageFont.truetype(FONT, size=size, index=1 if bold else 0)
 
 
 def put(draw, xy, value, size, fill=NAVY, bold=False, spacing=12):
@@ -181,7 +177,7 @@ def main():
         ("Astra发布1-06-争议总结.png", controversy()),
     ]
     for name, image in pages:
-        image.save(OUT / name, format="PNG", optimize=True)
+        save_png(image, OUT, name)
 
 
 if __name__ == "__main__":

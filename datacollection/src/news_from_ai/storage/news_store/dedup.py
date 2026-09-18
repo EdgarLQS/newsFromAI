@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
+from news_from_ai.curation.normalize import normalize_title
+
 # Tracking parameters to strip from URLs
 TRACKING_PARAMS = frozenset({
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
@@ -96,9 +98,9 @@ def make_dedup_key(
         if normalized_url:
             raw = f"{source_id}|{normalized_url}|{publish_date}"
         else:
-            normalized_title = title.lower().strip()
+            normalized_title = normalize_title(title)
             raw = f"{source_id}|{normalized_title}|{publish_date}"
     else:
-        normalized_title = title.lower().strip()
+        normalized_title = normalize_title(title)
         raw = f"{source_id}|{normalized_title}|{publish_date}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()

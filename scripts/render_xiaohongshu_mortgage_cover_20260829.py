@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+
+from xhs_base import W, H, load_font as font, save_png
 
 
-W, H = 1242, 1660
 BG = "#F5EFE6"
 NAVY = "#14263D"
 BLUE = "#5A7892"
@@ -11,12 +12,8 @@ CORAL = "#E46C4C"
 PALE_CORAL = "#F7D9CC"
 WHITE = "#FFFDF9"
 MUTED = "#78828B"
-FONT_PATH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-OUT = Path("output/editorial/2026-08-29/xiaohongshu-mortgage")
-
-
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size=size, index=1 if bold else 0)
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output/editorial/2026-08-29/xiaohongshu-mortgage"
 
 
 def draw_text(draw: ImageDraw.ImageDraw, xy: tuple[int, int], value: str,
@@ -68,10 +65,7 @@ def render() -> Path:
     draw.line((78, 1480, W - 78, 1480), fill="#D8CEC1", width=2)
     draw_text(draw, (78, 1510), "个人案例解读 · 具体执行以贷款银行审批为准", 23, MUTED, False)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    output = OUT / "cover-v3.png"
-    image.save(output)
-    return output
+    return save_png(image, OUT, "cover-v3.png", optimize=False)
 
 
 def render_adjustable_rate() -> Path:
@@ -99,10 +93,7 @@ def render_adjustable_rate() -> Path:
     draw.line((78, 1480, W - 78, 1480), fill="#D8CEC1", width=2)
     draw_text(draw, (78, 1510), "存量浮动房贷不等于自动降息 · 具体以银行执行为准", 23, MUTED, False)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    output = OUT / "page-02-v3.png"
-    image.save(output)
-    return output
+    return save_png(image, OUT, "page-02-v3.png", optimize=False)
 
 
 def render_switch_bank() -> Path:
@@ -136,10 +127,7 @@ def render_switch_bank() -> Path:
     draw.line((78, 1480, W - 78, 1480), fill="#D8CEC1", width=2)
     draw_text(draw, (78, 1510), "政策提供的是置换路径，不是无条件跨行权利", 23, MUTED, False)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    output = OUT / "page-03-v3.png"
-    image.save(output)
-    return output
+    return save_png(image, OUT, "page-03-v3.png", optimize=False)
 
 
 def render_five_years() -> Path:
@@ -166,10 +154,7 @@ def render_five_years() -> Path:
     draw.line((78, 1480, W - 78, 1480), fill="#D8CEC1", width=2)
     draw_text(draw, (78, 1510), "利率接近时，5年利息少首先因为还得快 · 真实年利率仍要看银行报价", 23, MUTED, False)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    output = OUT / "page-04-v3.png"
-    image.save(output)
-    return output
+    return save_png(image, OUT, "page-04-v3.png", optimize=False)
 
 
 def render_action_list() -> Path:
@@ -203,10 +188,7 @@ def render_action_list() -> Path:
     draw.line((78, 1480, W - 78, 1480), fill="#D8CEC1", width=2)
     draw_text(draw, (78, 1510), "最大化利好：先争取降息，再比期限，最后看是否提前还款", 23, MUTED, False)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    output = OUT / "page-05-v3.png"
-    image.save(output)
-    return output
+    return save_png(image, OUT, "page-05-v3.png", optimize=False)
 
 
 def render_contact_sheet() -> Path:
@@ -235,9 +217,7 @@ def render_contact_sheet() -> Path:
         page.thumbnail((thumb_w, thumb_h), Image.Resampling.LANCZOS)
         sheet.paste(page, (x, y + label_h))
 
-    output = OUT / "contact-sheet-v3.png"
-    sheet.save(output)
-    return output
+    return save_png(sheet, OUT, "contact-sheet-v3.png", optimize=False)
 
 
 if __name__ == "__main__":
