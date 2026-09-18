@@ -15,7 +15,12 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     feeds = config["acquisition"]["rss"]["feeds"]
     official = [feed for feed in feeds if feed["tier"] == "core" and feed["enabled"]]
     watchlist = config["acquisition"]["manual_watchlist"]
-    assert len(official) == 7
+    assert len(official) == 10
+    assert {
+        "google-ai-blog",
+        "claude-code-releases",
+        "codex-releases",
+    } <= {feed["id"] for feed in feeds}
     watchlist_ids = {source["id"] for source in watchlist}
     assert {
         "openai-x",
@@ -30,9 +35,6 @@ def test_project_config_separates_automatic_and_manual_official_sources() -> Non
     } <= watchlist_ids
     assert all(source.get("platform", "web") in {"x", "web"} for source in watchlist)
     assert {
-        "arxiv-cs-ai",
-        "arxiv-cs-cl",
-        "arxiv-cs-lg",
         "techcrunch-ai",
         "paperswithcode-daily",
         "openai-status",
