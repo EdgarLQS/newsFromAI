@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
+
+from xhs_base import W, H, load_font as font, save_png
 
 
-W, H = 1242, 1660
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output/editorial/2026-08-23/xiaohongshu/imagegen"
 COVER_BG = OUT / "price-duel-cover-background-v2.png"
-FONT_PATH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 
 BG = "#F7F1E5"
 PAPER = "#FFFDF8"
@@ -19,10 +19,6 @@ CORAL = "#E77C62"
 CORAL_LIGHT = "#F4C7B7"
 MINT = "#DCE8DE"
 SLATE_LIGHT = "#E7EEF1"
-
-
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size=size, index=1 if bold else 0)
 
 
 def draw_text(
@@ -119,7 +115,7 @@ def render_cover() -> Image.Image:
     draw_text(draw, (756, 1182), "Flash / Pro\n峰谷计费", 28, NAVY, True, 8)
     rounded(draw, (112, 1340, 1130, 1435), fill=MINT, radius=22)
     centered(draw, 1362, "降价之后，谁更值得用？", 27, NAVY, True)
-    footer(draw, "官方价格页已核验 · 等待作者终审，未发布")
+    footer(draw, "官方价格页已核验 · 以官方页面最新状态为准")
     return image
 
 
@@ -251,7 +247,7 @@ def render_conclusion() -> Image.Image:
     rounded(draw, (74, 1160, 1168, 1340), fill=PAPER, outline=GRID, radius=24)
     draw_text(draw, (114, 1210), "本周一句话：OpenAI 在降高端模型门槛；\nDeepSeek 要把低价和稳定性一起证明。", 28, NAVY, True, 12)
     draw_text(draw, (74, 1390), "你更在意 AI 便宜，还是稳定？", 25, BLUE, True, 7)
-    footer(draw, "编辑判断 · 等待作者终审，未发布")
+    footer(draw, "编辑判断 · 以官方公告与价格页为准")
     return image
 
 
@@ -265,7 +261,7 @@ def main() -> None:
         "price-page-05-conclusion.png": render_conclusion(),
     }
     for name, image in pages.items():
-        image.save(OUT / name, format="PNG", optimize=True)
+        save_png(image, OUT, name)
 
 
 if __name__ == "__main__":

@@ -187,29 +187,33 @@ def _persist_source_items(
     items: list[RawItem],
 ) -> None:
     first = items[0]
-    if repo.get_source(first.source_id) is None:
-        repo.add_source(Source(
-            id=first.source_id,
-            name=first.source_name,
-            type=first.source_type,
-            tier=first.source_tier,
-            lang=first.lang,
-        ))
-    for raw_item in items:
-        news_item = _get_or_add_news_item(repo, raw_item, run.date)
-        repo.add_news_observation(NewsObservation(
+    # Wrap the whole batch in one transaction: each repo.add_* method calls
+    # _commit(), which is a no-op while a transaction is active, so we get a
+    # single BEGIN IMMEDIATE/COMMIT per source instead of one commit per row.
+    with repo.transaction():
+        if repo.get_source(first.source_id) is None:
+            repo.add_source(Source(
+                id=first.source_id,
+                name=first.source_name,
+                type=first.source_type,
+                tier=first.source_tier,
+                lang=first.lang,
+            ))
+        for raw_item in items:
+            news_item = _get_or_add_news_item(repo, raw_item, run.date)
+            repo.add_news_observation(NewsObservation(
+                run_id=run.id,
+                news_item_id=news_item.id,
+                observed_at=raw_item.observed_at or raw_item.crawled_at,
+                source_rank=raw_item.source_rank,
+                source_heat=raw_item.source_heat,
+            ))
+        repo.add_collection_source_result(CollectionSourceResult(
             run_id=run.id,
-            news_item_id=news_item.id,
-            observed_at=raw_item.observed_at or raw_item.crawled_at,
-            source_rank=raw_item.source_rank,
-            source_heat=raw_item.source_heat,
+            source_id=first.source_id,
+            item_count=len(items),
+            completed_at=_now(),
         ))
-    repo.add_collection_source_result(CollectionSourceResult(
-        run_id=run.id,
-        source_id=first.source_id,
-        item_count=len(items),
-        completed_at=_now(),
-    ))
 
 
 def _get_or_add_news_item(

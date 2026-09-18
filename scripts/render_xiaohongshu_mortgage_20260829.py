@@ -1,10 +1,11 @@
 from pathlib import Path
 from typing import Optional
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+
+from xhs_base import W, H, load_font as font, save_png
 
 
-W, H = 1242, 1660
 MARGIN = 72
 BG = "#F7F2EA"
 NAVY = "#14263D"
@@ -15,12 +16,8 @@ PALE_BLUE = "#E6EFF7"
 PALE_CORAL = "#FCE5DE"
 WHITE = "#FFFDFC"
 BORDER = "#D9E0E3"
-FONT_PATH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-OUT = Path("output/editorial/2026-08-29/xiaohongshu-mortgage")
-
-
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size=size, index=1 if bold else 0)
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output/editorial/2026-08-29/xiaohongshu-mortgage"
 
 
 def text(draw: ImageDraw.ImageDraw, xy: tuple[int, int], value: str, size: int,
@@ -50,8 +47,7 @@ def footer(draw: ImageDraw.ImageDraw, value: str) -> None:
 
 
 def save(image: Image.Image, number: int) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    image.save(OUT / f"page-{number:02d}.png")
+    save_png(image, OUT, f"page-{number:02d}.png", optimize=False)
 
 
 def render_cover() -> None:

@@ -12,14 +12,6 @@ def read_json(path: str | Path) -> Any:
         return json.load(fh)
 
 
-def write_json(path: str | Path, data: Any) -> None:
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
-
-
 def write_text_atomic(path: str | Path, content: str) -> None:
     """原子写入文本文件。"""
     target = Path(path)
