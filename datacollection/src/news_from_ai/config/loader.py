@@ -145,6 +145,23 @@ def enabled_rss_feeds(config: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def enabled_web_feeds(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """Enabled changelog feeds with type == 'web'.
+
+    Web (HTML changelog) feeds live in the same ``acquisition.rss.feeds`` list
+    as RSS feeds so freshness filtering and validation stay unified; this
+    helper returns only those the WebChangelogSourceAdapter should collect.
+    """
+    rss = config["acquisition"]["rss"]
+    if not rss.get("enabled", True):
+        return []
+    return [
+        feed
+        for feed in rss.get("feeds", [])
+        if feed.get("enabled", True) and feed.get("type") == "web"
+    ]
+
+
 def _required_dict(parent: dict[str, Any], key: str) -> dict[str, Any]:
     value = parent.get(key)
     if not isinstance(value, dict):

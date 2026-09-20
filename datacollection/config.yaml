@@ -106,6 +106,19 @@ acquisition:
         url: https://github.com/THUDM/GLM/releases.atom
         max_age_days: 7
         lang: en
+      # 智谱官方更新日志不提供 RSS，开源 repo 也不用 GitHub Releases（见
+      # docs.bigmodel.cn/cn/update/new-releases），所以用 web 适配器解析其
+      # 带日期锚点的 HTML 更新页。parser 选定 _parse_zhipu_changelog。
+      - id: zhipu-changelog
+        name: 智谱更新日志
+        type: web
+        tier: supplementary
+        source_role: primary
+        enabled: true
+        url: https://docs.bigmodel.cn/cn/update/new-releases
+        parser: zhipu_changelog
+        max_age_days: 7
+        lang: zh
 
       # 官方产品与工具 GitHub Releases：影响开发者工作方式的官方发布，自动采集。
       - id: claude-code-releases
