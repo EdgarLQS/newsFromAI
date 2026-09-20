@@ -4,7 +4,7 @@ import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from news_from_ai.acquisition import hn_fetcher, rss_fetcher  # noqa: F401
+from news_from_ai.acquisition import hn_fetcher, rss_fetcher, web_fetcher  # noqa: F401
 from news_from_ai.acquisition.adapter import get_adapter, list_adapters
 from news_from_ai.curation.clusters import assign_cluster
 from news_from_ai.curation.deduper import group_duplicates
