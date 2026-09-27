@@ -2,7 +2,7 @@
 name = "news-from-ai"
 version = "0.30.0"
 description = "Prepare a deterministic daily AI-news editorial pack for human publishing."
-readme = "../README.md"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.12.0",
