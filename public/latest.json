@@ -1,7 +1,7 @@
 {
   "version": 1,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T09:56:01.479218+00:00",
+  "generated_at": "2026-12-12T11:23:46.858900+00:00",
   "failed_sources": [
     "paperswithcode-daily"
   ],
@@ -567,18 +567,11 @@
       "published_at": "2026-12-11T08:00:33+00:00"
     },
     {
-      "title": "Humans Have Rights. Machines Do Not",
-      "url": "https://spectrum.ieee.org/human-vs-machine-rights",
+      "title": "LakeFS Outperformed Mountpoint for Amazon S3 on MLPerf Storage",
+      "url": "https://lakefs.io/blog/s3-fuse-mount-performance-lakefs-mount/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T07:46:51+00:00"
-    },
-    {
-      "title": "Show HN: Turning an old iPad into an always-on wall dashboard",
-      "url": "https://hzqtc.github.io/2026/11/turn-an-old-ipad-into-a-wall-dashboard-with-glance.html",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-12T06:23:05+00:00"
+      "published_at": "2026-12-12T10:20:18+00:00"
     },
     {
       "title": "Search smuggling: AI rigs its research to prove its point",
