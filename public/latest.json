@@ -1,7 +1,7 @@
 {
   "version": 1,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T12:19:38.961290+00:00",
+  "generated_at": "2026-12-12T14:13:05.092769+00:00",
   "failed_sources": [
     "paperswithcode-daily"
   ],
@@ -26,13 +26,6 @@
       "source": "OpenAI News",
       "source_id": "openai-news",
       "published_at": "2026-12-10T15:00:00+00:00"
-    },
-    {
-      "title": "Honoring human rights defenders",
-      "url": "https://openai.com/index/honoring-human-rights-defenders",
-      "source": "OpenAI News",
-      "source_id": "openai-news",
-      "published_at": "2026-12-10T14:00:00+00:00"
     },
     {
       "title": "14 of the top Nano Banana trends of 2026",
@@ -140,13 +133,6 @@
       "published_at": "2026-12-10T16:00:00+00:00"
     },
     {
-      "title": "Intelligent eyewear is here: 10 ways to get the most out of your frames",
-      "url": "https://blog.google/innovation-and-ai/technology/xr-ar/google-intelligent-eyewear-on-shelf/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T14:00:00+00:00"
-    },
-    {
       "title": "GPT-6.3 Astra in GitHub Copilot",
       "url": "https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/",
       "source": "GitHub Changelog",
@@ -243,13 +229,6 @@
       "source": "Google DeepMind Blog",
       "source_id": "google-deepmind",
       "published_at": "2026-12-10T17:06:40+00:00"
-    },
-    {
-      "title": "AlphaFold Kinome: Mapping the internal wiring of the cell",
-      "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
-      "source": "Google DeepMind Blog",
-      "source_id": "google-deepmind",
-      "published_at": "2026-12-10T13:59:25+00:00"
     },
     {
       "title": "Introducing Claude Managed Agents for Amazon Bedrock (preview)",
@@ -553,6 +532,20 @@
       "published_at": "2026-12-11T08:00:33+00:00"
     },
     {
+      "title": "What the Old Internet Was and Why It Was Better",
+      "url": "https://www.plainmeaning.com/Articles/Money/14_what-the-old-internet-was-and-why-it-was-better.html",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T11:29:24+00:00"
+    },
+    {
+      "title": "Majority of proposed data centres in Texas do not have customers",
+      "url": "https://www.ft.com/content/e6e26762-735b-4501-adae-aa2a164eb914",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T11:27:47+00:00"
+    },
+    {
       "title": "Show HN: Building a Peer to Peer \"Internet\"",
       "url": "https://github.com/plainprince/pwb",
       "source": "Hacker News",
@@ -586,13 +579,6 @@
       "source": "Hacker News",
       "source_id": "hacker-news",
       "published_at": "2026-12-12T05:16:54+00:00"
-    },
-    {
-      "title": "Show HN: RDUI – Reaction Diffusion Sandbox (WebGPU)",
-      "url": "https://rdui.app",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-12T03:38:42+00:00"
     },
     {
       "title": "Show HN: AI Era: an open timeline of artificial intelligence since 1700",
@@ -658,18 +644,18 @@
       "published_at": "2026-12-11T18:53:40+00:00"
     },
     {
-      "title": "Lean is cool, but have you heard of Dafny?",
-      "url": "https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny",
+      "title": "Off-CPU latency profiling on Linux is an unsolved problem (by choice)",
+      "url": "https://nyanpasu64.gitlab.io/blog/perf-off-cpu-profiling/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T17:42:32+00:00"
+      "published_at": "2026-12-11T15:56:12+00:00"
     },
     {
-      "title": "Evolution strategies at scale: LLM fine-tuning beyond reinforcement learning",
-      "url": "https://arxiv.org/abs/2509.24372",
+      "title": "Radius",
+      "url": "https://earendil.com/posts/radius/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T17:12:56+00:00"
+      "published_at": "2026-12-11T14:57:28+00:00"
     },
     {
       "title": "Zoox co-founder’s newest project is a shape-shifting delivery robot",
@@ -768,20 +754,6 @@
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
       "published_at": "2026-12-10T14:58:02+00:00"
-    },
-    {
-      "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
-      "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T13:00:00+00:00"
-    },
-    {
-      "title": "Elevated errors with ChatGPT conversations on Business, Education and Team plans, and Work",
-      "url": "https://status.openai.com//incidents/01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
-      "source": "OpenAI Status",
-      "source_id": "openai-status",
-      "published_at": "2026-12-11T13:01:59+00:00"
     }
   ]
 }
