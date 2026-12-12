@@ -62,7 +62,7 @@ def main():
             if item.error:
                 failed.add(item.source_id)
                 continue
-            row = project(item, datetime.now(UTC), limits[item.source_id])
+            row = project(item, datetime.now(UTC), limits.get(item.source_id, 2))
             if row:
                 rows.setdefault(normalize_url(row["url"]), row)
     now = datetime.now(UTC)
