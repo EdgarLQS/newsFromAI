@@ -1,0 +1,17 @@
+name: Check public file boundaries
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reject personal configuration and local exports
+        run: |
+          if test -n "$(git ls-files -- handoff output library web_collection watchlist.yaml)"; then
+            echo "::error::Local exports or personal configuration tracked"
+            exit 1
+          fi

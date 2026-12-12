@@ -49,3 +49,9 @@ workbuddy/
 
 # 本地配置覆盖（个人机器路径等）
 config.local.yaml
+
+# Private collection settings and local exports
+/handoff/
+/library/
+/web_collection/
+/watchlist.yaml
