@@ -1,48 +1,50 @@
-name: Work candidate handoff
-
+name: Public news metadata
 on:
   schedule:
-    # 07:17 Asia/Shanghai. Avoid the top of the hour, which can be delayed.
     - cron: "17 23 * * *"
   workflow_dispatch:
-
+  push:
+    branches: [main, agent/public-feed]
+    paths: [scripts/public_feed.py, .github/workflows/news-handoff.yml]
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: work-candidate-handoff
+  group: public-feed-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: datacollection/pyproject.toml
-      - run: python -m pip install -e "./datacollection"
-      - name: Collect today's candidates
-        shell: bash
-        run: |
-          business_date="$(TZ=Asia/Shanghai date +%F)"
-          cd datacollection
-          news-ai --root .. --config config.yaml prepare --date "$business_date" --refresh
-          cd ..
-          python scripts/export_work_handoff.py --root . --date "$business_date"
-      - name: Commit read-only handoff for Work
-        shell: bash
-        run: |
-          git add handoff/work/latest.json handoff/work/candidates.json
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "chore: refresh Work candidate handoff"
+          python-version: '3.12'
+      - run: python -m pip install ./datacollection
+      - run: python -m unittest discover -s scripts -p test_public_feed.py
+      - run: python scripts/public_feed.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metadata
+          path: public/latest.json
+          retention-days: 2
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: metadata
+          path: public
+      - run: |
+          git add -- public/latest.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh public metadata"
           git push origin HEAD:main
