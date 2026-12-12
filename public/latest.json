@@ -1,7 +1,7 @@
 {
   "version": 1,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T11:23:46.858900+00:00",
+  "generated_at": "2026-12-12T12:19:38.961290+00:00",
   "failed_sources": [
     "paperswithcode-daily"
   ],
@@ -33,13 +33,6 @@
       "source": "OpenAI News",
       "source_id": "openai-news",
       "published_at": "2026-12-10T14:00:00+00:00"
-    },
-    {
-      "title": "Additional privacy information for Australian users",
-      "url": "https://openai.com/policies/au-privacy-information",
-      "source": "OpenAI News",
-      "source_id": "openai-news",
-      "published_at": "2026-12-10T12:00:00+00:00"
     },
     {
       "title": "14 of the top Nano Banana trends of 2026",
@@ -152,13 +145,6 @@
       "source": "Google Blog",
       "source_id": "google-blog",
       "published_at": "2026-12-10T14:00:00+00:00"
-    },
-    {
-      "title": "How we’re supporting a quantum-ready workforce in Illinois.",
-      "url": "https://blog.google/company-news/outreach-and-initiatives/google-org/quantum-ready-workforce-illinois/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T12:00:00+00:00"
     },
     {
       "title": "GPT-6.3 Astra in GitHub Copilot",
@@ -567,11 +553,25 @@
       "published_at": "2026-12-11T08:00:33+00:00"
     },
     {
+      "title": "Show HN: Building a Peer to Peer \"Internet\"",
+      "url": "https://github.com/plainprince/pwb",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T10:35:10+00:00"
+    },
+    {
       "title": "LakeFS Outperformed Mountpoint for Amazon S3 on MLPerf Storage",
       "url": "https://lakefs.io/blog/s3-fuse-mount-performance-lakefs-mount/",
       "source": "Hacker News",
       "source_id": "hacker-news",
       "published_at": "2026-12-12T10:20:18+00:00"
+    },
+    {
+      "title": "Apple Store Employees Sign Customers Up for Auto-Renewing Trial Without Consent",
+      "url": "https://consumerrights.wiki/w/Apple_Store_subscription_trial_sign-ups",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T10:14:16+00:00"
     },
     {
       "title": "Search smuggling: AI rigs its research to prove its point",
@@ -609,7 +609,7 @@
       "published_at": "2026-12-12T01:09:04+00:00"
     },
     {
-      "title": "TensorFlow Enters Maintenance Mode",
+      "title": "What's new in TensorFlow 2.22",
       "url": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
       "source": "Hacker News",
       "source_id": "hacker-news",
@@ -656,20 +656,6 @@
       "source": "Hacker News",
       "source_id": "hacker-news",
       "published_at": "2026-12-11T18:53:40+00:00"
-    },
-    {
-      "title": "MSNightmare, researcher who disclosed 14 Windows zero days, reportedly dead",
-      "url": "https://blog.projectnightcrawler.dev/posts/2026-12-10-yes-he-is-indeed-gone-and-it-is-difficult-to-process/",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-11T18:09:45+00:00"
-    },
-    {
-      "title": "Crush v1.0",
-      "url": "https://github.com/charmbracelet/crush/releases/tag/v1.0.0",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-11T18:05:42+00:00"
     },
     {
       "title": "Lean is cool, but have you heard of Dafny?",
