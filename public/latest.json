@@ -1,0 +1,808 @@
+{
+  "version": 1,
+  "date": "2026-12-12",
+  "generated_at": "2026-12-12T09:56:01.479218+00:00",
+  "failed_sources": [
+    "paperswithcode-daily"
+  ],
+  "items": [
+    {
+      "title": "Introducing GPT‑6.3 Astra",
+      "url": "https://openai.com/index/introducing-gpt-6-3-astra",
+      "source": "OpenAI News",
+      "source_id": "openai-news",
+      "published_at": "2026-12-11T19:00:00+00:00"
+    },
+    {
+      "title": "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs",
+      "url": "https://openai.com/business/customer-stories/mozilla-firefox-security",
+      "source": "OpenAI News",
+      "source_id": "openai-news",
+      "published_at": "2026-12-11T00:00:00+00:00"
+    },
+    {
+      "title": "Investing in San Francisco",
+      "url": "https://openai.com/index/investing-in-san-francisco-housing",
+      "source": "OpenAI News",
+      "source_id": "openai-news",
+      "published_at": "2026-12-10T15:00:00+00:00"
+    },
+    {
+      "title": "Honoring human rights defenders",
+      "url": "https://openai.com/index/honoring-human-rights-defenders",
+      "source": "OpenAI News",
+      "source_id": "openai-news",
+      "published_at": "2026-12-10T14:00:00+00:00"
+    },
+    {
+      "title": "Additional privacy information for Australian users",
+      "url": "https://openai.com/policies/au-privacy-information",
+      "source": "OpenAI News",
+      "source_id": "openai-news",
+      "published_at": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "14 of the top Nano Banana trends of 2026",
+      "url": "https://blog.google/products-and-platforms/products/gemini/nano-banana-trends-2026/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-11T17:00:00+00:00"
+    },
+    {
+      "title": "10 years of showing our work in health and AI",
+      "url": "https://blog.google/innovation-and-ai/technology/health/10-years-health-ai-research/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-11T17:00:00+00:00"
+    },
+    {
+      "title": "Dispatch, REPLACED, OKU, and more indie games launch on Googlebooks and more devices.",
+      "url": "https://blog.google/products-and-platforms/platforms/google-play/googlebook-indie-games/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-11T03:00:00+00:00"
+    },
+    {
+      "title": "Fitbit Air adds 12 new workouts, swim heart rate tracking, and more",
+      "url": "https://blog.google/products-and-platforms/devices/fitbit/fitbit-air-december-updates/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T23:00:00+00:00"
+    },
+    {
+      "title": "Get more done in Chrome with 3 updates to skills",
+      "url": "https://blog.google/products-and-platforms/products/chrome/gemini-chrome-skills-update/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T18:00:00+00:00"
+    },
+    {
+      "title": "Hand off more to-dos with new connected apps in Gemini.",
+      "url": "https://blog.google/innovation-and-ai/products/gemini-app/connected-apps/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "Accurate, robust transcription for real-world audio",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "Search Live adds new visual responses for your voice conversations.",
+      "url": "https://blog.google/products-and-platforms/products/search/search-live-visual-responses-gemini-4-live/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "New updates to SynthID Detector",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/new-updates-to-synthid-detector/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "UCP checkout expands across Google and more platforms",
+      "url": "https://blog.google/products-and-platforms/products/shopping/ucp-checkout-expansion/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "Playground is expanding to more countries and languages around the world.",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/playground-expansion/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "The American Medical Association brings our AI training to healthcare professionals.",
+      "url": "https://blog.google/company-news/outreach-and-initiatives/grow-with-google/american-medical-association-ai-certificate/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "Spark new demand in 2027 with December’s Demand Gen Drop.",
+      "url": "https://blog.google/products/ads-commerce/demand-gen-drop-december-2026/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T17:00:00+00:00"
+    },
+    {
+      "title": "Our latest fraud and scams advisory",
+      "url": "https://blog.google/innovation-and-ai/technology/safety-security/fraud-scams-advisory-december-2026/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T16:00:00+00:00"
+    },
+    {
+      "title": "Our work with the Farm Bureau to support U.S. farmers",
+      "url": "https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/american-farm-bureau-federation-partnership/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T16:00:00+00:00"
+    },
+    {
+      "title": "Intelligent eyewear is here: 10 ways to get the most out of your frames",
+      "url": "https://blog.google/innovation-and-ai/technology/xr-ar/google-intelligent-eyewear-on-shelf/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T14:00:00+00:00"
+    },
+    {
+      "title": "How we’re supporting a quantum-ready workforce in Illinois.",
+      "url": "https://blog.google/company-news/outreach-and-initiatives/google-org/quantum-ready-workforce-illinois/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "GPT-6.3 Astra in GitHub Copilot",
+      "url": "https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-12T00:36:06+00:00"
+    },
+    {
+      "title": "Improvements to GitHub Copilot usage reporting",
+      "url": "https://blog.github.com/changelog/2026-12-11-two-fixes-to-copilot-usage-reporting-ga/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-12T00:11:13+00:00"
+    },
+    {
+      "title": "Issue statuses and repository boards preview improvements",
+      "url": "https://blog.github.com/changelog/2026-12-10-issue-statuses-and-repository-boards-public-preview-improvements-public-preview/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T19:43:04+00:00"
+    },
+    {
+      "title": "Programmatic tool calling in GitHub Copilot",
+      "url": "https://blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T19:34:24+00:00"
+    },
+    {
+      "title": "Issue artifacts are now generally available",
+      "url": "https://blog.github.com/changelog/2026-12-10-issue-artifacts-ga/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T18:37:50+00:00"
+    },
+    {
+      "title": "View and remove organization access to your npm packages",
+      "url": "https://blog.github.com/changelog/2026-12-10-view-and-remove-organization-access-to-your-npm-packages/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T17:57:14+00:00"
+    },
+    {
+      "title": "GitHub Desktop 4.0: Copilot-assisted and per-account commits",
+      "url": "https://blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T17:56:49+00:00"
+    },
+    {
+      "title": "Image generation in GitHub Copilot is generally available",
+      "url": "https://blog.github.com/changelog/2026-12-10-image-generation-in-copilot-ga/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-10T17:42:01+00:00"
+    },
+    {
+      "title": "Swarms, Solos, Messageboards, and Artifactory: When does it help to let a swarm talk?",
+      "url": "https://huggingface.co/blog/training-swarms-part-2",
+      "source": "Hugging Face Blog",
+      "source_id": "hugging-face-blog",
+      "published_at": "2026-12-11T00:00:00+00:00"
+    },
+    {
+      "title": "Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets",
+      "url": "https://huggingface.co/blog/hf-s3ream",
+      "source": "Hugging Face Blog",
+      "source_id": "hugging-face-blog",
+      "published_at": "2026-12-11T00:00:00+00:00"
+    },
+    {
+      "title": "The Open Data Behind Nemotron Models",
+      "url": "https://huggingface.co/blog/nvidia/open-data-behind-nemotron-models",
+      "source": "Hugging Face Blog",
+      "source_id": "hugging-face-blog",
+      "published_at": "2026-12-10T19:15:09+00:00"
+    },
+    {
+      "title": "Training the next Olmo with Google Cloud TPUs",
+      "url": "https://huggingface.co/blog/allenai/google-cloud-neurips",
+      "source": "Hugging Face Blog",
+      "source_id": "hugging-face-blog",
+      "published_at": "2026-12-10T15:05:52+00:00"
+    },
+    {
+      "title": "Easing power grid congestion",
+      "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+      "source": "Google DeepMind Blog",
+      "source_id": "google-deepmind",
+      "published_at": "2026-12-11T14:59:34+00:00"
+    },
+    {
+      "title": "Accurate, robust transcription for real-world audio",
+      "url": "https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/",
+      "source": "Google DeepMind Blog",
+      "source_id": "google-deepmind",
+      "published_at": "2026-12-10T17:06:40+00:00"
+    },
+    {
+      "title": "AlphaFold Kinome: Mapping the internal wiring of the cell",
+      "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
+      "source": "Google DeepMind Blog",
+      "source_id": "google-deepmind",
+      "published_at": "2026-12-10T13:59:25+00:00"
+    },
+    {
+      "title": "Introducing Claude Managed Agents for Amazon Bedrock (preview)",
+      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-11T16:12:47+00:00"
+    },
+    {
+      "title": "How Jamf built an agentic AI assistant with Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-jamf-built-an-agentic-ai-assistant-with-amazon-bedrock-agentcore/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T22:29:27+00:00"
+    },
+    {
+      "title": "Build conversational voice agents on WebRTC with Amazon IVS",
+      "url": "https://aws.amazon.com/blogs/machine-learning/build-conversational-voice-agents-on-webrtc-with-amazon-ivs/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T21:29:28+00:00"
+    },
+    {
+      "title": "How Databox built personalization into Genie with Amazon Bedrock AgentCore Memory",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-databox-built-personalization-into-genie-with-amazon-bedrock-agentcore-memory/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T20:12:17+00:00"
+    },
+    {
+      "title": "Track agent failures with continuous insights in Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/track-agent-failures-with-continuous-insights-in-amazon-bedrock-agentcore/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T19:11:01+00:00"
+    },
+    {
+      "title": "Amazon SageMaker AI now announces integration with AWS Glue Data Catalog and AWS Context",
+      "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-ai-now-announces-integration-with-aws-glue-data-catalog-and-aws-context/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T18:52:09+00:00"
+    },
+    {
+      "title": "Accelerate data preparation with the Amazon SageMaker AI optimizer",
+      "url": "https://aws.amazon.com/blogs/machine-learning/accelerate-data-preparation-with-the-amazon-sagemaker-ai-optimizer/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T17:09:29+00:00"
+    },
+    {
+      "title": "From approval to enforcement: How Hyland and AWS built AI agent governance with AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/from-approval-to-enforcement-how-hyland-and-aws-built-ai-agent-governance-with-agentcore/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T17:02:23+00:00"
+    },
+    {
+      "title": "How GUESS builds shoppable looks with Amazon Bedrock",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-guess-builds-shoppable-looks-with-amazon-bedrock/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-10T16:52:43+00:00"
+    },
+    {
+      "title": "v2.1.346",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.346",
+      "source": "Claude Code Releases",
+      "source_id": "claude-code-releases",
+      "published_at": "2026-12-11T19:54:56+00:00"
+    },
+    {
+      "title": "v2.1.345",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.345",
+      "source": "Claude Code Releases",
+      "source_id": "claude-code-releases",
+      "published_at": "2026-12-10T22:04:55+00:00"
+    },
+    {
+      "title": "v2.1.341",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.341",
+      "source": "Claude Code Releases",
+      "source_id": "claude-code-releases",
+      "published_at": "2026-12-09T20:25:55+00:00"
+    },
+    {
+      "title": "0.178.0-alpha.3",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.3",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T03:26:11+00:00"
+    },
+    {
+      "title": "0.177.3",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.3",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T23:28:18+00:00"
+    },
+    {
+      "title": "rust-v0.177.2",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.2",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T19:32:44+00:00"
+    },
+    {
+      "title": "0.177.1",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.1",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T05:55:21+00:00"
+    },
+    {
+      "title": "0.176.1",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.176.1",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T04:48:01+00:00"
+    },
+    {
+      "title": "rust-v0.179.0-alpha.1",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.179.0-alpha.1",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-10T15:27:07+00:00"
+    },
+    {
+      "title": "0.178.0-alpha.2",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.2",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T00:03:17+00:00"
+    },
+    {
+      "title": "0.178.0-alpha.1",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.1",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-10T17:37:29+00:00"
+    },
+    {
+      "title": "0.177.0",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.0",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-11T00:33:58+00:00"
+    },
+    {
+      "title": "0.177.0-alpha.7",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.0-alpha.7",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-10T11:00:49+00:00"
+    },
+    {
+      "title": "v0.27.0",
+      "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.27.0",
+      "source": "OpenAI Agents SDK Releases",
+      "source_id": "openai-agents-releases",
+      "published_at": "2026-12-09T18:30:20+00:00"
+    },
+    {
+      "title": "v0.40.22",
+      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.22",
+      "source": "Ollama Releases",
+      "source_id": "ollama-releases",
+      "published_at": "2026-12-11T15:53:01+00:00"
+    },
+    {
+      "title": "v0.40.22-rc2: mlx: expire unused disk caches and clarify disk limits (#20323)",
+      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.22-rc2",
+      "source": "Ollama Releases",
+      "source_id": "ollama-releases",
+      "published_at": "2026-12-10T23:47:56+00:00"
+    },
+    {
+      "title": "@ai-sdk/zai@3.0.69",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fzai%403.0.69",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:32+00:00"
+    },
+    {
+      "title": "@ai-sdk/xai@5.0.62",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fxai%405.0.62",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:29+00:00"
+    },
+    {
+      "title": "@ai-sdk/workflow-harness@1.0.209",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow-harness%401.0.209",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:25+00:00"
+    },
+    {
+      "title": "@ai-sdk/workflow@2.0.127",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.127",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:22+00:00"
+    },
+    {
+      "title": "@ai-sdk/vue@4.0.195",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%404.0.195",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:19+00:00"
+    },
+    {
+      "title": "@ai-sdk/vue@3.0.347",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%403.0.347",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:00:16+00:00"
+    },
+    {
+      "title": "@ai-sdk/vue@2.0.299",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%402.0.299",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T02:59:02+00:00"
+    },
+    {
+      "title": "@ai-sdk/voyage@2.0.94",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvoyage%402.0.94",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:17+00:00"
+    },
+    {
+      "title": "@ai-sdk/valibot@3.0.92",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvalibot%403.0.92",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:14+00:00"
+    },
+    {
+      "title": "@ai-sdk/typesafe-ai@3.0.51",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Ftypesafe-ai%403.0.51",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-12T03:01:11+00:00"
+    },
+    {
+      "title": "langchain-openai==1.8.9",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-openai%3D%3D1.8.9",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-12T00:52:06+00:00"
+    },
+    {
+      "title": "langchain-mistralai==1.2.1",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-mistralai%3D%3D1.2.1",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-11T15:17:22+00:00"
+    },
+    {
+      "title": "langchain-fireworks==1.8.1",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-fireworks%3D%3D1.8.1",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-11T23:18:19+00:00"
+    },
+    {
+      "title": "langchain-anthropic==1.9.1",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-anthropic%3D%3D1.9.1",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-11T23:08:01+00:00"
+    },
+    {
+      "title": "langchain-core==1.9.4",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.4",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-10T21:01:42+00:00"
+    },
+    {
+      "title": "langchain==1.6.0",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain%3D%3D1.6.0",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-10T21:20:08+00:00"
+    },
+    {
+      "title": "langchain-core==1.9.3",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.3",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-09T19:30:10+00:00"
+    },
+    {
+      "title": "v2.8.0",
+      "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.8.0",
+      "source": "MCP Servers Releases",
+      "source_id": "mcp-servers-releases",
+      "published_at": "2026-12-11T08:00:33+00:00"
+    },
+    {
+      "title": "Humans Have Rights. Machines Do Not",
+      "url": "https://spectrum.ieee.org/human-vs-machine-rights",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T07:46:51+00:00"
+    },
+    {
+      "title": "Show HN: Turning an old iPad into an always-on wall dashboard",
+      "url": "https://hzqtc.github.io/2026/11/turn-an-old-ipad-into-a-wall-dashboard-with-glance.html",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T06:23:05+00:00"
+    },
+    {
+      "title": "Search smuggling: AI rigs its research to prove its point",
+      "url": "https://www.danshapiro.com/blog/2026/12/search-smuggling/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T06:09:21+00:00"
+    },
+    {
+      "title": "Notes on the TRACE Act",
+      "url": "https://neilmacintyre.com/posts/trace-act/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T05:16:54+00:00"
+    },
+    {
+      "title": "Show HN: RDUI – Reaction Diffusion Sandbox (WebGPU)",
+      "url": "https://rdui.app",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T03:38:42+00:00"
+    },
+    {
+      "title": "Show HN: AI Era: an open timeline of artificial intelligence since 1700",
+      "url": "https://eraofai.org/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T01:34:36+00:00"
+    },
+    {
+      "title": "How Diplomats See the World",
+      "url": "https://asteriskmag.com/issues/15/how-diplomats-see-the-world",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T01:09:04+00:00"
+    },
+    {
+      "title": "TensorFlow Enters Maintenance Mode",
+      "url": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T23:26:07+00:00"
+    },
+    {
+      "title": "Cosmopolitan v5.0",
+      "url": "https://github.com/jart/cosmopolitan/releases/tag/5.0.0",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T23:10:41+00:00"
+    },
+    {
+      "title": "Detecting unreported random number generation in scientific papers",
+      "url": "https://moreisdifferent.blog/p/detecting-random-number-generator",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T21:40:53+00:00"
+    },
+    {
+      "title": "Portable Markdown – A PDF Alternative",
+      "url": "https://portablemarkdown.com",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T21:32:56+00:00"
+    },
+    {
+      "title": "A kind thing more people should do",
+      "url": "https://unturnedhovel.bearblog.dev/a-really-kind-thing-more-people-should-do/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T21:23:24+00:00"
+    },
+    {
+      "title": "GPT-6.3 Astra is 1 point behind Claude Fable 5.2 at ~4x lower cost per task",
+      "url": "https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T21:12:51+00:00"
+    },
+    {
+      "title": "Jank is being renamed to ClojureNative",
+      "url": "https://jank-lang.org/blog/2026-12-11-clojurenative/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T18:53:40+00:00"
+    },
+    {
+      "title": "MSNightmare, researcher who disclosed 14 Windows zero days, reportedly dead",
+      "url": "https://blog.projectnightcrawler.dev/posts/2026-12-10-yes-he-is-indeed-gone-and-it-is-difficult-to-process/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T18:09:45+00:00"
+    },
+    {
+      "title": "Crush v1.0",
+      "url": "https://github.com/charmbracelet/crush/releases/tag/v1.0.0",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T18:05:42+00:00"
+    },
+    {
+      "title": "Lean is cool, but have you heard of Dafny?",
+      "url": "https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T17:42:32+00:00"
+    },
+    {
+      "title": "Evolution strategies at scale: LLM fine-tuning beyond reinforcement learning",
+      "url": "https://arxiv.org/abs/2509.24372",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-11T17:12:56+00:00"
+    },
+    {
+      "title": "Zoox co-founder’s newest project is a shape-shifting delivery robot",
+      "url": "https://techcrunch.com/2026/12/11/zoox-co-founders-newest-project-is-a-shape-shifting-delivery-robot/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-12T00:11:21+00:00"
+    },
+    {
+      "title": "SpaceX is building a 64-foot wall around its data center. Will it stop complaints?",
+      "url": "https://techcrunch.com/2026/12/11/spacex-is-building-a-64-foot-wall-around-its-data-centers-will-it-stop-complaints/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T20:57:05+00:00"
+    },
+    {
+      "title": "SpaceX-inspired heat pump startup raises $320M to cool data centers",
+      "url": "https://techcrunch.com/2026/12/11/spacex-inspired-heat-pump-startup-raises-320m-to-cool-data-centers/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T16:10:27+00:00"
+    },
+    {
+      "title": "Sex, drugs, and security clearances: The trouble with nationalizing AI",
+      "url": "https://techcrunch.com/2026/12/11/sex-drugs-and-security-clearances-the-trouble-with-nationalizing-ai/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T16:05:06+00:00"
+    },
+    {
+      "title": "Jensen Huang had another bad day in Congress",
+      "url": "https://techcrunch.com/2026/12/11/jensen-huang-had-another-bad-day-in-congress/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T15:59:27+00:00"
+    },
+    {
+      "title": "AI agent Instinct rolls out its own app ahead of WhatsApp removal",
+      "url": "https://techcrunch.com/2026/12/10/ai-agent-instinct-rolls-out-its-own-app-ahead-of-whatsapp-removal/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T07:41:20+00:00"
+    },
+    {
+      "title": "Nvidia’s stock gives back its Huang bump entirely",
+      "url": "https://techcrunch.com/2026/12/10/nvidias-stock-gives-back-its-huang-bump-entirely/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-11T00:55:42+00:00"
+    },
+    {
+      "title": "Here is Jensen Huang’s plan to stop Nvidia chip diversion",
+      "url": "https://techcrunch.com/2026/12/10/here-is-jensen-huangs-plan-to-stop-nvidia-chip-diversion/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T21:20:03+00:00"
+    },
+    {
+      "title": "Google engineer resigns over ‘reckless pace of AI development’",
+      "url": "https://techcrunch.com/2026/12/10/google-engineer-resigns-over-reckless-pace-of-ai-development/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T21:14:59+00:00"
+    },
+    {
+      "title": "Gemini in Chrome can now automatically apply saved AI skills",
+      "url": "https://techcrunch.com/2026/12/10/gemini-in-chrome-can-now-automatically-apply-saved-ai-skills/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T18:49:39+00:00"
+    },
+    {
+      "title": "Instinct brings its AI agent to Google Messages with RCS support",
+      "url": "https://techcrunch.com/2026/12/10/instinct-brings-its-ai-agent-to-google-messages-with-rcs-support/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T16:39:55+00:00"
+    },
+    {
+      "title": "Muse now integrates with Adobe, HubSpot, and more business platforms",
+      "url": "https://techcrunch.com/2026/12/10/muse-now-integrates-with-adobe-hubspot-and-more-business-platforms/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T16:00:00+00:00"
+    },
+    {
+      "title": "Sunflower’s AI email app is designed to make your inbox a calmer place",
+      "url": "https://techcrunch.com/2026/12/10/sunflowers-ai-email-app-is-designed-to-make-your-inbox-a-calmer-place/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T15:20:13+00:00"
+    },
+    {
+      "title": "Nscale’s Anthropic data center on hold as Nvidia’s austerity bites",
+      "url": "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T14:58:02+00:00"
+    },
+    {
+      "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+      "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-10T13:00:00+00:00"
+    },
+    {
+      "title": "Elevated errors with ChatGPT conversations on Business, Education and Team plans, and Work",
+      "url": "https://status.openai.com//incidents/01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
+      "source": "OpenAI Status",
+      "source_id": "openai-status",
+      "published_at": "2026-12-11T13:01:59+00:00"
+    }
+  ]
+}
