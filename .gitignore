@@ -1,56 +1,11 @@
-# 操作系统
 .DS_Store
-Thumbs.db
-
-# 运行时输出目录（统一管理）
-output/
-
-# 数据库目录（自动生成）
-dbstore/*.db
-*.db
-
-# Python 缓存
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
 .venv/
-venv/
-
-# 本地依赖与测试产物
-node_modules/
-test-results/
-
-# 历史服务运行数据仍保留在本机，但不进入收缩后的 Git 主线
-logs/
-datacollection/logs/
-datatoppt/data/
-datatoppt/logs/
-ppttovideo/logs/
-
-# SQLite 临时日志
-dbstore/*.db-wal
-dbstore/*.db-shm
-
-# 编辑器
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Claude Code 本地配置（worktree、权限、密钥等）
-.claude/
-
-# 工具本地缓存/配置（环境生成物，各机器不同）
-workbuddy/
-
-# 本地环境变量（API key 等敏感信息）
-.env
-
-# 本地配置覆盖（个人机器路径等）
-config.local.yaml
-
-# Private collection settings and local exports
+__pycache__/
+*.py[cod]
+.*_cache/
+*.db*
+.env*
+/output/
 /handoff/
 /library/
 /web_collection/

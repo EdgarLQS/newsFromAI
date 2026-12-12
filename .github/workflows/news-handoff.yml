@@ -4,8 +4,8 @@ on:
     - cron: "17 23 * * *"
   workflow_dispatch:
   push:
-    branches: [main, agent/public-feed]
-    paths: [scripts/public_feed.py, .github/workflows/news-handoff.yml]
+    branches: [main]
+    paths: ["scripts/*.py", sources.yaml, requirements.txt, .github/workflows/news-handoff.yml]
 permissions:
   contents: read
 concurrency:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install ./datacollection
+      - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s scripts -p test_public_feed.py
       - run: python scripts/public_feed.py
       - uses: actions/upload-artifact@v4

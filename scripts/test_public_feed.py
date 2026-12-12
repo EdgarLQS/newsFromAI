@@ -29,3 +29,20 @@ class Projection(unittest.TestCase):
             "file:///bad",
         ]:
             self.assertIsNone(project(x, now, 2))
+
+
+class Feed(unittest.TestCase):
+    def test_feed(self):
+        from public_feed import entries
+
+        rss = b'<rss version="2.0"><channel><item><title>News</title><link>https://a.org/n</link><pubDate>Thu, 10 Dec 2026 14:00:00 GMT</pubDate></item></channel></rss>'
+        self.assertEqual(
+            list(entries({"type": "rss"}, rss))[0][:2], ("News", "https://a.org/n")
+        )
+        html = (
+            b'<div id="2026-12-10"><button>2026-12-10</button><div>Update</div></div>'
+        )
+        self.assertEqual(
+            list(entries({"type": "web", "url": "https://x.org"}, html))[0][1],
+            "https://x.org#2026-12-10",
+        )

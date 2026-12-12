@@ -1,0 +1,130 @@
+- id: openai-news
+  name: OpenAI News
+  type: rss
+  url: https://openai.com/news/rss.xml
+  max_age_days: 2
+- id: google-blog
+  name: Google Blog
+  type: rss
+  url: https://blog.google/rss/
+  max_age_days: 2
+- id: google-ai-blog
+  name: Google AI Blog
+  type: rss
+  url: https://blog.google/technology/ai/rss/
+  max_age_days: 2
+- id: github-changelog
+  name: GitHub Changelog
+  type: rss
+  url: https://github.blog/changelog/feed/
+  max_age_days: 2
+- id: hugging-face-blog
+  name: Hugging Face Blog
+  type: rss
+  url: https://huggingface.co/blog/feed.xml
+  max_age_days: 2
+- id: google-deepmind
+  name: Google DeepMind Blog
+  type: rss
+  url: https://deepmind.google/blog/rss.xml
+  max_age_days: 2
+- id: nvidia-ai
+  name: NVIDIA AI Blog
+  type: rss
+  url: https://blogs.nvidia.com/blog/category/deep-learning/feed/
+  max_age_days: 2
+- id: aws-machine-learning
+  name: AWS Machine Learning Blog
+  type: rss
+  url: https://aws.amazon.com/blogs/machine-learning/feed/
+  max_age_days: 2
+- id: qwen-blog-rss
+  name: Qwen Blog
+  type: rss
+  url: https://qwenlm.github.io/blog/index.xml
+  max_age_days: 7
+- id: kimi-k2-releases
+  name: Kimi K2 Releases
+  type: rss
+  url: https://github.com/MoonshotAI/Kimi-K2/releases.atom
+  max_age_days: 7
+- id: glm-releases
+  name: GLM Releases
+  type: rss
+  url: https://github.com/THUDM/GLM/releases.atom
+  max_age_days: 7
+- id: zhipu-changelog
+  name: 智谱更新日志
+  type: web
+  url: https://docs.bigmodel.cn/cn/update/new-releases
+  max_age_days: 7
+- id: claude-code-releases
+  name: Claude Code Releases
+  type: rss
+  url: https://github.com/anthropics/claude-code/releases.atom
+  max_age_days: 3
+- id: codex-releases
+  name: OpenAI Codex Releases
+  type: rss
+  url: https://github.com/openai/codex/releases.atom
+  max_age_days: 3
+- id: openai-agents-releases
+  name: OpenAI Agents SDK Releases
+  type: rss
+  url: https://github.com/openai/openai-agents-python/releases.atom
+  max_age_days: 3
+- id: ollama-releases
+  name: Ollama Releases
+  type: rss
+  url: https://github.com/ollama/ollama/releases.atom
+  max_age_days: 3
+- id: vercel-ai-releases
+  name: Vercel AI SDK Releases
+  type: rss
+  url: https://github.com/vercel/ai/releases.atom
+  max_age_days: 3
+- id: langchain-releases
+  name: LangChain Releases
+  type: rss
+  url: https://github.com/langchain-ai/langchain/releases.atom
+  max_age_days: 3
+- id: mcp-servers-releases
+  name: MCP Servers Releases
+  type: rss
+  url: https://github.com/modelcontextprotocol/servers/releases.atom
+  max_age_days: 3
+- id: deepseek-status
+  name: DeepSeek Status
+  type: rss
+  url: https://status.deepseek.com/history.atom
+  max_age_days: 1
+- id: hacker-news
+  name: Hacker News
+  type: rss
+  url: https://hnrss.org/frontpage
+  max_age_days: 1
+- id: techcrunch-ai
+  name: TechCrunch AI
+  type: rss
+  url: https://techcrunch.com/category/artificial-intelligence/feed/
+  max_age_days: 2
+- id: paperswithcode-daily
+  name: Papers with Code Daily
+  type: rss
+  url: https://paperswithcode.co/feeds/daily.xml
+  max_age_days: 2
+- id: openai-status
+  name: OpenAI Status
+  type: rss
+  url: https://status.openai.com/history.rss
+  max_age_days: 1
+- id: anthropic-status
+  name: Anthropic Status
+  type: rss
+  url: https://status.anthropic.com/history.rss
+  max_age_days: 1
+- id: github-status
+  name: GitHub Status
+  type: rss
+  url: https://www.githubstatus.com/history.atom
+  max_age_days: 1

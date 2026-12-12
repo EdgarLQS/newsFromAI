@@ -35,25 +35,31 @@ def find_candidate_privacy_issues(payload: dict[str, Any]) -> list[dict[str, Any
     issues: list[dict[str, Any]] = []
     for field_path, value in _walk_strings(payload):
         if _contains_personal_path(value):
-            issues.append({
-                "field": "privacy",
-                "path": field_path,
-                "message": "导出内容包含个人绝对路径",
-            })
+            issues.append(
+                {
+                    "field": "privacy",
+                    "path": field_path,
+                    "message": "导出内容包含个人绝对路径",
+                }
+            )
             continue
         if _contains_secret_assignment(value):
-            issues.append({
-                "field": "privacy",
-                "path": field_path,
-                "message": "导出内容包含疑似密钥或授权信息",
-            })
+            issues.append(
+                {
+                    "field": "privacy",
+                    "path": field_path,
+                    "message": "导出内容包含疑似密钥或授权信息",
+                }
+            )
             continue
         if _url_contains_sensitive_query(value):
-            issues.append({
-                "field": "privacy",
-                "path": field_path,
-                "message": "导出 URL 包含敏感查询参数",
-            })
+            issues.append(
+                {
+                    "field": "privacy",
+                    "path": field_path,
+                    "message": "导出 URL 包含敏感查询参数",
+                }
+            )
     return issues
 
 

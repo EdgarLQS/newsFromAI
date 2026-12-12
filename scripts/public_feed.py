@@ -1,5 +1,12 @@
 """Read public sources only. Never accept a personal configuration or export free-form metadata."""
 
+import feedparser
+import requests
+import yaml
+from types import SimpleNamespace
+from bs4 import BeautifulSoup
+from concurrent.futures import ThreadPoolExecutor
+from privacy import find_candidate_privacy_issues
 import json
 import re
 import sys
@@ -7,11 +14,6 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from news_from_ai.acquisition.rss_fetcher import RssSourceAdapter
-from news_from_ai.acquisition.web_fetcher import WebChangelogSourceAdapter
-from news_from_ai.config.loader import load_config
-from news_from_ai.features.candidates.privacy import find_candidate_privacy_issues
-from news_from_ai.storage.news_store.dedup import normalize_url
 
 BEIJING = timezone(timedelta(hours=8))
 
@@ -31,6 +33,7 @@ def project(item, now, days):
             or p.scheme != "https"
             or not p.hostname
             or p.username is not None
+            or not title.isprintable()
             or p.query
             or p.port not in (None, 443)
             or re.search(r'[\s<>\\"]', url)
@@ -46,25 +49,89 @@ def project(item, now, days):
         )
         if not find_candidate_privacy_issues(row):
             return row
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def entries(source, body):
+    if source["type"] == "web":
+        soup = BeautifulSoup(body, "html.parser")
+        for tag in soup.find_all(id=re.compile(r"^\d{4}-\d{1,2}-\d{1,2}$")):
+            btn = tag.find("button")
+            title = btn.find_next_sibling("div") if btn else None
+            if not title:
+                continue
+            try:
+                stamp = datetime.strptime(tag["id"], "%Y-%m-%d").replace(tzinfo=BEIJING)
+            except ValueError:
+                continue
+            yield (
+                title.get_text(" ", strip=True),
+                source["url"] + "#" + tag["id"],
+                stamp,
+            )
+    else:
+        feed = feedparser.parse(body)
+        if not feed.version or (feed.bozo and not feed.entries):
+            raise ValueError("invalid feed")
+        for row in feed.entries:
+            t = row.get("published_parsed") or row.get("updated_parsed")
+            if t and row.get("title") and row.get("link"):
+                yield row.title, row.link, datetime(*t[:6], tzinfo=UTC)
+
+
+def collect(source):
+    try:
+        with requests.get(
+            source["url"],
+            timeout=18,
+            stream=True,
+            headers={"User-Agent": "newsFromAI/1.0"},
+        ) as res:
+            res.raise_for_status()
+            body = bytearray()
+            for block in res.iter_content(65536):
+                body.extend(block)
+                if len(body) > 8000000:
+                    raise ValueError("size")
+        items = list(entries(source, bytes(body)))
+        if not items and source["type"] == "web":
+            return None
+        rows = []
+        for title, url, t in items:
+            item = SimpleNamespace(
+                title=title,
+                url=url,
+                published_at=t.isoformat(),
+                source_id=source["id"],
+                source_name=source["name"],
+                error=None,
+            )
+            row = project(item, datetime.now(UTC), source["max_age_days"])
+            if row:
+                rows.append(row)
+        return rows
+    except (
+        requests.RequestException,
+        ValueError,
+        OverflowError,
+        RecursionError,
+        TypeError,
+    ):
         return None
 
 
 def main():
-    config = load_config("datacollection/config.yaml", merge_local=False)
-    limits = {
-        s["id"]: s.get("max_age_days", 2) for s in config["acquisition"]["rss"]["feeds"]
-    }
-    rows = {}
+    sources = yaml.safe_load(Path("sources.yaml").read_text())
     failed = set()
-    for adapter in (RssSourceAdapter(), WebChangelogSourceAdapter()):
-        for item in adapter.collect(config, "output/runtime.db"):
-            if item.error:
-                failed.add(item.source_id)
-                continue
-            row = project(item, datetime.now(UTC), limits.get(item.source_id, 2))
-            if row:
-                rows.setdefault(normalize_url(row["url"]), row)
+    rows = {}
+    with ThreadPoolExecutor(6) as pool:
+        for s, result in zip(sources, pool.map(collect, sources)):
+            if result is None:
+                failed.add(s["id"])
+            else:
+                for x in result:
+                    rows.setdefault(x["url"].rstrip("/"), x)
     now = datetime.now(UTC)
     if not rows or len(rows) > 2000:
         sys.exit("Invalid batch size")
