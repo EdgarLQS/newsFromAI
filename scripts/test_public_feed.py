@@ -46,3 +46,54 @@ class Feed(unittest.TestCase):
             list(entries({"type": "web", "url": "https://x.org"}, html))[0][1],
             "https://x.org#2026-12-10",
         )
+
+
+class Configuration(unittest.TestCase):
+    def test_catalog(self):
+        from public_feed import catalog
+
+        src = "- id: a\n  name: Demo\n  url: https://a.org/rss\n"
+        self.assertEqual(catalog(src)[0]["max_age_days"], 2)
+        self.assertEqual(
+            len(catalog(src + src.replace("id: a", "id: b") + "  enabled: false\n")), 1
+        )
+        for bad in [
+            src + src,
+            src + "  name: Duplicate\n",
+            src + "  max_age_days: 0\n",
+            src + "  type: unknown\n",
+            src.replace("https://", "http://"),
+            src + "  enbaled: false\n",
+            src.replace("/rss", "/rss?token=private"),
+        ]:
+            with self.assertRaises(ValueError):
+                catalog(bad)
+
+    def test_preview(self):
+        from unittest.mock import patch
+
+        from public_feed import main
+
+        with (
+            patch(
+                "public_feed.collect",
+                return_value=([{"url": "https://example.com"}], "正常"),
+            ),
+            patch("public_feed.report"),
+            patch("public_feed.Path.replace") as save,
+        ):
+            main("preview")
+            save.assert_not_called()
+
+    def test_failure_classification(self):
+        from unittest.mock import patch
+
+        import requests
+        from public_feed import collect
+
+        response = requests.Response()
+        response.status_code = 404
+        with patch(
+            "public_feed.download", side_effect=requests.HTTPError(response=response)
+        ):
+            self.assertEqual(collect({"url": "https://x.org"})[1], "HTTP 404")

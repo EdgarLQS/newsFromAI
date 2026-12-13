@@ -109,6 +109,7 @@
   url: https://techcrunch.com/category/artificial-intelligence/feed/
   max_age_days: 2
 - id: paperswithcode-daily
+  enabled: false  # 2026-12-13 返回 HTTP 404，恢复后可重新开启
   name: Papers with Code Daily
   type: rss
   url: https://paperswithcode.co/feeds/daily.xml

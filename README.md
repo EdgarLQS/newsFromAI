@@ -6,9 +6,21 @@
 - [编辑公开来源](sources.yaml)
 - [手动采集](https://github.com/EdgarLQS/newsFromAI/actions/workflows/news-handoff.yml)
 
+## 日常使用
+
+在上方「手动采集」选择 main → Run workflow。定时和主分支配置更新仍自动保存。
+
+| 模式 | 用途 | 写入快照 |
+|---|---|---|
+| check | 离线检查 YAML、重复 ID、地址和字段 | 否 |
+| preview（手动默认） | 实际请求来源，在运行摘要查看每个来源通过筛选的条数和失败原因 | 否 |
+| collect | 检查、采集、去重、保存 | 是 |
+
+摘要里的 0 可表示没有符合时间窗口与链接规则的条目。HTTP 404 请核实地址。超时、连接失败和 HTTP 502–504 自动再试一次。单源故障不会阻止其他来源产出。Papers with Code Daily 返回 404，已保留原地址并停用。
+
 ## 增加来源
 
-在 sources.yaml 中追加一项，提交到 main 即触发。id 唯一，max_age_days 表示按发布时间向前回溯的天数。GitHub 项目可使用 https://github.com/OWNER/REPO/releases.atom 。web 类型只实现了智谱日期锚点解析。
+在 sources.yaml 中追加一项，提交到 main 即触发。同一来源不重复配置。必填 id、name、url，默认 type 为 rss，max_age_days 为 2。enabled: false 可临时停用。id 唯一，max_age_days 表示按发布时间向前回溯的天数。GitHub 项目可使用 https://github.com/OWNER/REPO/releases.atom 。web 类型只实现了智谱日期锚点解析。
 
 ```yaml
 - id: example
@@ -29,7 +41,9 @@
 ```bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s scripts
-python scripts/public_feed.py
+python scripts/public_feed.py --mode check
+python scripts/public_feed.py --mode preview
+python scripts/public_feed.py --mode collect
 ```
 
 采集任务只有读取仓库的权限，写入任务仅在 main 上提交快照。请勿提交私人订阅、令牌、个人阅读记录或本地导出文件。旧版编辑包、正文处理、数据库和发布工具已移除。
