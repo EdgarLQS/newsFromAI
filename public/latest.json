@@ -1,10 +1,8 @@
 {
   "version": 1,
-  "date": "2026-12-12",
-  "generated_at": "2026-12-12T14:13:05.092769+00:00",
-  "failed_sources": [
-    "paperswithcode-daily"
-  ],
+  "date": "2026-12-13",
+  "generated_at": "2026-12-13T02:07:39.620647+00:00",
+  "failed_sources": [],
   "items": [
     {
       "title": "Introducing GPT‑6.3 Astra",
@@ -12,20 +10,6 @@
       "source": "OpenAI News",
       "source_id": "openai-news",
       "published_at": "2026-12-11T19:00:00+00:00"
-    },
-    {
-      "title": "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs",
-      "url": "https://openai.com/business/customer-stories/mozilla-firefox-security",
-      "source": "OpenAI News",
-      "source_id": "openai-news",
-      "published_at": "2026-12-11T00:00:00+00:00"
-    },
-    {
-      "title": "Investing in San Francisco",
-      "url": "https://openai.com/index/investing-in-san-francisco-housing",
-      "source": "OpenAI News",
-      "source_id": "openai-news",
-      "published_at": "2026-12-10T15:00:00+00:00"
     },
     {
       "title": "14 of the top Nano Banana trends of 2026",
@@ -49,88 +33,11 @@
       "published_at": "2026-12-11T03:00:00+00:00"
     },
     {
-      "title": "Fitbit Air adds 12 new workouts, swim heart rate tracking, and more",
-      "url": "https://blog.google/products-and-platforms/devices/fitbit/fitbit-air-december-updates/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T23:00:00+00:00"
-    },
-    {
-      "title": "Get more done in Chrome with 3 updates to skills",
-      "url": "https://blog.google/products-and-platforms/products/chrome/gemini-chrome-skills-update/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T18:00:00+00:00"
-    },
-    {
-      "title": "Hand off more to-dos with new connected apps in Gemini.",
-      "url": "https://blog.google/innovation-and-ai/products/gemini-app/connected-apps/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "Accurate, robust transcription for real-world audio",
-      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "Search Live adds new visual responses for your voice conversations.",
-      "url": "https://blog.google/products-and-platforms/products/search/search-live-visual-responses-gemini-4-live/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "New updates to SynthID Detector",
-      "url": "https://blog.google/innovation-and-ai/technology/ai/new-updates-to-synthid-detector/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "UCP checkout expands across Google and more platforms",
-      "url": "https://blog.google/products-and-platforms/products/shopping/ucp-checkout-expansion/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "Playground is expanding to more countries and languages around the world.",
-      "url": "https://blog.google/innovation-and-ai/technology/ai/playground-expansion/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "The American Medical Association brings our AI training to healthcare professionals.",
-      "url": "https://blog.google/company-news/outreach-and-initiatives/grow-with-google/american-medical-association-ai-certificate/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "Spark new demand in 2027 with December’s Demand Gen Drop.",
-      "url": "https://blog.google/products/ads-commerce/demand-gen-drop-december-2026/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T17:00:00+00:00"
-    },
-    {
-      "title": "Our latest fraud and scams advisory",
-      "url": "https://blog.google/innovation-and-ai/technology/safety-security/fraud-scams-advisory-december-2026/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T16:00:00+00:00"
-    },
-    {
-      "title": "Our work with the Farm Bureau to support U.S. farmers",
-      "url": "https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/american-farm-bureau-federation-partnership/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-10T16:00:00+00:00"
+      "title": "Decision models in GitHub Copilot",
+      "url": "https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/",
+      "source": "GitHub Changelog",
+      "source_id": "github-changelog",
+      "published_at": "2026-12-12T20:14:56+00:00"
     },
     {
       "title": "GPT-6.3 Astra in GitHub Copilot",
@@ -147,76 +54,6 @@
       "published_at": "2026-12-12T00:11:13+00:00"
     },
     {
-      "title": "Issue statuses and repository boards preview improvements",
-      "url": "https://blog.github.com/changelog/2026-12-10-issue-statuses-and-repository-boards-public-preview-improvements-public-preview/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T19:43:04+00:00"
-    },
-    {
-      "title": "Programmatic tool calling in GitHub Copilot",
-      "url": "https://blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T19:34:24+00:00"
-    },
-    {
-      "title": "Issue artifacts are now generally available",
-      "url": "https://blog.github.com/changelog/2026-12-10-issue-artifacts-ga/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T18:37:50+00:00"
-    },
-    {
-      "title": "View and remove organization access to your npm packages",
-      "url": "https://blog.github.com/changelog/2026-12-10-view-and-remove-organization-access-to-your-npm-packages/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T17:57:14+00:00"
-    },
-    {
-      "title": "GitHub Desktop 4.0: Copilot-assisted and per-account commits",
-      "url": "https://blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T17:56:49+00:00"
-    },
-    {
-      "title": "Image generation in GitHub Copilot is generally available",
-      "url": "https://blog.github.com/changelog/2026-12-10-image-generation-in-copilot-ga/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-10T17:42:01+00:00"
-    },
-    {
-      "title": "Swarms, Solos, Messageboards, and Artifactory: When does it help to let a swarm talk?",
-      "url": "https://huggingface.co/blog/training-swarms-part-2",
-      "source": "Hugging Face Blog",
-      "source_id": "hugging-face-blog",
-      "published_at": "2026-12-11T00:00:00+00:00"
-    },
-    {
-      "title": "Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets",
-      "url": "https://huggingface.co/blog/hf-s3ream",
-      "source": "Hugging Face Blog",
-      "source_id": "hugging-face-blog",
-      "published_at": "2026-12-11T00:00:00+00:00"
-    },
-    {
-      "title": "The Open Data Behind Nemotron Models",
-      "url": "https://huggingface.co/blog/nvidia/open-data-behind-nemotron-models",
-      "source": "Hugging Face Blog",
-      "source_id": "hugging-face-blog",
-      "published_at": "2026-12-10T19:15:09+00:00"
-    },
-    {
-      "title": "Training the next Olmo with Google Cloud TPUs",
-      "url": "https://huggingface.co/blog/allenai/google-cloud-neurips",
-      "source": "Hugging Face Blog",
-      "source_id": "hugging-face-blog",
-      "published_at": "2026-12-10T15:05:52+00:00"
-    },
-    {
       "title": "Easing power grid congestion",
       "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
       "source": "Google DeepMind Blog",
@@ -224,74 +61,11 @@
       "published_at": "2026-12-11T14:59:34+00:00"
     },
     {
-      "title": "Accurate, robust transcription for real-world audio",
-      "url": "https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/",
-      "source": "Google DeepMind Blog",
-      "source_id": "google-deepmind",
-      "published_at": "2026-12-10T17:06:40+00:00"
-    },
-    {
       "title": "Introducing Claude Managed Agents for Amazon Bedrock (preview)",
       "url": "https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/",
       "source": "AWS Machine Learning Blog",
       "source_id": "aws-machine-learning",
       "published_at": "2026-12-11T16:12:47+00:00"
-    },
-    {
-      "title": "How Jamf built an agentic AI assistant with Amazon Bedrock AgentCore",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-jamf-built-an-agentic-ai-assistant-with-amazon-bedrock-agentcore/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T22:29:27+00:00"
-    },
-    {
-      "title": "Build conversational voice agents on WebRTC with Amazon IVS",
-      "url": "https://aws.amazon.com/blogs/machine-learning/build-conversational-voice-agents-on-webrtc-with-amazon-ivs/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T21:29:28+00:00"
-    },
-    {
-      "title": "How Databox built personalization into Genie with Amazon Bedrock AgentCore Memory",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-databox-built-personalization-into-genie-with-amazon-bedrock-agentcore-memory/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T20:12:17+00:00"
-    },
-    {
-      "title": "Track agent failures with continuous insights in Amazon Bedrock AgentCore",
-      "url": "https://aws.amazon.com/blogs/machine-learning/track-agent-failures-with-continuous-insights-in-amazon-bedrock-agentcore/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T19:11:01+00:00"
-    },
-    {
-      "title": "Amazon SageMaker AI now announces integration with AWS Glue Data Catalog and AWS Context",
-      "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-ai-now-announces-integration-with-aws-glue-data-catalog-and-aws-context/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T18:52:09+00:00"
-    },
-    {
-      "title": "Accelerate data preparation with the Amazon SageMaker AI optimizer",
-      "url": "https://aws.amazon.com/blogs/machine-learning/accelerate-data-preparation-with-the-amazon-sagemaker-ai-optimizer/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T17:09:29+00:00"
-    },
-    {
-      "title": "From approval to enforcement: How Hyland and AWS built AI agent governance with AgentCore",
-      "url": "https://aws.amazon.com/blogs/machine-learning/from-approval-to-enforcement-how-hyland-and-aws-built-ai-agent-governance-with-agentcore/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T17:02:23+00:00"
-    },
-    {
-      "title": "How GUESS builds shoppable looks with Amazon Bedrock",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-guess-builds-shoppable-looks-with-amazon-bedrock/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-10T16:52:43+00:00"
     },
     {
       "title": "v2.1.346",
@@ -308,11 +82,25 @@
       "published_at": "2026-12-10T22:04:55+00:00"
     },
     {
-      "title": "v2.1.341",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.341",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-09T20:25:55+00:00"
+      "title": "0.178.0-alpha.5",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.5",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-12T20:09:29+00:00"
+    },
+    {
+      "title": "0.178.0-alpha.4",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.4",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-12T17:37:39+00:00"
+    },
+    {
+      "title": "0.177.4",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.4",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-12T22:01:05+00:00"
     },
     {
       "title": "0.178.0-alpha.3",
@@ -362,34 +150,6 @@
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
       "published_at": "2026-12-11T00:03:17+00:00"
-    },
-    {
-      "title": "0.178.0-alpha.1",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.1",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-10T17:37:29+00:00"
-    },
-    {
-      "title": "0.177.0",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.0",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-11T00:33:58+00:00"
-    },
-    {
-      "title": "0.177.0-alpha.7",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.0-alpha.7",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-10T11:00:49+00:00"
-    },
-    {
-      "title": "v0.27.0",
-      "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.27.0",
-      "source": "OpenAI Agents SDK Releases",
-      "source_id": "openai-agents-releases",
-      "published_at": "2026-12-09T18:30:20+00:00"
     },
     {
       "title": "v0.40.22",
@@ -518,13 +278,6 @@
       "published_at": "2026-12-10T21:20:08+00:00"
     },
     {
-      "title": "langchain-core==1.9.3",
-      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.3",
-      "source": "LangChain Releases",
-      "source_id": "langchain-releases",
-      "published_at": "2026-12-09T19:30:10+00:00"
-    },
-    {
       "title": "v2.8.0",
       "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.8.0",
       "source": "MCP Servers Releases",
@@ -532,130 +285,158 @@
       "published_at": "2026-12-11T08:00:33+00:00"
     },
     {
-      "title": "What the Old Internet Was and Why It Was Better",
-      "url": "https://www.plainmeaning.com/Articles/Money/14_what-the-old-internet-was-and-why-it-was-better.html",
+      "title": "Seagate has sold out all of next years HDD supply, raising prices to test demand",
+      "url": "https://www.tomshardware.com/pc-components/hdds/seagate-has-sold-out-all-of-next-years-hdd-supply-keeps-raising-prices-to-test-demand-and-still-hasnt-hit-a-price-ceiling-margins-surge-from-20-percent-to-60-percent-amid-14-quarter-shortage",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T11:29:24+00:00"
+      "published_at": "2026-12-13T01:05:38+00:00"
     },
     {
-      "title": "Majority of proposed data centres in Texas do not have customers",
-      "url": "https://www.ft.com/content/e6e26762-735b-4501-adae-aa2a164eb914",
+      "title": "S-Transistors Reports 99.86% Pilot-Line Wafer Yield for Graphene Transistors",
+      "url": "https://quantumcomputingreport.com/s-transistors-reports-99-86-pilot-line-wafer-yield-for-graphene-based-superconducting-transistors/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T11:27:47+00:00"
+      "published_at": "2026-12-13T01:03:29+00:00"
     },
     {
-      "title": "Show HN: Building a Peer to Peer \"Internet\"",
-      "url": "https://github.com/plainprince/pwb",
+      "title": "Installing PWA just became way easier",
+      "url": "https://blogs.windows.com/msedgedev/2026/12/10/making-the-web-a-better-place-to-discover-and-install-apps/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T10:35:10+00:00"
+      "published_at": "2026-12-13T00:21:40+00:00"
     },
     {
-      "title": "LakeFS Outperformed Mountpoint for Amazon S3 on MLPerf Storage",
-      "url": "https://lakefs.io/blog/s3-fuse-mount-performance-lakefs-mount/",
+      "title": "OpenAI's proof of the Extended Riemann Hypothesis passes lean checks",
+      "url": "https://math.mit.edu/~drew/erh/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T10:20:18+00:00"
+      "published_at": "2026-12-12T22:48:46+00:00"
     },
     {
-      "title": "Apple Store Employees Sign Customers Up for Auto-Renewing Trial Without Consent",
-      "url": "https://consumerrights.wiki/w/Apple_Store_subscription_trial_sign-ups",
+      "title": "Algebraic Independence of Odd Zeta Values [pdf]",
+      "url": "https://github.com/openai/math/blob/main/preprints/Algebraic-independence-of-odd-zeta-values-December-11-2026/paper.pdf",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T10:14:16+00:00"
+      "published_at": "2026-12-12T22:26:36+00:00"
     },
     {
-      "title": "Search smuggling: AI rigs its research to prove its point",
-      "url": "https://www.danshapiro.com/blog/2026/12/search-smuggling/",
+      "title": "BMDS – Bare Metal Do Stuff",
+      "url": "https://github.com/jthwho/bmds",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T06:09:21+00:00"
+      "published_at": "2026-12-12T22:17:45+00:00"
     },
     {
-      "title": "Notes on the TRACE Act",
-      "url": "https://neilmacintyre.com/posts/trace-act/",
+      "title": "I found re-used images in Alzheimer's papers",
+      "url": "https://science.caseyhandmer.com/alzheimers/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T05:16:54+00:00"
+      "published_at": "2026-12-12T21:44:48+00:00"
     },
     {
-      "title": "Show HN: AI Era: an open timeline of artificial intelligence since 1700",
-      "url": "https://eraofai.org/",
+      "title": "Zinc: An OCaml Bytecode CPU on FPGA",
+      "url": "https://www.tunbury.org/2026/12/02/zinc-fpga/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T01:34:36+00:00"
+      "published_at": "2026-12-12T21:13:04+00:00"
     },
     {
-      "title": "How Diplomats See the World",
-      "url": "https://asteriskmag.com/issues/15/how-diplomats-see-the-world",
+      "title": "The Making of a Market Maker (2025)",
+      "url": "https://colossus.com/article/thomas-peterffy-market-maker/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T01:09:04+00:00"
+      "published_at": "2026-12-12T20:57:52+00:00"
     },
     {
-      "title": "What's new in TensorFlow 2.22",
-      "url": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "title": "Debian Linux on 2020 iPad Pro with A12Z SoC",
+      "url": "https://github.com/Pauli1Go/a12z-linux",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T23:26:07+00:00"
+      "published_at": "2026-12-12T20:33:39+00:00"
     },
     {
-      "title": "Cosmopolitan v5.0",
-      "url": "https://github.com/jart/cosmopolitan/releases/tag/5.0.0",
+      "title": "Cat Petting Simulator",
+      "url": "https://pet-the-cat.pages.dev/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T23:10:41+00:00"
+      "published_at": "2026-12-12T20:19:27+00:00"
     },
     {
-      "title": "Detecting unreported random number generation in scientific papers",
-      "url": "https://moreisdifferent.blog/p/detecting-random-number-generator",
+      "title": "Show HN: Fixing IKEA's locked air monitor by writing to its sensor's I²C bus",
+      "url": "https://github.com/tuct/alpstuga-esphome",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T21:40:53+00:00"
+      "published_at": "2026-12-12T18:35:46+00:00"
     },
     {
-      "title": "Portable Markdown – A PDF Alternative",
-      "url": "https://portablemarkdown.com",
+      "title": "The abc conjecture [pdf]",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/paper.pdf",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T21:32:56+00:00"
+      "published_at": "2026-12-12T18:11:14+00:00"
     },
     {
-      "title": "A kind thing more people should do",
-      "url": "https://unturnedhovel.bearblog.dev/a-really-kind-thing-more-people-should-do/",
+      "title": "QEMU is wasting your time",
+      "url": "https://fzakaria.com/2026/12/11/qemu-is-wasting-your-time",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T21:23:24+00:00"
+      "published_at": "2026-12-12T17:52:08+00:00"
     },
     {
-      "title": "GPT-6.3 Astra is 1 point behind Claude Fable 5.2 at ~4x lower cost per task",
-      "url": "https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence",
+      "title": "MediaTek AP driver: WPA2/WPA3 auth bypass, SAE key recovery, pre-auth DoS, more",
+      "url": "https://www.openwall.com/lists/oss-security/2026/12/12/5",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T21:12:51+00:00"
+      "published_at": "2026-12-12T17:42:47+00:00"
     },
     {
-      "title": "Jank is being renamed to ClojureNative",
-      "url": "https://jank-lang.org/blog/2026-12-11-clojurenative/",
+      "title": "Critical security update in Home Assistant 2026.12.2",
+      "url": "https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T18:53:40+00:00"
+      "published_at": "2026-12-12T17:04:55+00:00"
     },
     {
-      "title": "Off-CPU latency profiling on Linux is an unsolved problem (by choice)",
-      "url": "https://nyanpasu64.gitlab.io/blog/perf-off-cpu-profiling/",
+      "title": "TableTop-Beamer: Atmospheric projection mapping for tabletop board games",
+      "url": "https://github.com/McFredward/TableTop-Beamer",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T15:56:12+00:00"
+      "published_at": "2026-12-12T17:02:50+00:00"
     },
     {
-      "title": "Radius",
-      "url": "https://earendil.com/posts/radius/",
+      "title": "Where we live, and where we don't",
+      "url": "https://wherewelive.bogachev.fr/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-11T14:57:28+00:00"
+      "published_at": "2026-12-12T15:10:30+00:00"
+    },
+    {
+      "title": "Ptolemy – A 3D-accelerated Mac OS 9 and X emulator for Apple Silicon",
+      "url": "https://github.com/dadanobel/ptolemy",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-12T14:46:13+00:00"
+    },
+    {
+      "title": "Google may have paused its work with data labeling startup Mercor",
+      "url": "https://techcrunch.com/2026/12/12/google-may-have-paused-its-work-with-data-labeling-startup-mercor/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-12T20:50:56+00:00"
+    },
+    {
+      "title": "Ex-OpenAI and Anthropic safety insiders turn to lawmakers to rein in former employers",
+      "url": "https://techcrunch.com/2026/12/12/ex-openai-and-anthropic-safety-insiders-turn-to-lawmakers-to-rein-in-former-employers/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-12T18:00:00+00:00"
+    },
+    {
+      "title": "OpenAI reportedly sees major revenue slowdown",
+      "url": "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-12T17:27:55+00:00"
     },
     {
       "title": "Zoox co-founder’s newest project is a shape-shifting delivery robot",
@@ -698,62 +479,6 @@
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
       "published_at": "2026-12-11T07:41:20+00:00"
-    },
-    {
-      "title": "Nvidia’s stock gives back its Huang bump entirely",
-      "url": "https://techcrunch.com/2026/12/10/nvidias-stock-gives-back-its-huang-bump-entirely/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-11T00:55:42+00:00"
-    },
-    {
-      "title": "Here is Jensen Huang’s plan to stop Nvidia chip diversion",
-      "url": "https://techcrunch.com/2026/12/10/here-is-jensen-huangs-plan-to-stop-nvidia-chip-diversion/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T21:20:03+00:00"
-    },
-    {
-      "title": "Google engineer resigns over ‘reckless pace of AI development’",
-      "url": "https://techcrunch.com/2026/12/10/google-engineer-resigns-over-reckless-pace-of-ai-development/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T21:14:59+00:00"
-    },
-    {
-      "title": "Gemini in Chrome can now automatically apply saved AI skills",
-      "url": "https://techcrunch.com/2026/12/10/gemini-in-chrome-can-now-automatically-apply-saved-ai-skills/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T18:49:39+00:00"
-    },
-    {
-      "title": "Instinct brings its AI agent to Google Messages with RCS support",
-      "url": "https://techcrunch.com/2026/12/10/instinct-brings-its-ai-agent-to-google-messages-with-rcs-support/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T16:39:55+00:00"
-    },
-    {
-      "title": "Muse now integrates with Adobe, HubSpot, and more business platforms",
-      "url": "https://techcrunch.com/2026/12/10/muse-now-integrates-with-adobe-hubspot-and-more-business-platforms/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T16:00:00+00:00"
-    },
-    {
-      "title": "Sunflower’s AI email app is designed to make your inbox a calmer place",
-      "url": "https://techcrunch.com/2026/12/10/sunflowers-ai-email-app-is-designed-to-make-your-inbox-a-calmer-place/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T15:20:13+00:00"
-    },
-    {
-      "title": "Nscale’s Anthropic data center on hold as Nvidia’s austerity bites",
-      "url": "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-10T14:58:02+00:00"
     }
   ]
 }
