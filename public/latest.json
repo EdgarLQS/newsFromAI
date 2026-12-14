@@ -1,30 +1,9 @@
 {
   "version": 1,
-  "date": "2026-12-13",
-  "generated_at": "2026-12-13T09:59:23.341359+00:00",
+  "date": "2026-12-14",
+  "generated_at": "2026-12-14T10:45:25.931063+00:00",
   "failed_sources": [],
   "items": [
-    {
-      "title": "Introducing GPT‑6.3 Astra",
-      "url": "https://openai.com/index/introducing-gpt-6-3-astra",
-      "source": "OpenAI News",
-      "source_id": "openai-news",
-      "published_at": "2026-12-11T19:00:00+00:00"
-    },
-    {
-      "title": "14 of the top Nano Banana trends of 2026",
-      "url": "https://blog.google/products-and-platforms/products/gemini/nano-banana-trends-2026/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-11T17:00:00+00:00"
-    },
-    {
-      "title": "10 years of showing our work in health and AI",
-      "url": "https://blog.google/innovation-and-ai/technology/health/10-years-health-ai-research/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-11T17:00:00+00:00"
-    },
     {
       "title": "Decision models in GitHub Copilot",
       "url": "https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/",
@@ -33,46 +12,11 @@
       "published_at": "2026-12-12T20:14:56+00:00"
     },
     {
-      "title": "GPT-6.3 Astra in GitHub Copilot",
-      "url": "https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-12T00:36:06+00:00"
-    },
-    {
-      "title": "Improvements to GitHub Copilot usage reporting",
-      "url": "https://blog.github.com/changelog/2026-12-11-two-fixes-to-copilot-usage-reporting-ga/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-12T00:11:13+00:00"
-    },
-    {
-      "title": "Easing power grid congestion",
-      "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
-      "source": "Google DeepMind Blog",
-      "source_id": "google-deepmind",
-      "published_at": "2026-12-11T14:59:34+00:00"
-    },
-    {
-      "title": "Introducing Claude Managed Agents for Amazon Bedrock (preview)",
-      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-11T16:12:47+00:00"
-    },
-    {
       "title": "v2.1.346",
       "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.346",
       "source": "Claude Code Releases",
       "source_id": "claude-code-releases",
       "published_at": "2026-12-11T19:54:56+00:00"
-    },
-    {
-      "title": "v2.1.345",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.345",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-10T22:04:55+00:00"
     },
     {
       "title": "0.178.0-alpha.5",
@@ -96,13 +40,6 @@
       "published_at": "2026-12-12T22:01:05+00:00"
     },
     {
-      "title": "0.178.0-alpha.3",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.3",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-11T03:26:11+00:00"
-    },
-    {
       "title": "0.177.3",
       "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.3",
       "source": "OpenAI Codex Releases",
@@ -117,46 +54,11 @@
       "published_at": "2026-12-11T19:32:44+00:00"
     },
     {
-      "title": "0.177.1",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.1",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-11T05:55:21+00:00"
-    },
-    {
-      "title": "0.176.1",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.176.1",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-11T04:48:01+00:00"
-    },
-    {
-      "title": "rust-v0.179.0-alpha.1",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.179.0-alpha.1",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-10T15:27:07+00:00"
-    },
-    {
-      "title": "0.178.0-alpha.2",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.2",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-11T00:03:17+00:00"
-    },
-    {
       "title": "v0.40.22",
       "url": "https://github.com/ollama/ollama/releases/tag/v0.40.22",
       "source": "Ollama Releases",
       "source_id": "ollama-releases",
       "published_at": "2026-12-11T15:53:01+00:00"
-    },
-    {
-      "title": "v0.40.22-rc2: mlx: expire unused disk caches and clarify disk limits (#20323)",
-      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.22-rc2",
-      "source": "Ollama Releases",
-      "source_id": "ollama-releases",
-      "published_at": "2026-12-10T23:47:56+00:00"
     },
     {
       "title": "@ai-sdk/zai@3.0.69",
@@ -257,158 +159,144 @@
       "published_at": "2026-12-11T23:08:01+00:00"
     },
     {
-      "title": "langchain-core==1.9.4",
-      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.4",
-      "source": "LangChain Releases",
-      "source_id": "langchain-releases",
-      "published_at": "2026-12-10T21:01:42+00:00"
-    },
-    {
-      "title": "langchain==1.6.0",
-      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain%3D%3D1.6.0",
-      "source": "LangChain Releases",
-      "source_id": "langchain-releases",
-      "published_at": "2026-12-10T21:20:08+00:00"
-    },
-    {
-      "title": "v2.8.0",
-      "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.8.0",
-      "source": "MCP Servers Releases",
-      "source_id": "mcp-servers-releases",
-      "published_at": "2026-12-11T08:00:33+00:00"
-    },
-    {
-      "title": "Tracing PostgreSQL Production Builds with eBPF and Dwarf",
-      "url": "https://jnidzwetzki.github.io/2026/12/12/tracing-postgresql-production-builds-ebpf-dwarf.html",
+      "title": "An Update from Woolworths Group",
+      "url": "https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident-update.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T08:54:24+00:00"
+      "published_at": "2026-12-14T08:18:11+00:00"
     },
     {
-      "title": "Oxford Handbooks",
-      "url": "https://global.oup.com/academic/content/series/o/oxford-handbooks-ohbk",
+      "title": "Show HN: Just Dashboard – a self-hosted control panel for a single Linux server",
+      "url": "https://github.com/JustDashboard/Just-Dashboard",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T06:54:47+00:00"
+      "published_at": "2026-12-14T04:45:40+00:00"
     },
     {
-      "title": "Memory safe C and C++, checked at compile time",
-      "url": "https://safe-c-project.github.io/",
+      "title": "Photographic VR at 30 FPS on a 90 MHz Pentium in 1994",
+      "url": "https://colo.to/vtv.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T05:21:47+00:00"
+      "published_at": "2026-12-14T00:45:48+00:00"
     },
     {
-      "title": "OriDomi – fold the DOM like paper",
-      "url": "https://oridomi.dmotz.net/",
+      "title": "Be sure to clean up your SPF records when moving hosts",
+      "url": "https://darrelherbst.com/post/be-sure-to-clean-up-your-spf-records-when-moving-hosts/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T05:05:25+00:00"
+      "published_at": "2026-12-14T00:33:06+00:00"
     },
     {
-      "title": "Inside Nokia's 60 KB General MIDI Soundbank",
-      "url": "https://www.mattmontag.com/music/nokia-chippy-soundbank",
+      "title": "CVE-2026-146431: Dropbear SSH Timing Leak Allows Extraction of Ecdsa Private Key",
+      "url": "https://nvd.nist.gov/vuln/detail/cve-2026-146431",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T04:45:55+00:00"
+      "published_at": "2026-12-14T00:31:21+00:00"
     },
     {
-      "title": "RScode: A VSCode Clone in Rust",
-      "url": "https://github.com/rokartur/rscode",
+      "title": "I’m leaving Canonical and planning to support open source software in Namibia",
+      "url": "https://vurt.org/articles/leaving-canonical/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T04:45:00+00:00"
+      "published_at": "2026-12-13T23:31:19+00:00"
     },
     {
-      "title": "Extracting Smart Home Device Firmware with Electromagnetic Fault Injection",
-      "url": "https://github.com/vegantransistor/BoschSmartHome/blob/main/P2/README.md",
+      "title": "Native macOS on OnePlus Pad 2 Pro",
+      "url": "https://github.com/yzddmr6/onepluspad-2pro-macos/blob/main/README.en.md",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T04:34:55+00:00"
+      "published_at": "2026-12-13T21:00:41+00:00"
     },
     {
-      "title": "An Agreement with André, and What's Next",
-      "url": "https://rubycentral.org/news/an-agreement-and-whats-next/",
+      "title": "Bild AI (YC W25) Is a Founding Product Engineer",
+      "url": "https://jobs.ashbyhq.com/bild-ai/f147abf8-7548-46e4-bf0f-5873fdf16036",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T04:10:39+00:00"
+      "published_at": "2026-12-13T21:00:31+00:00"
     },
     {
-      "title": "SSH-only operating system for the Macintosh SE",
-      "url": "https://tinkerdifferent.com/threads/i-wrote-an-ssh-only-operating-system-for-the-macintosh-se-no-mac-os-underneath.5766/",
+      "title": "Checksums Won: Btrfs, Bcachefs, OpenZFS, XFS, NTFS and ReFS in Late 2026",
+      "url": "https://www.padoka.org/2026/09/25/checksums-won-btrfs-bcachefs-openzfs-xfs-ntfs-and-refs-in-late-2026/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T03:11:46+00:00"
+      "published_at": "2026-12-13T20:14:45+00:00"
     },
     {
-      "title": "S-Transistors Reports 99.86% Pilot-Line Wafer Yield for Graphene Transistors",
-      "url": "https://quantumcomputingreport.com/s-transistors-reports-99-86-pilot-line-wafer-yield-for-graphene-based-superconducting-transistors/",
+      "title": "Linux for M4 Macs with Vulkan 1.4; M5 Launch Imminent; Gravity Linux Release",
+      "url": "https://gravitylinux.org/blog/m4-release/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T01:03:29+00:00"
+      "published_at": "2026-12-13T19:39:58+00:00"
     },
     {
-      "title": "Installing PWA just became way easier",
-      "url": "https://blogs.windows.com/msedgedev/2026/12/10/making-the-web-a-better-place-to-discover-and-install-apps/",
+      "title": "Google Fi adds Verizon as a second 5G network",
+      "url": "https://blog.google/products-and-platforms/products/google-fi-wireless/super-network/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-13T00:21:40+00:00"
+      "published_at": "2026-12-13T18:56:23+00:00"
     },
     {
-      "title": "Why JRR Tolkien never goes out of date",
-      "url": "https://economist.com/culture/2026/12/10/why-jrr-tolkien-never-goes-out-of-date",
+      "title": "Consider the Lobster (2004) [pdf]",
+      "url": "https://www.columbia.edu/~col8/lobsterarticle.pdf",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T23:24:58+00:00"
+      "published_at": "2026-12-13T18:50:14+00:00"
     },
     {
-      "title": "The extended Riemann hypothesis",
-      "url": "https://math.mit.edu/~drew/erh/",
+      "title": "Rust Needs to Decentralize",
+      "url": "https://jyn.dev/rust-needs-to-decentralize/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T22:48:46+00:00"
+      "published_at": "2026-12-13T15:46:35+00:00"
     },
     {
-      "title": "BMDS – Bare Metal Do Stuff",
-      "url": "https://github.com/jthwho/bmds",
+      "title": "First steps on a new server",
+      "url": "https://david.alvarezrosa.com/posts/first-steps-on-a-new-server/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T22:17:45+00:00"
+      "published_at": "2026-12-13T14:28:14+00:00"
     },
     {
-      "title": "I found re-used images in Alzheimer's papers",
-      "url": "https://science.caseyhandmer.com/alzheimers/",
+      "title": "Deterministic BitTorrent Infohashes for Open-Weight Models",
+      "url": "https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T21:44:48+00:00"
+      "published_at": "2026-12-13T14:26:20+00:00"
     },
     {
-      "title": "Zinc: An OCaml Bytecode CPU on FPGA",
-      "url": "https://www.tunbury.org/2026/12/02/zinc-fpga/",
+      "title": "I turned my hometown into a 144 km² open world by talking to an old Echo Dot",
+      "url": "https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-12T21:13:04+00:00"
+      "published_at": "2026-12-13T14:14:38+00:00"
     },
     {
-      "title": "Debian Linux on 2020 iPad Pro with A12Z SoC",
-      "url": "https://github.com/Pauli1Go/a12z-linux",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-12T20:33:39+00:00"
+      "title": "In 2027, Apple could launch smart glasses and so many iPhones",
+      "url": "https://techcrunch.com/2026/12/13/next-year-apple-could-launch-smart-glasses-and-so-many-iphones/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-13T21:51:05+00:00"
     },
     {
-      "title": "Cat Petting Simulator",
-      "url": "https://pet-the-cat.pages.dev/",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-12T20:19:27+00:00"
+      "title": "Claude users’ biggest request is AI safety",
+      "url": "https://techcrunch.com/2026/12/13/claude-users-biggest-request-is-ai-safety/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-13T19:33:17+00:00"
     },
     {
-      "title": "The abc conjecture [pdf]",
-      "url": "https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/paper.pdf",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-12T18:11:14+00:00"
+      "title": "There’s more to the AI viking slop that’s circulating the internet",
+      "url": "https://techcrunch.com/2026/12/13/theres-more-to-the-ai-viking-slop-thats-circulating-the-internet/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-13T16:00:00+00:00"
+    },
+    {
+      "title": "Researchers found that video games like Tetris can hinder AI cyberattacks",
+      "url": "https://techcrunch.com/2026/12/13/researchers-found-that-video-games-like-tetris-can-hinder-ai-cyberattacks/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-13T15:00:00+00:00"
     },
     {
       "title": "Google may have paused its work with data labeling startup Mercor",
@@ -432,39 +320,18 @@
       "published_at": "2026-12-12T17:27:55+00:00"
     },
     {
-      "title": "Zoox co-founder’s newest project is a shape-shifting delivery robot",
-      "url": "https://techcrunch.com/2026/12/11/zoox-co-founders-newest-project-is-a-shape-shifting-delivery-robot/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-12T00:11:21+00:00"
+      "title": "Elevated error rates in ChatGPT, Codex",
+      "url": "https://status.openai.com//incidents/01M9RNR3B60NGC52DM88NQ673R",
+      "source": "OpenAI Status",
+      "source_id": "openai-status",
+      "published_at": "2026-12-13T21:56:13+00:00"
     },
     {
-      "title": "SpaceX is building a 64-foot wall around its data center. Will it stop complaints?",
-      "url": "https://techcrunch.com/2026/12/11/spacex-is-building-a-64-foot-wall-around-its-data-centers-will-it-stop-complaints/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-11T20:57:05+00:00"
-    },
-    {
-      "title": "SpaceX-inspired heat pump startup raises $320M to cool data centers",
-      "url": "https://techcrunch.com/2026/12/11/spacex-inspired-heat-pump-startup-raises-320m-to-cool-data-centers/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-11T16:10:27+00:00"
-    },
-    {
-      "title": "Sex, drugs, and security clearances: The trouble with nationalizing AI",
-      "url": "https://techcrunch.com/2026/12/11/sex-drugs-and-security-clearances-the-trouble-with-nationalizing-ai/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-11T16:05:06+00:00"
-    },
-    {
-      "title": "Jensen Huang had another bad day in Congress",
-      "url": "https://techcrunch.com/2026/12/11/jensen-huang-had-another-bad-day-in-congress/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-11T15:59:27+00:00"
+      "title": "Incident with Webhooks",
+      "url": "https://www.githubstatus.com/incidents/3frb6d8ttxj6",
+      "source": "GitHub Status",
+      "source_id": "github-status",
+      "published_at": "2026-12-13T21:00:32+00:00"
     }
   ]
 }
