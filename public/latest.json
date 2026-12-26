@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "date": "2026-12-25",
-  "generated_at": "2026-12-25T03:07:09.567240+00:00",
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T03:00:18.887143+00:00",
   "failed_sources": [],
   "items": [
     {
@@ -10,41 +10,6 @@
       "source": "GitHub Changelog",
       "source_id": "github-changelog",
       "published_at": "2026-12-24T19:35:18+00:00"
-    },
-    {
-      "title": "Secret scanning adds CrowdStrike and GoDaddy detectors",
-      "url": "https://blog.github.com/changelog/2026-12-23-secret-scanning-adds-crowdstrike-and-godaddy-detectors/",
-      "source": "GitHub Changelog",
-      "source_id": "github-changelog",
-      "published_at": "2026-12-23T18:35:45+00:00"
-    },
-    {
-      "title": "Bring third-party guardrails to your AI agents in Amazon Bedrock AgentCore",
-      "url": "https://aws.amazon.com/blogs/machine-learning/bring-third-party-guardrails-to-your-ai-agents-in-amazon-bedrock-agentcore/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-24T01:38:04+00:00"
-    },
-    {
-      "title": "How Hewlett Packard Enterprise (HPE) built multicloud financial management with AWS Quick",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-hewlett-packard-enterprise-hpe-built-multicloud-financial-management-with-aws-quick/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-23T23:54:25+00:00"
-    },
-    {
-      "title": "Seattle’s inaugural AWS Quick User Group: smarter workdays with agentic AI",
-      "url": "https://aws.amazon.com/blogs/machine-learning/seattles-inaugural-aws-quick-user-group-smarter-workdays-with-agentic-ai/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-23T21:52:19+00:00"
-    },
-    {
-      "title": "Centralize your dashboards in AWS Quick with agentic BI migration",
-      "url": "https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-23T16:21:50+00:00"
     },
     {
       "title": "v2.1.358",
@@ -61,18 +26,11 @@
       "published_at": "2026-12-23T03:05:04+00:00"
     },
     {
-      "title": "v2.1.356",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.356",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-22T18:45:18+00:00"
-    },
-    {
-      "title": "v2.1.355",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.355",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-22T05:55:45+00:00"
+      "title": "0.181.0-alpha.22",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22",
+      "source": "OpenAI Codex Releases",
+      "source_id": "codex-releases",
+      "published_at": "2026-12-25T04:38:52+00:00"
     },
     {
       "title": "0.181.0-alpha.21",
@@ -136,13 +94,6 @@
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
       "published_at": "2026-12-23T23:48:49+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.12",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.12",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-23T21:22:12+00:00"
     },
     {
       "title": "v0.30.0",
@@ -243,137 +194,144 @@
       "published_at": "2026-12-23T19:49:36+00:00"
     },
     {
-      "title": "langchain-anthropic==1.9.3",
-      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-anthropic%3D%3D1.9.3",
-      "source": "LangChain Releases",
-      "source_id": "langchain-releases",
-      "published_at": "2026-12-22T16:07:05+00:00"
+      "title": "v2.10.0",
+      "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.10.0",
+      "source": "MCP Servers Releases",
+      "source_id": "mcp-servers-releases",
+      "published_at": "2026-12-25T23:44:00+00:00"
     },
     {
-      "title": "Meta's legal exposure for spammy ads isn't going away quickly",
-      "url": "https://blog.ericgoldman.org/archives/2026/12/metas-legal-exposure-for-spammy-ads-isnt-going-away-quickly.htm",
+      "title": "Claude Opus 5.6 takes the #1 spot on the Artificial Analysis Intelligence Index",
+      "url": "https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T01:04:56+00:00"
+      "published_at": "2026-12-26T01:55:21+00:00"
     },
     {
-      "title": "Ombrine – a web browser written from scratch in Go",
-      "url": "https://github.com/ombrine/ombrine",
+      "title": "Thin NbP wires outperform copper in computer chips – ASM International",
+      "url": "https://www.asminternational.org/thin-nbp-wires-outperform-copper-in-computer-chips/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T22:37:23+00:00"
+      "published_at": "2026-12-26T00:39:14+00:00"
     },
     {
-      "title": "Amazon Makes Its Pregnant Workers Hoist, Haul, and Strain in Violation",
-      "url": "https://rewirenewsgroup.com/2026/12/23/amazon-pregnant-workers-lawsuit/",
+      "title": "Dolphin Progress Release 2612",
+      "url": "https://dolphin-emu.org/blog/2026/12/25/dolphin-progress-report-release-2612/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T21:58:46+00:00"
+      "published_at": "2026-12-26T00:37:41+00:00"
     },
     {
-      "title": "A full 0-click AirDrop chain from a TLS bug",
-      "url": "https://calif.io/research/airdrop",
+      "title": "Bash is the only tool a coding agent needs",
+      "url": "https://ytimesy.com/blog/bash-only",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T21:42:31+00:00"
+      "published_at": "2026-12-26T00:25:10+00:00"
     },
     {
-      "title": "Roc is sans-io",
-      "url": "https://arjunbajaj.com/roc-is-sans-io/",
+      "title": "Hardening Neural Networks for Space",
+      "url": "https://bair.berkeley.edu/blog/2026/12/22/hardening-intelligence/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T20:40:16+00:00"
+      "published_at": "2026-12-26T00:19:57+00:00"
     },
     {
-      "title": "Backdoor in upstream anacron since Dec 2025",
-      "url": "https://www.openwall.com/lists/oss-security/2026/12/24/12",
+      "title": "Evil Attractor States in LLMs",
+      "url": "https://www.lesswrong.com/posts/Ya4d5kYsj4Epxo4W9/evil-attractor-states-in-llms",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T19:48:05+00:00"
+      "published_at": "2026-12-25T23:17:07+00:00"
     },
     {
-      "title": "An Ode to Header Files (2025)",
-      "url": "https://blog.reverberate.org/2025/01/27/an-ode-to-header-files.html",
+      "title": "150 Years of the Telephone",
+      "url": "https://spectrum.ieee.org/ieee-150-years-telephone",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T18:33:57+00:00"
+      "published_at": "2026-12-25T22:34:07+00:00"
     },
     {
-      "title": "NitroUI builds native iOS and Android apps with React and TypeScript",
-      "url": "https://github.com/margelo/nitro-ui",
+      "title": "Daedlock/hyperbox: Hyper fast email client. Linux, macOS and Windows",
+      "url": "https://github.com/daedlock/hyperbox",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T18:29:22+00:00"
+      "published_at": "2026-12-25T20:26:59+00:00"
     },
     {
-      "title": "The App Store and the end of software scarcity",
-      "url": "https://www.manton.org/2026/12/24/the-app-store-and-the.html",
+      "title": "I Built a Ruby Compiler",
+      "url": "https://mpov.timmorgan.org/i-built-a-ruby-compiler-part-2/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T17:56:56+00:00"
+      "published_at": "2026-12-25T20:05:39+00:00"
     },
     {
-      "title": "The CIA Station in Mexico: The Last JFK Assassination Records Secrets",
-      "url": "https://nsarchive.gwu.edu/briefing-book/intelligence-mexico/2026-10-01/cia-station-mexico-last-jfk-assassination-records",
+      "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+      "url": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T17:05:01+00:00"
+      "published_at": "2026-12-25T19:58:31+00:00"
     },
     {
-      "title": "An Arm Hackintosh with a Metal driver for AMD RDNA3 GPUs",
-      "url": "https://www.jeffgeerling.com/blog/2026/thelio-astra-hackintosh-with-amd-gpu/",
+      "title": "Hy4.1 Flash",
+      "url": "https://github.com/Tencent-Hunyuan/Hy4.1-flash",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T15:42:51+00:00"
+      "published_at": "2026-12-25T19:50:33+00:00"
     },
     {
-      "title": "Jensen Huang says Nvidia will now be a frontier AI model company",
-      "url": "https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda",
+      "title": "Astronauts conduct Christmas Eve spacewalk to repair ISS",
+      "url": "https://www.washingtonpost.com/world/2026/12/24/astronauts-conduct-christmas-eve-spacewalk-repair-iss/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T11:33:09+00:00"
+      "published_at": "2026-12-25T18:32:19+00:00"
     },
     {
-      "title": "Dutch court orders Meta to halt sales of smart glasses in the Netherlands",
-      "url": "https://www.reuters.com/world/dutch-court-orders-meta-halt-sales-smart-glasses-netherlands-2026-12-24/",
+      "title": "Challenging projects every programmer should try (2019)",
+      "url": "https://austinhenley.com/blog/challengingprojects.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T11:23:22+00:00"
+      "published_at": "2026-12-25T18:26:27+00:00"
     },
     {
-      "title": "Show HN: I rebuilt 5.3 km of the Berlin Wall in 3D, with its 1984 graffiti",
-      "url": "https://mackgrenfell.com/berlin-wall",
+      "title": "Freenet 1.0",
+      "url": "https://freenet.org/about/news/freenet-1-0/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T11:07:04+00:00"
+      "published_at": "2026-12-25T18:01:56+00:00"
     },
     {
-      "title": "I built a live commentator for my kids' table hockey game",
-      "url": "https://simedw.com/2026/12/23/tinyrink-ice-hockey/",
+      "title": "World's largest telescope dome perform its first half-turn",
+      "url": "https://nautil.us/check-out-the-worlds-largest-telescope-dome-perform-its-first-ever-half-turn-1287912",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T10:33:33+00:00"
+      "published_at": "2026-12-25T17:57:49+00:00"
     },
     {
-      "title": "New technology can diagnose four deadly diseases in an hour with little blood",
-      "url": "https://conductorshare.nd.edu/news/new-technology-can-diagnose-four-deadly-diseases-in-an-hour/",
+      "title": "Show HN: Rogue – Edit open-weight language models without using a refusal vector",
+      "url": "https://github.com/italianconcerto/roguelm",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T10:20:46+00:00"
+      "published_at": "2026-12-25T17:48:18+00:00"
     },
     {
-      "title": "Show HN: Wikimile: Pokémon Go for Wikipedia",
-      "url": "https://wikimile.com/",
+      "title": "How Google builds a data center supply chain AI platform with ADK and MCP",
+      "url": "https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T07:51:17+00:00"
+      "published_at": "2026-12-25T17:35:19+00:00"
     },
     {
-      "title": "The IBM mainframe: How it runs and why it survives (2023)",
-      "url": "https://arstechnica.com/information-technology/2023/07/the-ibm-mainframe-how-it-runs-and-why-it-survives/",
+      "title": "Show HN: Rejigged - New Designs from Technic sets you already own",
+      "url": "https://rejigged.app/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-24T03:58:11+00:00"
+      "published_at": "2026-12-25T16:49:28+00:00"
+    },
+    {
+      "title": "2026 was the year AI pace-quitting became a thing",
+      "url": "https://techcrunch.com/2026/12/25/2026-was-the-year-ai-pace-quitting-became-a-thing/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-25T23:25:29+00:00"
     },
     {
       "title": "In defense of OpenAI’s anti-capitalist poet AI agents",
@@ -395,34 +353,6 @@
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
       "published_at": "2026-12-24T15:00:00+00:00"
-    },
-    {
-      "title": "Sam Altman proposes a new federal agency, says AI safety ‘requires the attention of the federal government’",
-      "url": "https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-23T22:19:38+00:00"
-    },
-    {
-      "title": "Inside Anthropic, AI agents run the show and humans try to catch up",
-      "url": "https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-23T18:51:10+00:00"
-    },
-    {
-      "title": "Palo Alto Networks to acquire Terra Security to tackle AI security threats",
-      "url": "https://techcrunch.com/2026/12/23/palo-alto-networks-to-acquire-terra-security-to-tackle-ai-security-threats/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-23T18:12:10+00:00"
-    },
-    {
-      "title": "Cloudflare reports 3,000% jump in cyberattack response calls in December as AI hacking takes off",
-      "url": "https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-23T16:43:29+00:00"
     }
   ]
 }
