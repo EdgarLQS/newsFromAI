@@ -1,197 +1,169 @@
 {
   "version": 1,
-  "date": "2026-12-26",
-  "generated_at": "2026-12-26T03:00:18.887143+00:00",
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28T02:51:47.504403+00:00",
   "failed_sources": [],
   "items": [
     {
-      "title": "Automations cron trigger and more in Copilot for JetBrains",
-      "url": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/",
+      "title": "Secret scanning adds Anthropic and Baseten detectors",
+      "url": "https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/",
       "source": "GitHub Changelog",
       "source_id": "github-changelog",
-      "published_at": "2026-12-24T19:35:18+00:00"
+      "published_at": "2026-12-26T20:43:11+00:00"
     },
     {
-      "title": "v2.1.358",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.358",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-24T03:55:01+00:00"
+      "title": "Dedicated cryptanalysis safeguards for Gemini",
+      "url": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",
+      "source": "Google DeepMind Blog",
+      "source_id": "google-deepmind",
+      "published_at": "2026-12-27T14:50:31+00:00"
     },
     {
-      "title": "v2.1.357",
-      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.357",
-      "source": "Claude Code Releases",
-      "source_id": "claude-code-releases",
-      "published_at": "2026-12-23T03:05:04+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.22",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22",
+      "title": "0.181.0-alpha.32",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-25T04:38:52+00:00"
+      "published_at": "2026-12-27T20:29:53+00:00"
     },
     {
-      "title": "0.181.0-alpha.21",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21",
+      "title": "0.181.0-alpha.31",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.31",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-25T01:50:48+00:00"
+      "published_at": "2026-12-27T18:48:35+00:00"
     },
     {
-      "title": "0.181.0-alpha.20",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.20",
+      "title": "0.181.0-alpha.30",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.30",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-25T00:00:40+00:00"
+      "published_at": "2026-12-27T14:23:32+00:00"
     },
     {
-      "title": "0.181.0-alpha.19",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.19",
+      "title": "0.181.0-alpha.29",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.29",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T22:25:46+00:00"
+      "published_at": "2026-12-27T10:03:08+00:00"
     },
     {
-      "title": "0.181.0-alpha.18",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.18",
+      "title": "0.181.0-alpha.28",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.28",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T18:17:22+00:00"
+      "published_at": "2026-12-27T08:26:00+00:00"
     },
     {
-      "title": "0.181.0-alpha.17",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.17",
+      "title": "0.181.0-alpha.27",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.27",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T16:38:21+00:00"
+      "published_at": "2026-12-27T06:40:01+00:00"
     },
     {
-      "title": "0.181.0-alpha.16",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.16",
+      "title": "0.181.0-alpha.26",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.26",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T14:59:09+00:00"
+      "published_at": "2026-12-27T04:57:17+00:00"
     },
     {
-      "title": "0.181.0-alpha.15",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.15",
+      "title": "0.181.0-alpha.25",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T03:38:00+00:00"
+      "published_at": "2026-12-27T03:01:15+00:00"
     },
     {
-      "title": "0.181.0-alpha.14",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.14",
+      "title": "0.181.0-alpha.24",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.24",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-24T01:44:05+00:00"
+      "published_at": "2026-12-27T01:14:50+00:00"
     },
     {
-      "title": "0.181.0-alpha.13",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.13",
+      "title": "0.181.0-alpha.23",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.23",
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
-      "published_at": "2026-12-23T23:48:49+00:00"
+      "published_at": "2026-12-26T11:32:45+00:00"
     },
     {
-      "title": "v0.30.0",
-      "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.30.0",
-      "source": "OpenAI Agents SDK Releases",
-      "source_id": "openai-agents-releases",
-      "published_at": "2026-12-24T08:36:13+00:00"
-    },
-    {
-      "title": "v0.40.26",
-      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26",
-      "source": "Ollama Releases",
-      "source_id": "ollama-releases",
-      "published_at": "2026-12-25T00:38:52+00:00"
-    },
-    {
-      "title": "v0.40.26-rc1",
-      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26-rc1",
-      "source": "Ollama Releases",
-      "source_id": "ollama-releases",
-      "published_at": "2026-12-24T04:00:55+00:00"
-    },
-    {
-      "title": "v0.40.26-rc0",
-      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26-rc0",
-      "source": "Ollama Releases",
-      "source_id": "ollama-releases",
-      "published_at": "2026-12-24T01:23:21+00:00"
-    },
-    {
-      "title": "@ai-sdk/zai@3.0.76",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fzai%403.0.76",
+      "title": "@ai-sdk/zai@1.0.15",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fzai%401.0.15",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:43+00:00"
+      "published_at": "2026-12-27T00:26:37+00:00"
     },
     {
-      "title": "@ai-sdk/xai@5.0.70",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fxai%405.0.70",
+      "title": "@ai-sdk/xai@2.0.107",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fxai%402.0.107",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:41+00:00"
+      "published_at": "2026-12-27T00:26:35+00:00"
     },
     {
-      "title": "@ai-sdk/workflow-harness@1.0.226",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow-harness%401.0.226",
+      "title": "@ai-sdk/workflow-harness@1.0.227",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow-harness%401.0.227",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T22:15:32+00:00"
+      "published_at": "2026-12-27T00:23:21+00:00"
     },
     {
-      "title": "@ai-sdk/workflow-harness@1.0.225",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow-harness%401.0.225",
+      "title": "@ai-sdk/workflow@2.0.143",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.143",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:40+00:00"
+      "published_at": "2026-12-27T00:23:19+00:00"
     },
     {
-      "title": "@ai-sdk/workflow@2.0.142",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.142",
+      "title": "@ai-sdk/vue@4.0.211",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%404.0.211",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T22:15:30+00:00"
+      "published_at": "2026-12-27T00:23:18+00:00"
     },
     {
-      "title": "@ai-sdk/workflow@2.0.141",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.141",
+      "title": "@ai-sdk/vue@3.0.354",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%403.0.354",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:39+00:00"
+      "published_at": "2026-12-27T00:27:09+00:00"
     },
     {
-      "title": "@ai-sdk/vue@4.0.210",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%404.0.210",
+      "title": "@ai-sdk/vue@2.0.304",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%402.0.304",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T22:15:29+00:00"
+      "published_at": "2026-12-27T00:26:34+00:00"
     },
     {
-      "title": "@ai-sdk/vue@4.0.209",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%404.0.209",
+      "title": "@ai-sdk/vercel@1.0.67",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvercel%401.0.67",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:37+00:00"
+      "published_at": "2026-12-27T00:26:32+00:00"
     },
     {
-      "title": "@ai-sdk/vue@3.0.353",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%403.0.353",
+      "title": "@ai-sdk/valibot@1.0.49",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvalibot%401.0.49",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T22:21:21+00:00"
+      "published_at": "2026-12-27T00:26:31+00:00"
     },
     {
-      "title": "@ai-sdk/voyage@2.0.101",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvoyage%402.0.101",
+      "title": "@ai-sdk/tui@1.0.212",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Ftui%401.0.212",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-23T19:49:36+00:00"
+      "published_at": "2026-12-27T00:23:17+00:00"
+    },
+    {
+      "title": "langchain-core==1.9.7",
+      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.7",
+      "source": "LangChain Releases",
+      "source_id": "langchain-releases",
+      "published_at": "2026-12-26T22:43:12+00:00"
     },
     {
       "title": "v2.10.0",
@@ -201,158 +173,172 @@
       "published_at": "2026-12-25T23:44:00+00:00"
     },
     {
-      "title": "Claude Opus 5.6 takes the #1 spot on the Artificial Analysis Intelligence Index",
-      "url": "https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6",
+      "title": "Researchers use RH lean formalization to leap frog Qwens's math abilities",
+      "url": "https://arxiv.org/abs/2612.32252",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-26T01:55:21+00:00"
+      "published_at": "2026-12-28T01:49:16+00:00"
     },
     {
-      "title": "Thin NbP wires outperform copper in computer chips – ASM International",
-      "url": "https://www.asminternational.org/thin-nbp-wires-outperform-copper-in-computer-chips/",
+      "title": "Why people don't use RSS readers",
+      "url": "https://dynomight.net/feed-readers/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-26T00:39:14+00:00"
+      "published_at": "2026-12-28T01:08:01+00:00"
     },
     {
-      "title": "Dolphin Progress Release 2612",
-      "url": "https://dolphin-emu.org/blog/2026/12/25/dolphin-progress-report-release-2612/",
+      "title": "M4 Max on Linux: up to 2.8× the battery life",
+      "url": "https://axxzywastaken.github.io/aurora-feed/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-26T00:37:41+00:00"
+      "published_at": "2026-12-28T00:56:44+00:00"
     },
     {
-      "title": "Bash is the only tool a coding agent needs",
-      "url": "https://ytimesy.com/blog/bash-only",
+      "title": "I want my MTV Rewind",
+      "url": "https://wantmymtv.org/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-26T00:25:10+00:00"
+      "published_at": "2026-12-28T00:54:50+00:00"
     },
     {
-      "title": "Hardening Neural Networks for Space",
-      "url": "https://bair.berkeley.edu/blog/2026/12/22/hardening-intelligence/",
+      "title": "Ansible Galaxy down over 24 hours, no ETA for recovery",
+      "url": "https://status.ansible.community",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-26T00:19:57+00:00"
+      "published_at": "2026-12-28T00:46:43+00:00"
     },
     {
-      "title": "Evil Attractor States in LLMs",
-      "url": "https://www.lesswrong.com/posts/Ya4d5kYsj4Epxo4W9/evil-attractor-states-in-llms",
+      "title": "Open Source Is Broken",
+      "url": "https://kerrick.blog/articles/2026/open-source-is-broken/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T23:17:07+00:00"
+      "published_at": "2026-12-28T00:25:12+00:00"
     },
     {
-      "title": "150 Years of the Telephone",
-      "url": "https://spectrum.ieee.org/ieee-150-years-telephone",
+      "title": "Running neural nets in Super Mario Bros. via arbitrary code execution",
+      "url": "https://echo.ls/smb1-ace/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T22:34:07+00:00"
+      "published_at": "2026-12-28T00:21:13+00:00"
     },
     {
-      "title": "Daedlock/hyperbox: Hyper fast email client. Linux, macOS and Windows",
-      "url": "https://github.com/daedlock/hyperbox",
+      "title": "AI in 2050: Three obsessions and a utopia",
+      "url": "https://royalsociety.org/opinions/2026/12/ai-in-2050-three-obsessions-and-a-utopia/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T20:26:59+00:00"
+      "published_at": "2026-12-28T00:19:36+00:00"
     },
     {
-      "title": "I Built a Ruby Compiler",
-      "url": "https://mpov.timmorgan.org/i-built-a-ruby-compiler-part-2/",
+      "title": "Optimizing DeepSeek-v4.1-Flash-1214 inference on a single GB10",
+      "url": "https://runtimenotes.com/blog/optimizing-deepseek-v4-1-flash-1214-inference-on-a-single-gb10/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T20:05:39+00:00"
+      "published_at": "2026-12-27T22:55:25+00:00"
     },
     {
-      "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
-      "url": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+      "title": "AI debt insurance cost surges to record level",
+      "url": "https://www.ft.com/content/919bc3ef-13a5-41d0-8871-afe4666240de",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T19:58:31+00:00"
+      "published_at": "2026-12-27T19:28:49+00:00"
     },
     {
-      "title": "Hy4.1 Flash",
-      "url": "https://github.com/Tencent-Hunyuan/Hy4.1-flash",
+      "title": "Multimedia patents: MPEG-1, MPEG-2 and MPEG-4 Visual",
+      "url": "https://jbkempf.com/blog/2026/multimedia-patents-mpeg-1-2-4/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T19:50:33+00:00"
+      "published_at": "2026-12-27T19:02:55+00:00"
     },
     {
-      "title": "Astronauts conduct Christmas Eve spacewalk to repair ISS",
-      "url": "https://www.washingtonpost.com/world/2026/12/24/astronauts-conduct-christmas-eve-spacewalk-repair-iss/",
+      "title": "New stool test detects 90% of colorectal cancer cases",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261220230524.htm",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T18:32:19+00:00"
+      "published_at": "2026-12-27T18:46:34+00:00"
     },
     {
-      "title": "Challenging projects every programmer should try (2019)",
-      "url": "https://austinhenley.com/blog/challengingprojects.html",
+      "title": "Jucheware: The Everyday Software of North Korean IT Workers [video]",
+      "url": "https://media.ccc.de/v/40c3-3595-jucheware-inside-the-everyday-software-of-north-korean-it-workers",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T18:26:27+00:00"
+      "published_at": "2026-12-27T16:16:26+00:00"
     },
     {
-      "title": "Freenet 1.0",
-      "url": "https://freenet.org/about/news/freenet-1-0/",
+      "title": "Model_Citizens: 40th Chaos Communication Congress",
+      "url": "https://events.ccc.de/congress/2026/infos/startpage.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T18:01:56+00:00"
+      "published_at": "2026-12-27T15:05:27+00:00"
     },
     {
-      "title": "World's largest telescope dome perform its first half-turn",
-      "url": "https://nautil.us/check-out-the-worlds-largest-telescope-dome-perform-its-first-ever-half-turn-1287912",
+      "title": "Pulling up the ladder, locking down the future",
+      "url": "https://joshstrange.com/2026/12/27/pulling-up-the-ladder-locking-down-the-future/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T17:57:49+00:00"
+      "published_at": "2026-12-27T15:02:38+00:00"
     },
     {
-      "title": "Show HN: Rogue – Edit open-weight language models without using a refusal vector",
-      "url": "https://github.com/italianconcerto/roguelm",
+      "title": "Tinyapps.org: catalog of <1.44MB software for Windows and Mac",
+      "url": "https://tinyapps.org/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T17:48:18+00:00"
+      "published_at": "2026-12-27T13:45:12+00:00"
     },
     {
-      "title": "How Google builds a data center supply chain AI platform with ADK and MCP",
-      "url": "https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/",
+      "title": "Nvidia's AI chips use 6–9% of world EUV capacity, up from 1% in 2023",
+      "url": "https://epoch.ai/data-insights/nvidia-euv-capacity-share",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T17:35:19+00:00"
+      "published_at": "2026-12-27T13:29:24+00:00"
     },
     {
-      "title": "Show HN: Rejigged - New Designs from Technic sets you already own",
-      "url": "https://rejigged.app/",
+      "title": "New Collision Attacks on SHA-512",
+      "url": "https://eprint.iacr.org/2026/3595",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-25T16:49:28+00:00"
+      "published_at": "2026-12-27T11:10:56+00:00"
     },
     {
-      "title": "2026 was the year AI pace-quitting became a thing",
-      "url": "https://techcrunch.com/2026/12/25/2026-was-the-year-ai-pace-quitting-became-a-thing/",
+      "title": "Trump warns Republicans that chip export bill would make attack on Taiwan ‘inevitable’",
+      "url": "https://techcrunch.com/2026/12/27/trump-warns-republicans-that-chip-export-bill-would-make-attack-on-taiwan-inevitable/",
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
-      "published_at": "2026-12-25T23:25:29+00:00"
+      "published_at": "2026-12-27T22:15:00+00:00"
     },
     {
-      "title": "In defense of OpenAI’s anti-capitalist poet AI agents",
-      "url": "https://techcrunch.com/2026/12/24/in-defense-of-openais-anti-capitalist-poet-ai-agents/",
+      "title": "Google says it’s adding guardrails to prevent Gemini from weakening cryptography",
+      "url": "https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/",
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
-      "published_at": "2026-12-24T22:32:42+00:00"
+      "published_at": "2026-12-27T19:32:22+00:00"
     },
     {
-      "title": "Why tech made us feel insane this year",
-      "url": "https://techcrunch.com/2026/12/24/why-tech-made-us-feel-insane-this-year/",
+      "title": "Asia-Pacific ends 2026 on high cyber alert",
+      "url": "https://techcrunch.com/2026/12/27/asia-pacific-ends-2026-on-high-cyber-alert/",
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
-      "published_at": "2026-12-24T16:01:28+00:00"
+      "published_at": "2026-12-27T17:00:00+00:00"
     },
     {
-      "title": "Popular to-do app Things now works with ChatGPT and Claude",
-      "url": "https://techcrunch.com/2026/12/24/popular-to-do-app-things-now-works-with-chatgpt-and-claude/",
+      "title": "North Korean crypto hacks are reportedly powered by AI and social engineering",
+      "url": "https://techcrunch.com/2026/12/26/north-korean-crypto-hacks-are-reportedly-powered-by-ai-and-social-engineering/",
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
-      "published_at": "2026-12-24T15:00:00+00:00"
+      "published_at": "2026-12-26T21:30:32+00:00"
+    },
+    {
+      "title": "Study finds AI chatbots abandon safe medical advice when users push back",
+      "url": "https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-26T18:25:12+00:00"
+    },
+    {
+      "title": "Some Claude Code on the web and Claude Cowork sessions unresponsive",
+      "url": "https://status.claude.com/incidents/vvbkfxvwkx5m",
+      "source": "Anthropic Status",
+      "source_id": "anthropic-status",
+      "published_at": "2026-12-27T13:14:16+00:00"
     }
   ]
 }
