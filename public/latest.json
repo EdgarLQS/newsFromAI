@@ -1,9 +1,30 @@
 {
   "version": 1,
-  "date": "2026-12-29",
-  "generated_at": "2026-12-29T04:39:00.862522+00:00",
+  "date": "2026-12-30",
+  "generated_at": "2026-12-30T03:31:41.715845+00:00",
   "failed_sources": [],
   "items": [
+    {
+      "title": "60 of our biggest announcements in 2026",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-announcements-recap-2026/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-29T15:00:00+00:00"
+    },
+    {
+      "title": "The latest AI news we announced in December 2026",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-29T15:00:00+00:00"
+    },
+    {
+      "title": "Unauthorized exfiltration from a testing environment",
+      "url": "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/",
+      "source": "Google Blog",
+      "source_id": "google-blog",
+      "published_at": "2026-12-29T14:00:00+00:00"
+    },
     {
       "title": "6 ways to stick to your 2027 resolutions with Search",
       "url": "https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027/",
@@ -12,11 +33,18 @@
       "published_at": "2026-12-28T16:00:00+00:00"
     },
     {
-      "title": "Dedicated cryptanalysis safeguards for Gemini",
-      "url": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",
-      "source": "Google DeepMind Blog",
-      "source_id": "google-deepmind",
-      "published_at": "2026-12-27T14:50:31+00:00"
+      "title": "Reuse Layer: What compounds when AI engineers leave the room",
+      "url": "https://aws.amazon.com/blogs/machine-learning/reuse-layer-what-compounds-when-ai-engineers-leave-the-room/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-29T16:52:04+00:00"
+    },
+    {
+      "title": "No human, no browser, no problem: governed model access with Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/no-human-no-browser-no-problem-governed-model-access-with-amazon-bedrock-agentcore/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-29T16:50:05+00:00"
     },
     {
       "title": "How WEX built a shared, identity-aware MCP Gateway for people and agents with Amazon Bedrock AgentCore",
@@ -103,11 +131,25 @@
       "published_at": "2026-12-27T04:57:17+00:00"
     },
     {
-      "title": "0.181.0-alpha.25",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T03:01:15+00:00"
+      "title": "v0.41.0-rc1",
+      "url": "https://github.com/ollama/ollama/releases/tag/v0.41.0-rc1",
+      "source": "Ollama Releases",
+      "source_id": "ollama-releases",
+      "published_at": "2026-12-30T01:05:36+00:00"
+    },
+    {
+      "title": "v0.41.0-rc0",
+      "url": "https://github.com/ollama/ollama/releases/tag/v0.41.0-rc0",
+      "source": "Ollama Releases",
+      "source_id": "ollama-releases",
+      "published_at": "2026-12-29T23:45:53+00:00"
+    },
+    {
+      "title": "@ai-sdk/workflow-harness@1.0.229",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow-harness%401.0.229",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-29T23:51:09+00:00"
     },
     {
       "title": "@ai-sdk/workflow-harness@1.0.228",
@@ -117,11 +159,25 @@
       "published_at": "2026-12-29T02:19:16+00:00"
     },
     {
+      "title": "@ai-sdk/workflow@2.0.145",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.145",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-29T23:51:08+00:00"
+    },
+    {
       "title": "@ai-sdk/workflow@2.0.144",
       "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fworkflow%402.0.144",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
       "published_at": "2026-12-29T02:19:14+00:00"
+    },
+    {
+      "title": "@ai-sdk/vue@4.0.213",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%404.0.213",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-29T23:51:06+00:00"
     },
     {
       "title": "@ai-sdk/vue@4.0.212",
@@ -131,11 +187,25 @@
       "published_at": "2026-12-29T02:19:13+00:00"
     },
     {
+      "title": "@ai-sdk/vue@3.0.356",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%403.0.356",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-29T23:56:47+00:00"
+    },
+    {
       "title": "@ai-sdk/vue@3.0.355",
       "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fvue%403.0.355",
       "source": "Vercel AI SDK Releases",
       "source_id": "vercel-ai-releases",
       "published_at": "2026-12-29T02:29:43+00:00"
+    },
+    {
+      "title": "@ai-sdk/tui@1.0.214",
+      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Ftui%401.0.214",
+      "source": "Vercel AI SDK Releases",
+      "source_id": "vercel-ai-releases",
+      "published_at": "2026-12-29T23:51:05+00:00"
     },
     {
       "title": "@ai-sdk/tui@1.0.213",
@@ -145,41 +215,6 @@
       "published_at": "2026-12-29T02:19:11+00:00"
     },
     {
-      "title": "@ai-sdk/tool-web-fetch@2.0.22",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Ftool-web-fetch%402.0.22",
-      "source": "Vercel AI SDK Releases",
-      "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-29T02:19:10+00:00"
-    },
-    {
-      "title": "@ai-sdk/tool-bash@2.0.22",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Ftool-bash%402.0.22",
-      "source": "Vercel AI SDK Releases",
-      "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-29T02:19:09+00:00"
-    },
-    {
-      "title": "@ai-sdk/svelte@5.0.212",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fsvelte%405.0.212",
-      "source": "Vercel AI SDK Releases",
-      "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-29T02:19:07+00:00"
-    },
-    {
-      "title": "@ai-sdk/svelte@4.0.355",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fsvelte%404.0.355",
-      "source": "Vercel AI SDK Releases",
-      "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-29T02:29:42+00:00"
-    },
-    {
-      "title": "@ai-sdk/sandbox-vercel@1.0.228",
-      "url": "https://github.com/vercel/ai/releases/tag/%40ai-sdk%2Fsandbox-vercel%401.0.228",
-      "source": "Vercel AI SDK Releases",
-      "source_id": "vercel-ai-releases",
-      "published_at": "2026-12-29T02:19:06+00:00"
-    },
-    {
       "title": "langchain-core==1.9.8",
       "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.8",
       "source": "LangChain Releases",
@@ -187,144 +222,186 @@
       "published_at": "2026-12-29T02:04:14+00:00"
     },
     {
-      "title": "langchain-core==1.9.7",
-      "url": "https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.7",
-      "source": "LangChain Releases",
-      "source_id": "langchain-releases",
-      "published_at": "2026-12-26T22:43:12+00:00"
+      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance）",
+      "url": "https://status.deepseek.com/incidents/7450284270117",
+      "source": "DeepSeek Status",
+      "source_id": "deepseek-status",
+      "published_at": "2026-12-29T12:35:02+00:00"
     },
     {
-      "title": "A rare look inside the shuttered San Francisco Centre mall",
-      "url": "https://www.mrericsir.com/blog/local/its-christmas-lets-visit-the-westfield-san-francisco-centre-mall/",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-29T03:28:32+00:00"
+      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance）",
+      "url": "https://status.deepseek.com/incidents/7449690973320",
+      "source": "DeepSeek Status",
+      "source_id": "deepseek-status",
+      "published_at": "2026-12-29T09:09:45+00:00"
     },
     {
-      "title": "DeFormer: Latent-Based Music Source Separation Beyond Four Stems",
-      "url": "https://facebookresearch.github.io/DeFormer/",
-      "source": "Hacker News",
-      "source_id": "hacker-news",
-      "published_at": "2026-12-29T02:34:20+00:00"
+      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance） 事件状态：已解决 (resolved)",
+      "url": "https://status.deepseek.com/incidents/7449614145160",
+      "source": "DeepSeek Status",
+      "source_id": "deepseek-status",
+      "published_at": "2026-12-29T07:59:00+00:00"
     },
     {
-      "title": "OpenRouter for Uncensored Models",
-      "url": "https://openuncensored.com",
+      "title": "AI artist crash: Spotify biggest AI acts lost 68% of their listeners in 6 months",
+      "url": "https://soullessmusic.com/articles/biggest-ai-artists-december-2026",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T01:30:04+00:00"
+      "published_at": "2026-12-30T02:47:06+00:00"
     },
     {
-      "title": "Removing a fraud prevention test from Claude",
-      "url": "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
+      "title": "Show HN: VG – A heterogeneous parallel language for CPUs and GPUs",
+      "url": "https://github.com/Kaiyao-Ge/vg-api",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T01:18:53+00:00"
+      "published_at": "2026-12-30T02:00:08+00:00"
     },
     {
-      "title": "Humane",
-      "url": "https://www.yanirnulman.com/humane",
+      "title": "Happy 17th Birthday to Krebsonsecurity.com",
+      "url": "https://krebsonsecurity.com/2026/12/happy-17th-birthday-to-krebsonsecurity-com/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T01:13:50+00:00"
+      "published_at": "2026-12-29T23:33:38+00:00"
     },
     {
-      "title": "The future of electronics is European: A sovereign factory in Hamburg [video]",
-      "url": "https://media.ccc.de/v/40c3-3515-the-future-of-electronics-is-european-a-sovereign-factory-in-hamburg",
+      "title": "Why is everyone making the same game?",
+      "url": "https://hkattelu.com/blog/why-is-everyone-making-the-same-game/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T01:12:08+00:00"
+      "published_at": "2026-12-29T22:09:08+00:00"
     },
     {
-      "title": "Springer Nature websites offline for days after cyberattack",
-      "url": "https://www.science.org/content/article/springer-nature-websites-offline-days-after-cyberattack",
+      "title": "String operations are evil",
+      "url": "https://boppreh.com/strings",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T01:05:50+00:00"
+      "published_at": "2026-12-29T21:29:12+00:00"
     },
     {
-      "title": "Inference Cooperative",
-      "url": "https://inference.coop/",
+      "title": "ConfusedTCP: Linux remote kernel memory corruption on default configuration",
+      "url": "https://www.openwall.com/lists/oss-security/2026/12/29/9",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T00:18:46+00:00"
+      "published_at": "2026-12-29T20:17:47+00:00"
     },
     {
-      "title": "Progress in the slow removal of high memory",
-      "url": "https://lwn.net/Articles/1111617/",
+      "title": "5.4M Solar Panels",
+      "url": "https://tech.marksblogg.com/american-solar-farms-v3.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T23:09:32+00:00"
+      "published_at": "2026-12-29T20:13:52+00:00"
     },
     {
-      "title": "The recovery of the Morris Worm's original source code, after 38 years",
-      "url": "https://www.stratosphereips.org/blog/2026/12/26/hunting-for-the-worm",
+      "title": "A 26-year-old glibc bug that gives you root without a password",
+      "url": "https://wakefield.co/research/glibc-local-privilege-escalation",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T22:13:22+00:00"
+      "published_at": "2026-12-29T20:01:30+00:00"
     },
     {
-      "title": "Show HN: Stem Fission, a new music source separation model",
-      "url": "https://github.com/facebookresearch/stem-fission",
+      "title": "We have forgotten that privacy is a means, not a goal [video]",
+      "url": "https://media.ccc.de/v/40c3-3134-we-have-forgotten-that-privacy-is-a-means-not-a-goal",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T21:28:47+00:00"
+      "published_at": "2026-12-29T19:14:09+00:00"
     },
     {
-      "title": "Check if Claude Desktop's hidden device check ran on your computer",
-      "url": "https://github.com/LayoutXML/Umber-Finch-check",
+      "title": "Troomi: “Military-grade security” for kids, zero-grade security in practice",
+      "url": "https://pentester.ca/blog/troomi",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T20:36:56+00:00"
+      "published_at": "2026-12-29T19:11:52+00:00"
     },
     {
-      "title": "Beyond the Git bottleneck: scaling Git on any server",
-      "url": "https://www.source.dev/journal/beyond-the-git-bottleneck",
+      "title": "TexFont: A font that typesets LaTeX",
+      "url": "https://theblazehen.github.io/texfont/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T20:36:38+00:00"
+      "published_at": "2026-12-29T17:13:12+00:00"
     },
     {
-      "title": "Time to DeClaude",
-      "url": "https://de-claude.net/",
+      "title": "Japan engineer behind QR code drew inspiration from Go board games with father",
+      "url": "https://mainichi.jp/english/articles/20261228/p2a/00m/0na/011000c",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T20:36:07+00:00"
+      "published_at": "2026-12-29T17:06:32+00:00"
     },
     {
-      "title": "Linux man-pages are no longer maintained due to lack of funding",
-      "url": "https://lwn.net/ml/all/ay2sbs7hA4yy04_x@devuan/",
+      "title": "Europe's Electricity, Live",
+      "url": "https://380kv.eu/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T20:16:25+00:00"
+      "published_at": "2026-12-29T16:56:17+00:00"
     },
     {
-      "title": "The Mind of a DeepSeek Engineer",
-      "url": "https://www.fredgao.com/p/inside-the-mind-of-a-deepseek-engineer",
+      "title": "Small, quirky, needy: building language models from scratch [video]",
+      "url": "https://media.ccc.de/v/40c3-3594-small-quirky-needy-building-language-models-from-scratch",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T19:51:59+00:00"
+      "published_at": "2026-12-29T16:30:26+00:00"
     },
     {
-      "title": "Old cRPGs on a Cheap Plastic Handheld",
-      "url": "https://max.engineer/miyoo-flip-crpgs",
+      "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
+      "url": "https://github.com/simeronAI/marlin",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T19:48:43+00:00"
+      "published_at": "2026-12-29T15:45:09+00:00"
     },
     {
-      "title": "What will enter the public domain in 2027?",
-      "url": "https://publicdomainreview.org/features/entering-the-public-domain/2027/",
+      "title": "The next wave of software innovation will come from removing layers",
+      "url": "https://serce.me/posts/2026-12-29-the-next-wave-of-software-innovation-will-come-from-removing-layers",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T19:39:32+00:00"
+      "published_at": "2026-12-29T15:33:56+00:00"
     },
     {
-      "title": "Major breach of Ansible's official registry",
-      "url": "https://lava.security/blog/ansible-galaxy-compromise",
+      "title": "Show HN: Windows 3.1 ported to WebAssembly, no emulator or VM",
+      "url": "https://john-leitch.github.io/win31.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-28T17:00:54+00:00"
+      "published_at": "2026-12-29T15:16:26+00:00"
+    },
+    {
+      "title": "1700 rave tapes uploaded to the Internet Archive",
+      "url": "https://boingboing.net/2026/12/27/1700-rave-tapes-uploaded-to-the-internet-archive.html",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-29T14:34:50+00:00"
+    },
+    {
+      "title": "Meta has been selling a sunny story about AI, but in private, its chief AI officer painted a different picture",
+      "url": "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-30T00:02:26+00:00"
+    },
+    {
+      "title": "We dug, we pestered, we published: our favorite scoops of 2026",
+      "url": "https://techcrunch.com/2026/12/29/we-dug-we-pestered-we-published-our-favorite-scoops-of-2026/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-29T23:23:56+00:00"
+    },
+    {
+      "title": "XPeng CEO says humanoid robots could become more profitable than its cars",
+      "url": "https://techcrunch.com/2026/12/29/xpeng-ceo-says-humanoid-robots-could-become-more-profitable-than-its-cars/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-29T20:15:00+00:00"
+    },
+    {
+      "title": "Nvidia’s biggest startup bets since 2023, from AI labs to robots",
+      "url": "https://techcrunch.com/2026/12/29/nvidias-ai-empire-a-look-at-its-top-startup-investments/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-29T16:05:00+00:00"
+    },
+    {
+      "title": "AI will get cheaper to use, and pricier to build, in 2027",
+      "url": "https://techcrunch.com/2026/12/29/ai-will-get-cheaper-to-use-and-pricier-to-build-in-2027/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-29T15:45:00+00:00"
     },
     {
       "title": "AI’s gift to workers in 2027 could be more security holes to patch",
@@ -346,27 +423,6 @@
       "source": "TechCrunch AI",
       "source_id": "techcrunch-ai",
       "published_at": "2026-12-28T20:33:01+00:00"
-    },
-    {
-      "title": "Trump warns Republicans that chip export bill would make attack on Taiwan ‘inevitable’",
-      "url": "https://techcrunch.com/2026/12/27/trump-warns-republicans-that-chip-export-bill-would-make-attack-on-taiwan-inevitable/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-27T22:15:00+00:00"
-    },
-    {
-      "title": "Google says it’s adding guardrails to prevent Gemini from weakening cryptography",
-      "url": "https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-27T19:32:22+00:00"
-    },
-    {
-      "title": "Asia-Pacific ends 2026 on high cyber alert",
-      "url": "https://techcrunch.com/2026/12/27/asia-pacific-ends-2026-on-high-cyber-alert/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-27T17:00:00+00:00"
     }
   ]
 }
