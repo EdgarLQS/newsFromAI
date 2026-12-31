@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "date": "2026-12-30",
-  "generated_at": "2026-12-30T03:31:41.715845+00:00",
+  "date": "2026-12-31",
+  "generated_at": "2026-12-31T03:42:19.949031+00:00",
   "failed_sources": [],
   "items": [
     {
@@ -26,11 +26,32 @@
       "published_at": "2026-12-29T14:00:00+00:00"
     },
     {
-      "title": "6 ways to stick to your 2027 resolutions with Search",
-      "url": "https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027/",
-      "source": "Google Blog",
-      "source_id": "google-blog",
-      "published_at": "2026-12-28T16:00:00+00:00"
+      "title": "Amazon SageMaker Optimized Generative AI inference recommendations are now available on your Amazon SageMaker HyperPod clusters",
+      "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-optimized-generative-ai-inference-recommendations-are-now-available-on-your-amazon-sagemaker-hyperpod-clusters/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-30T23:30:18+00:00"
+    },
+    {
+      "title": "How Senpex built a logistics MCP server on Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-senpex-built-a-logistics-mcp-server-on-amazon-bedrock-agentcore/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-30T19:26:23+00:00"
+    },
+    {
+      "title": "Dropbox transforms product launch process with AWS Quick",
+      "url": "https://aws.amazon.com/blogs/machine-learning/dropbox-transforms-product-launch-process-with-aws-quick/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-30T16:32:47+00:00"
+    },
+    {
+      "title": "From first sign-in to working app: AWS Quick User Group – Bengaluru",
+      "url": "https://aws.amazon.com/blogs/machine-learning/from-first-sign-in-to-working-app-aws-quick-user-group-bengaluru/",
+      "source": "AWS Machine Learning Blog",
+      "source_id": "aws-machine-learning",
+      "published_at": "2026-12-30T16:30:52+00:00"
     },
     {
       "title": "Reuse Layer: What compounds when AI engineers leave the room",
@@ -47,27 +68,6 @@
       "published_at": "2026-12-29T16:50:05+00:00"
     },
     {
-      "title": "How WEX built a shared, identity-aware MCP Gateway for people and agents with Amazon Bedrock AgentCore",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-wex-built-a-shared-identity-aware-mcp-gateway-for-people-and-agents-with-amazon-bedrock-agentcore/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-28T18:05:17+00:00"
-    },
-    {
-      "title": "Introducing Amazon Bedrock Managed Agents for OpenAI (preview)",
-      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-28T17:08:11+00:00"
-    },
-    {
-      "title": "Design for fast-changing models: Managing foundation model end-of-life on Amazon Bedrock",
-      "url": "https://aws.amazon.com/blogs/machine-learning/design-for-fast-changing-models-managing-foundation-model-end-of-life-on-amazon-bedrock/",
-      "source": "AWS Machine Learning Blog",
-      "source_id": "aws-machine-learning",
-      "published_at": "2026-12-28T16:30:45+00:00"
-    },
-    {
       "title": "0.181.0-alpha.34",
       "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.34",
       "source": "OpenAI Codex Releases",
@@ -80,55 +80,6 @@
       "source": "OpenAI Codex Releases",
       "source_id": "codex-releases",
       "published_at": "2026-12-28T07:01:10+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.32",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T20:29:53+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.31",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.31",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T18:48:35+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.30",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.30",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T14:23:32+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.29",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.29",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T10:03:08+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.28",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.28",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T08:26:00+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.27",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.27",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T06:40:01+00:00"
-    },
-    {
-      "title": "0.181.0-alpha.26",
-      "url": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.26",
-      "source": "OpenAI Codex Releases",
-      "source_id": "codex-releases",
-      "published_at": "2026-12-27T04:57:17+00:00"
     },
     {
       "title": "v0.41.0-rc1",
@@ -222,151 +173,151 @@
       "published_at": "2026-12-29T02:04:14+00:00"
     },
     {
-      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance）",
-      "url": "https://status.deepseek.com/incidents/7450284270117",
-      "source": "DeepSeek Status",
-      "source_id": "deepseek-status",
-      "published_at": "2026-12-29T12:35:02+00:00"
-    },
-    {
-      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance）",
-      "url": "https://status.deepseek.com/incidents/7449690973320",
-      "source": "DeepSeek Status",
-      "source_id": "deepseek-status",
-      "published_at": "2026-12-29T09:09:45+00:00"
-    },
-    {
-      "title": "DeepSeek 网页/API 性能下降（DeepSeek Web/API Degraded Performance） 事件状态：已解决 (resolved)",
-      "url": "https://status.deepseek.com/incidents/7449614145160",
-      "source": "DeepSeek Status",
-      "source_id": "deepseek-status",
-      "published_at": "2026-12-29T07:59:00+00:00"
-    },
-    {
-      "title": "AI artist crash: Spotify biggest AI acts lost 68% of their listeners in 6 months",
-      "url": "https://soullessmusic.com/articles/biggest-ai-artists-december-2026",
+      "title": "Computer, Please",
+      "url": "https://computerplease.dev/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-30T02:47:06+00:00"
+      "published_at": "2026-12-31T01:19:32+00:00"
     },
     {
-      "title": "Show HN: VG – A heterogeneous parallel language for CPUs and GPUs",
-      "url": "https://github.com/Kaiyao-Ge/vg-api",
+      "title": "Anthropic replaced the spyware Umber Finch with another: Glistening Summit",
+      "url": "https://www.reddit.com/r/Anthropic/comments/1yxbzbi/they_just_replaced_the_spyware_with_another/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-30T02:00:08+00:00"
+      "published_at": "2026-12-31T01:14:32+00:00"
     },
     {
-      "title": "Happy 17th Birthday to Krebsonsecurity.com",
-      "url": "https://krebsonsecurity.com/2026/12/happy-17th-birthday-to-krebsonsecurity-com/",
+      "title": "How to install Anubis on SteamOS",
+      "url": "https://xeiaso.net/blog/2026/anubis-steam-deck/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T23:33:38+00:00"
+      "published_at": "2026-12-30T23:00:52+00:00"
     },
     {
-      "title": "Why is everyone making the same game?",
-      "url": "https://hkattelu.com/blog/why-is-everyone-making-the-same-game/",
+      "title": "NIST – Cryptographic Algorithm Transitions",
+      "url": "https://csrc.nist.gov/projects/crypto-transitions",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T22:09:08+00:00"
+      "published_at": "2026-12-30T22:47:32+00:00"
     },
     {
-      "title": "String operations are evil",
-      "url": "https://boppreh.com/strings",
+      "title": "Running Windows NT on a PlayStation 2",
+      "url": "https://rgsilva.com/blog/ps2-nt/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T21:29:12+00:00"
+      "published_at": "2026-12-30T22:37:27+00:00"
     },
     {
-      "title": "ConfusedTCP: Linux remote kernel memory corruption on default configuration",
-      "url": "https://www.openwall.com/lists/oss-security/2026/12/29/9",
+      "title": "When models prefer what humans strongly reject: Revision in open-ended domains",
+      "url": "https://arxiv.org/abs/2612.40127",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T20:17:47+00:00"
+      "published_at": "2026-12-30T22:34:47+00:00"
     },
     {
-      "title": "5.4M Solar Panels",
-      "url": "https://tech.marksblogg.com/american-solar-farms-v3.html",
+      "title": "BBB(3, 3) > 10 ↑↑↑ 3",
+      "url": "https://nickdrozd.github.io/2026/12/08/beeping-busy-beaver-record.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T20:13:52+00:00"
+      "published_at": "2026-12-30T22:09:49+00:00"
     },
     {
-      "title": "A 26-year-old glibc bug that gives you root without a password",
-      "url": "https://wakefield.co/research/glibc-local-privilege-escalation",
+      "title": "RSS is the modern web at a more sensible pace",
+      "url": "https://chrs.wales/posts/rss-is-the-best-social-media-networkplatformprotocol,-heres-why.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T20:01:30+00:00"
+      "published_at": "2026-12-30T20:12:23+00:00"
     },
     {
-      "title": "We have forgotten that privacy is a means, not a goal [video]",
-      "url": "https://media.ccc.de/v/40c3-3134-we-have-forgotten-that-privacy-is-a-means-not-a-goal",
+      "title": "Terminal Graphics Kit",
+      "url": "https://www.tgk.dev/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T19:14:09+00:00"
+      "published_at": "2026-12-30T19:51:05+00:00"
     },
     {
-      "title": "Troomi: “Military-grade security” for kids, zero-grade security in practice",
-      "url": "https://pentester.ca/blog/troomi",
+      "title": "Card skimmer hiding inside an icon as an invisible 1px image",
+      "url": "https://twitter.com/Scott_Helme/status/2138230239595503641",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T19:11:52+00:00"
+      "published_at": "2026-12-30T18:58:40+00:00"
     },
     {
-      "title": "TexFont: A font that typesets LaTeX",
-      "url": "https://theblazehen.github.io/texfont/",
+      "title": "IBM ends U.S. visa sponsorship for most positions in its consulting division",
+      "url": "https://www.lawcommentary.com/articles/ibm-visa-green-card-sponsorship-december-31-deadline",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T17:13:12+00:00"
+      "published_at": "2026-12-30T17:52:33+00:00"
     },
     {
-      "title": "Japan engineer behind QR code drew inspiration from Go board games with father",
-      "url": "https://mainichi.jp/english/articles/20261228/p2a/00m/0na/011000c",
+      "title": "Down the USB-C rabbit hole",
+      "url": "https://chuck.is/usb-c/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T17:06:32+00:00"
+      "published_at": "2026-12-30T17:21:28+00:00"
     },
     {
-      "title": "Europe's Electricity, Live",
-      "url": "https://380kv.eu/",
+      "title": "Ladybird is now available for Windows",
+      "url": "https://ladybird.org/posts/windows-alpha/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T16:56:17+00:00"
+      "published_at": "2026-12-30T16:50:14+00:00"
     },
     {
-      "title": "Small, quirky, needy: building language models from scratch [video]",
-      "url": "https://media.ccc.de/v/40c3-3594-small-quirky-needy-building-language-models-from-scratch",
+      "title": "Vegetables are now half as nutritious than 60 years ago",
+      "url": "https://www.independent.co.uk/news/uk/home-news/vegetables-nutrition-carrots-soil-quality-decline-b3110058.html",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T16:30:26+00:00"
+      "published_at": "2026-12-30T16:38:42+00:00"
     },
     {
-      "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
-      "url": "https://github.com/simeronAI/marlin",
+      "title": "How LLMs work, an intuitive and visual guide",
+      "url": "https://www.jonathanlhuang.com/llms/",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T15:45:09+00:00"
+      "published_at": "2026-12-30T16:38:29+00:00"
     },
     {
-      "title": "The next wave of software innovation will come from removing layers",
-      "url": "https://serce.me/posts/2026-12-29-the-next-wave-of-software-innovation-will-come-from-removing-layers",
+      "title": "Shrooms.md – recreational drugs for your agent",
+      "url": "https://github.com/xraymemory/shrooms.md",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T15:33:56+00:00"
+      "published_at": "2026-12-30T16:34:35+00:00"
     },
     {
-      "title": "Show HN: Windows 3.1 ported to WebAssembly, no emulator or VM",
-      "url": "https://john-leitch.github.io/win31.html",
+      "title": "Who gets the moon's radio spectrum?",
+      "url": "https://spectrum.ieee.org/moon-radio-spectrum",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T15:16:26+00:00"
+      "published_at": "2026-12-30T15:06:49+00:00"
     },
     {
-      "title": "1700 rave tapes uploaded to the Internet Archive",
-      "url": "https://boingboing.net/2026/12/27/1700-rave-tapes-uploaded-to-the-internet-archive.html",
+      "title": "Fingerprinting the Terminally Online: Lies, Damned Lies, and Term=Xterm-256color [video]",
+      "url": "https://media.ccc.de/v/40c3-3767-fingerprinting-the-terminally-online-lies-damned-lies-and-term-xterm-256color",
       "source": "Hacker News",
       "source_id": "hacker-news",
-      "published_at": "2026-12-29T14:34:50+00:00"
+      "published_at": "2026-12-30T13:37:33+00:00"
+    },
+    {
+      "title": "A list of websites that are closed for the holidays",
+      "url": "https://www.adriankrebs.ch/blog/holiday-shutdowns/",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-30T10:37:45+00:00"
+    },
+    {
+      "title": "Why I love Julia",
+      "url": "https://blog.ofdisorder.de/blogs/006.html",
+      "source": "Hacker News",
+      "source_id": "hacker-news",
+      "published_at": "2026-12-30T09:22:20+00:00"
+    },
+    {
+      "title": "How to get the AI pop-ups in your Google Docs to go away",
+      "url": "https://techcrunch.com/2026/12/30/how-to-turn-off-ai-in-your-google-docs/",
+      "source": "TechCrunch AI",
+      "source_id": "techcrunch-ai",
+      "published_at": "2026-12-30T15:27:00+00:00"
     },
     {
       "title": "Meta has been selling a sunny story about AI, but in private, its chief AI officer painted a different picture",
@@ -404,25 +355,18 @@
       "published_at": "2026-12-29T15:45:00+00:00"
     },
     {
-      "title": "AI’s gift to workers in 2027 could be more security holes to patch",
-      "url": "https://techcrunch.com/2026/12/28/ais-gift-to-workers-in-2027-could-be-more-security-holes-to-patch/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-28T22:30:28+00:00"
+      "title": "Run start delays for Actions runners",
+      "url": "https://www.githubstatus.com/incidents/7tc25rmr251l",
+      "source": "GitHub Status",
+      "source_id": "github-status",
+      "published_at": "2026-12-31T00:19:06+00:00"
     },
     {
-      "title": "Can a word-guessing game keep AI under control?",
-      "url": "https://techcrunch.com/2026/12/28/openai-thinks-perplexity-could-help-put-a-speed-limit-on-ai-researchers-see-some-blind-spots/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-28T21:27:00+00:00"
-    },
-    {
-      "title": "When OpenAI ships your roadmap: 5 lessons for AI founders in 2027",
-      "url": "https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027/",
-      "source": "TechCrunch AI",
-      "source_id": "techcrunch-ai",
-      "published_at": "2026-12-28T20:33:01+00:00"
+      "title": "Delays in Actions runner group updates",
+      "url": "https://www.githubstatus.com/incidents/2cybvqg9d47d",
+      "source": "GitHub Status",
+      "source_id": "github-status",
+      "published_at": "2026-12-30T16:21:37+00:00"
     }
   ]
 }
